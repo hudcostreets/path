@@ -13,7 +13,8 @@ import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plo
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
 import { InfoTip, Tooltip } from "./Tooltip"
-import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { computeBaselines, noteExclusions } from "./baselines"
 import {
   DAY_TYPES,
   DAY_TYPE_COLORS,
@@ -23,7 +24,6 @@ import {
   type DayType,
 } from "./dayTypes"
 import {
-  CODE_TO_STATION,
   HOB_33,
   HOB_WTC,
   JSQ_33,
@@ -34,7 +34,6 @@ import {
   REGION_GROUPS,
   STATIONS,
   STATION_ABBREVS,
-  STATION_CODES,
   STATION_COLORS,
   STATION_FROM_DISPLAY,
   displayName,
@@ -48,35 +47,12 @@ const metricParam = codeParam<Metric>("avg", { avg: "a", total: "t", pct2019: "p
 const groupByParam = codeParam<GroupBy>("station", { daytype: "d", station: "s" })
 const timeRangeParam = codeParam<TimeRange>("all", { all: "a", recent: "p" })
 
-export type Exclusion = { station: string, month: string }
-
-export const DEFAULT_EXCLUSIONS: Exclusion[] = [
-  { station: "Christopher Street", month: "2016-08" },
-  { station: "Christopher Street", month: "2016-10" },
-  { station: "Christopher Street", month: "2018-08" },
-  { station: "Christopher Street", month: "2018-10" },
-]
-
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
 type Preset = { label: string, metric: Metric, groupBy: GroupBy }
 const PRESETS: Preset[] = [
   { label: "recovery by day type", metric: "pct2019", groupBy: "daytype" },
   { label: "monthly totals by station", metric: "total", groupBy: "station" },
   { label: "avg daily by day type", metric: "avg", groupBy: "daytype" },
 ]
-
-function formatExclusion(e: Exclusion): string {
-  const abbrev = STATION_ABBREVS[e.station] ?? e.station
-  const [y, m] = e.month.split('-')
-  return `${abbrev} ${MONTH_NAMES[parseInt(m) - 1]} '${y.slice(2)}`
-}
-
-function exclusionsEqual(a: Exclusion[], b: Exclusion[]): boolean {
-  if (a.length !== b.length) return false
-  const setA = new Set(a.map(e => `${e.station}|${e.month}`))
-  return b.every(e => setA.has(`${e.station}|${e.month}`))
-}
 
 const baselineYearsParam: Param<number> = {
   encode(n: number): string | undefined {
@@ -86,31 +62,6 @@ const baselineYearsParam: Param<number> = {
     if (encoded === undefined) return 3
     const n = parseInt(encoded)
     return isNaN(n) || n < 1 || n > 8 ? 3 : n
-  },
-}
-
-const exclusionsParam: Param<Exclusion[]> = {
-  encode(excl: Exclusion[]): string | undefined {
-    if (exclusionsEqual(excl, DEFAULT_EXCLUSIONS)) return undefined
-    if (excl.length === 0) return ''
-    return excl.map(e => {
-      const code = STATION_CODES[e.station]
-      const [y, m] = e.month.split('-')
-      return `${code}${y.slice(2)}${m}`
-    }).join('')
-  },
-  decode(encoded: string | undefined): Exclusion[] {
-    if (encoded === undefined) return [...DEFAULT_EXCLUSIONS]
-    if (encoded === '') return []
-    const result: Exclusion[] = []
-    for (let i = 0; i + 5 <= encoded.length; i += 5) {
-      const station = CODE_TO_STATION[encoded[i]]
-      if (!station) continue
-      const yy = encoded.slice(i + 1, i + 3)
-      const mm = encoded.slice(i + 3, i + 5)
-      result.push({ station, month: `20${yy}-${mm}` })
-    }
-    return result
   },
 }
 
@@ -247,38 +198,6 @@ export function dataRanges(months: Date[]): { allTimeRange: [string, string], re
     allTimeRange: ['2011-12-17', end],
     recentRange: ['2019-12-17', end],
   }
-}
-
-const BASELINE_COLS: MetricDayTypeCol[] = ["avg_weekday", "avg_weekend", "avg_holiday", "total_weekday", "total_weekend", "total_holiday"]
-
-export function computeBaselines(
-  stations: Map<string, StationData>,
-  nYears: number,
-  exclusions: Exclusion[],
-): Map<string, StationBaseline> {
-  const startYear = 2019 - nYears + 1
-  const excludeSet = new Set(exclusions.map(e => `${e.station}|${e.month}`))
-  const baselines = new Map<string, StationBaseline>()
-  for (const [name, sd] of stations) {
-    const bl = {} as StationBaseline
-    for (const col of BASELINE_COLS) {
-      const sums = new Array(12).fill(0)
-      const counts = new Array(12).fill(0)
-      for (let i = 0; i < sd.months.length; i++) {
-        const m = sd.months[i]
-        const yr = m.getFullYear()
-        if (yr < startYear || yr > 2019) continue
-        const mm = String(m.getMonth() + 1).padStart(2, '0')
-        if (excludeSet.has(`${name}|${yr}-${mm}`)) continue
-        const mo = m.getMonth()
-        sums[mo] += sd[col][i]
-        counts[mo]++
-      }
-      bl[col] = sums.map((sum, mo) => counts[mo] > 0 ? sum / counts[mo] : 0)
-    }
-    baselines.set(name, bl)
-  }
-  return baselines
 }
 
 const NUM_STATIONS = STATIONS.length
@@ -830,7 +749,16 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   const setSelectedStations = onActiveStationsChange
   const setSelectedDayTypes = onActiveDayTypesChange
   const [baselineYears, setBaselineYears] = useUrlState<number>("b", baselineYearsParam)
-  const [exclusions, setExclusions] = useUrlState<Exclusion[]>("x", exclusionsParam)
+  const [exclNotes, setExclNotes] = useUrlState<string[]>("x", exclNotesParam)
+  const exclusions = useMemo(
+    () => noteExclusions(PLOT_NOTES.filter(n => exclNotes.includes(n.code))),
+    [exclNotes],
+  )
+  /** Notes overlapping the baseline window, for the selected stations / day types */
+  const baselineNotes = useMemo(
+    () => relevantNotes(selectedStations, selectedDayTypes, [new Date(2019 - baselineYears + 1, 0, 1), new Date(2019, 11, 1)]),
+    [selectedStations, selectedDayTypes, baselineYears],
+  )
   // Force time range to recent when pct2019
   const effectiveTimeRange = metric === "pct2019" ? "recent" : timeRange
 
@@ -1148,31 +1076,24 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             <span style={{ fontSize: '0.85em' }}>yrs ({baselineYears === 1 ? '2019' : `${2019 - baselineYears + 1}–2019`})</span>
             <InfoTip>Number of pre-COVID years to average for the baseline. More years = smoother baseline, fewer = more sensitive to recent trends.</InfoTip>
             <details className="station-dropdown" style={{ fontSize: '0.85em' }}>
-              <summary>{exclusions.length} excluded</summary>
+              <summary>{baselineNotes.filter(n => exclNotes.includes(n.code)).length}/{baselineNotes.length} disruptions excluded</summary>
               <div className="station-list">
-                {DEFAULT_EXCLUSIONS.map(e => {
-                  const key = `${e.station}|${e.month}`
-                  const active = exclusions.some(x => x.station === e.station && x.month === e.month)
+                {baselineNotes.map(n => {
+                  const active = exclNotes.includes(n.code)
                   return (
-                    <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.3em', padding: '0.2em 0.5em', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    <label key={n.id} style={{ display: 'flex', alignItems: 'center', gap: '0.3em', padding: '0.2em 0.5em', cursor: 'pointer', fontSize: '0.85rem' }}>
                       <input
                         type="checkbox"
                         checked={active}
-                        onChange={() => {
-                          if (active) {
-                            setExclusions(exclusions.filter(x => !(x.station === e.station && x.month === e.month)))
-                          } else {
-                            setExclusions([...exclusions, e])
-                          }
-                        }}
+                        onChange={() => setExclNotes(active ? exclNotes.filter(c => c !== n.code) : [...exclNotes, n.code])}
                       />
-                      {formatExclusion(e)}
+                      {noteNum(n)}. {n.title} ({fmtRange(n)})
                     </label>
                   )
                 })}
               </div>
             </details>
-            <InfoTip>Station-months excluded from baseline due to anomalous data (e.g. weekend closures).</InfoTip>
+            <InfoTip>Months affected by service disruptions (see numbered notes) are left out of the baseline, for the stations and day types they affected. If a calendar month has no unaffected baseline-year values, the latest unaffected earlier year is used.</InfoTip>
           </div>
         )}
         {metric === "pct2019" && groupBy === "daytype" && <p>Weekend ridership has surpassed pre-COVID levels (2017–2019 avg baseline), though service remains degraded.</p>}

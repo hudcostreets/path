@@ -8,9 +8,7 @@ import HourlyPlot from "./HourlyPlot"
 import MonthlyPlots from "./MonthlyPlots"
 import { Plot, url as allPqtUrl } from "./plot-utils"
 import {
-  DEFAULT_EXCLUSIONS,
   buildByDayType,
-  computeBaselines,
   sumAcrossDayTypes,
   useRidesData,
   type ProcessedData,
@@ -30,7 +28,8 @@ import {
   type StationInfo,
 } from "./stations"
 import { InfoTip, Tooltip } from "./Tooltip"
-import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { computeBaselines } from "./baselines"
+import { DEFAULT_EXCLUSIONS, PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import "./StationPage.scss"
 
 const { round } = Math
@@ -40,7 +39,7 @@ const metricParam = codeParam<RidesMetric>("avg", { avg: "a", total: "t" })
 const timeRangeParam = codeParam<TimeRange>("all", { all: "a", recent: "p" })
 
 /** Same baseline as the homepage's default "Recovery" view: 2017–19 avg,
- *  minus known-anomalous station-months (Christopher St weekend closures). */
+ *  minus station-months affected by known service disruptions (`PLOT_NOTES`). */
 const BASELINE_YEARS = 3
 const BASELINE_LABEL = "2017–19"
 

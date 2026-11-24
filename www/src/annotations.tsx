@@ -4,15 +4,21 @@
  *  numbered markers on time-series plots, plus a numbered list below the plot.
  *
  *  An annotation is shown only when the plot includes one of its `dayTypes`
- *  and one of its `stations`, and its months overlap the plotted range. */
+ *  and one of its `stations`, and its months overlap the plotted range.
+ *
+ *  The same station × month × day-type cells are excluded (by default) from
+ *  "Recovery" (% of pre-COVID) baselines; see `noteExclusions`. */
 import type { Annotations, Layout, Shape } from "plotly.js"
 import { Param, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { STATIONS, HOB_33 } from "./stations"
 import { isDark } from "./ThemeContext"
+import { noteExclusions } from "./baselines"
 
 export type PlotNote = {
   id: string
+  /** Stable 1-char code, for `?x=` (which notes' months to exclude from "Recovery" baselines) */
+  code: string
   /** First and last affected months, `YYYY-MM` (inclusive) */
   start: string
   end: string
@@ -28,6 +34,7 @@ const UPTOWN = HOB_33.filter(s => s !== "Hoboken")
 export const PLOT_NOTES: PlotNote[] = [
   {
     id: "sandy",
+    code: "s",
     start: "2012-11",
     end: "2013-02",
     title: "Hurricane Sandy",
@@ -38,6 +45,7 @@ export const PLOT_NOTES: PlotNote[] = [
   },
   {
     id: "wtc-exp-2014",
+    code: "e",
     start: "2014-02",
     end: "2014-12",
     title: "WTC, Exchange Place closed most weekends",
@@ -48,16 +56,18 @@ export const PLOT_NOTES: PlotNote[] = [
   },
   {
     id: "uptown-2016",
+    code: "u",
     start: "2016-08",
     end: "2016-12",
     title: "33rd St line closed weekends",
-    body: "Weekend service on the 33rd St line was suspended (Aug–Dec 2016) for signal upgrades. PATH ran Hoboken–WTC trains plus shuttle buses from WTC, so WTC weekend ridership roughly doubled. Full weekend service resumed Dec 24.",
+    body: "Weekend service on the 33rd St line was suspended (Aug–Dec 2016) for signal upgrades. PATH ran Hoboken–WTC trains plus shuttle buses from WTC, so WTC weekend ridership roughly doubled (Exchange Place's rose ~40%), while Hoboken's and Newport's fell. Full weekend service resumed Dec 24.",
     dayTypes: ["weekend"],
-    stations: [...UPTOWN, "WTC"],
+    stations: [...UPTOWN, "Hoboken", "Newport", "Exchange Place", "WTC"],
     refs: [{ label: "CBS", url: "https://www.cbsnews.com/newyork/news/weekend-path-service-suspended" }],
   },
   {
     id: "uptown-2018",
+    code: "p",
     start: "2018-07",
     end: "2018-10",
     title: "33rd St line closed weekends (PTC)",
@@ -68,10 +78,11 @@ export const PLOT_NOTES: PlotNote[] = [
   },
   {
     id: "wtc-2019",
+    code: "w",
     start: "2019-01",
     end: "2020-12",
     title: "WTC closed most weekends",
-    body: "WTC was closed on weekends (except major holiday weekends) from Jan 5, 2019 through Dec 2020, for Sandy tunnel repairs; Newark–WTC trains ended at Exchange Place. This also lowers WTC's 2019 weekend baseline in the \"Recovery\" view.",
+    body: "WTC was closed on weekends (except major holiday weekends) from Jan 5, 2019 through Dec 2020, for Sandy tunnel repairs; Newark–WTC trains ended at Exchange Place.",
     dayTypes: ["weekend"],
     stations: ["WTC", "Exchange Place"],
     refs: [{ label: "Mass Transit", url: "https://www.masstransitmag.com/rail/infrastructure/article/21039277/sandy-storm-repairs-remove-paths-wtc-station-from-service-during-weekends-in-2019-and-2020" }],
@@ -96,6 +107,22 @@ export function useShowNotes(): [boolean, (v: boolean) => void] {
   })
   return [show, setShow]
 }
+
+/** `?x=`: codes of notes whose months are excluded from "Recovery"
+ *  baselines. Default (omitted): all notes; `?x=` (empty): none. */
+const ALL_NOTE_CODES = PLOT_NOTES.map(n => n.code)
+export const exclNotesParam: Param<string[]> = {
+  encode(codes) {
+    if (ALL_NOTE_CODES.every(c => codes.includes(c))) return undefined
+    return ALL_NOTE_CODES.filter(c => codes.includes(c)).join('')
+  },
+  decode(e) {
+    if (e === undefined) return [...ALL_NOTE_CODES]
+    return ALL_NOTE_CODES.filter(c => e.includes(c))
+  },
+}
+
+export const DEFAULT_EXCLUSIONS = noteExclusions(PLOT_NOTES)
 
 const parseMonth = (m: string): Date => {
   const [y, mo] = m.split('-').map(s => parseInt(s))

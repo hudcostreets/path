@@ -1,0 +1,71 @@
+/** Pre-COVID "Recovery" baselines (per station × day type × calendar month),
+ *  minus station-months affected by known service disruptions. */
+import type { PlotNote } from "./annotations"
+import type { MetricDayTypeCol, StationBaseline, StationData } from "./RidesPlot"
+
+const { floor } = Math
+
+/** Station × month (`YYYY-MM`) × day type, excluded from a baseline */
+export type Exclusion = { station: string, month: string, dayType: string }
+
+/** Every station × month × day-type cell covered by `notes`. */
+export function noteExclusions(notes: PlotNote[]): Exclusion[] {
+  const exclusions: Exclusion[] = []
+  for (const n of notes) {
+    const [y0, m0] = n.start.split('-').map(s => parseInt(s))
+    const [y1, m1] = n.end.split('-').map(s => parseInt(s))
+    for (let ym = y0 * 12 + m0 - 1; ym <= y1 * 12 + m1 - 1; ym++) {
+      const month = `${floor(ym / 12)}-${String(ym % 12 + 1).padStart(2, '0')}`
+      for (const station of n.stations) {
+        for (const dayType of n.dayTypes) {
+          exclusions.push({ station, month, dayType })
+        }
+      }
+    }
+  }
+  return exclusions
+}
+
+const BASELINE_COLS: MetricDayTypeCol[] = ["avg_weekday", "avg_weekend", "avg_holiday", "total_weekday", "total_weekend", "total_holiday"]
+
+/** Per-station, per-calendar-month means over `nYears` pre-COVID years (ending
+ *  2019), skipping `exclusions`. A calendar month whose baseline-year values
+ *  are all excluded falls back to the latest non-excluded value before the
+ *  window (e.g. WTC weekends with a 2019-only baseline use 2017's). */
+export function computeBaselines(
+  stations: Map<string, StationData>,
+  nYears: number,
+  exclusions: Exclusion[],
+): Map<string, StationBaseline> {
+  const startYear = 2019 - nYears + 1
+  const excludeSet = new Set(exclusions.map(e => `${e.station}|${e.month}|${e.dayType}`))
+  const baselines = new Map<string, StationBaseline>()
+  for (const [name, sd] of stations) {
+    const bl = {} as StationBaseline
+    for (const col of BASELINE_COLS) {
+      const dayType = col.slice(col.indexOf('_') + 1)
+      const sums = new Array(12).fill(0)
+      const counts = new Array(12).fill(0)
+      const fallbacks: ({ yr: number, v: number } | undefined)[] = new Array(12).fill(undefined)
+      for (let i = 0; i < sd.months.length; i++) {
+        const m = sd.months[i]
+        const yr = m.getFullYear()
+        if (yr > 2019) continue
+        const mo = m.getMonth()
+        const mm = String(mo + 1).padStart(2, '0')
+        if (excludeSet.has(`${name}|${yr}-${mm}|${dayType}`)) continue
+        const v = sd[col][i]
+        if (yr < startYear) {
+          const fb = fallbacks[mo]
+          if (!fb || yr > fb.yr) fallbacks[mo] = { yr, v }
+          continue
+        }
+        sums[mo] += v
+        counts[mo]++
+      }
+      bl[col] = sums.map((sum, mo) => counts[mo] > 0 ? sum / counts[mo] : fallbacks[mo]?.v ?? 0)
+    }
+    baselines.set(name, bl)
+  }
+  return baselines
+}
