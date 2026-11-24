@@ -29,7 +29,8 @@ import {
   stationPath,
   type StationInfo,
 } from "./stations"
-import { InfoTip } from "./Tooltip"
+import { InfoTip, Tooltip } from "./Tooltip"
+import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import "./StationPage.scss"
 
 const { round } = Math
@@ -233,15 +234,26 @@ function StationView({ info }: { info: StationInfo }) {
     [processed, baselines, station],
   )
   const stations = useMemo(() => [station], [station])
-  const recovery = useMemo(
-    () => processed && baselines && dayTypes.length
-      ? buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null)
-      : null,
-    [processed, baselines, dayTypes, stations],
+  const [showNotes, setShowNotes] = useShowNotes()
+  // All-time notes (rides + rank plots), and the subset overlapping 2020+
+  // (recovery plot, and the rides plot's "2020–Present" range).
+  const notes = useMemo(
+    () => showNotes ? relevantNotes(stations, dayTypes) : [],
+    [showNotes, stations, dayTypes],
   )
+  const recentNotes = useMemo(
+    () => showNotes ? relevantNotes(stations, dayTypes, [new Date(2020, 0, 1), new Date(9999, 0, 1)]) : [],
+    [showNotes, stations, dayTypes],
+  )
+  const recovery = useMemo(() => {
+    if (!processed || !baselines || !dayTypes.length) return null
+    const { data, layout } = buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null)
+    return { data, layout: withNotes(layout, recentNotes) }
+  }, [processed, baselines, dayTypes, stations, recentNotes])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
-    const { data, layout } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null)
+    const { data, layout: layout0 } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null)
+    const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes)
     return {
       data,
       layout: {
@@ -253,11 +265,12 @@ function StationView({ info }: { info: StationInfo }) {
         ...(metric === "avg" ? { legend: { ...layout.legend, x: 0.01, xanchor: "left" as const } } : {}),
       },
     }
-  }, [processed, baselines, dayTypes, stations, metric, timeRange])
-  const rank = useMemo(
-    () => processed && dayTypes.length ? buildRank(processed, station, dayTypes) : null,
-    [processed, station, dayTypes],
-  )
+  }, [processed, baselines, dayTypes, stations, metric, timeRange, notes, recentNotes])
+  const rank = useMemo(() => {
+    if (!processed || !dayTypes.length) return null
+    const r = buildRank(processed, station, dayTypes)
+    return r && { data: r.data, layout: withNotes(r.layout, notes) }
+  }, [processed, station, dayTypes, notes])
 
   const lines = stationLines(station)
   const dayTypeText = dayTypes.length === DAY_TYPES.length
@@ -304,6 +317,9 @@ function StationView({ info }: { info: StationInfo }) {
           label="Day Types"
           nameMap={DAY_TYPE_LABELS}
         />
+        <Tooltip content="Show/hide notes on service disruptions (a)">
+          <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
+        </Tooltip>
         <span className="station-controls-note">applies to all plots below</span>
       </div>
 
@@ -344,6 +360,7 @@ function StationView({ info }: { info: StationInfo }) {
           subtitle={`By monthly rides (${dayTypeText}); #1 = busiest`}
           {...(rank ?? {})}
         />
+        <PlotNotes notes={notes} />
       </div>
 
       <MonthlyPlots

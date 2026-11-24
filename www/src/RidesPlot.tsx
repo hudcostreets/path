@@ -12,7 +12,8 @@ import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
-import { InfoTip } from "./Tooltip"
+import { InfoTip, Tooltip } from "./Tooltip"
+import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import {
   DAY_TYPES,
   DAY_TYPE_COLORS,
@@ -1002,13 +1003,23 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     [processed, baselineYears, exclusions],
   )
 
+  const [showNotes, setShowNotes] = useShowNotes()
+  const notes = useMemo(() => {
+    if (!processed || !showNotes) return []
+    const { months } = processed.aggregate
+    const range: [Date, Date] | undefined = effectiveTimeRange === "recent"
+      ? [new Date(2020, 0, 1), months[months.length - 1]]
+      : undefined
+    return relevantNotes(selectedStations, selectedDayTypes, range)
+  }, [processed, showNotes, effectiveTimeRange, selectedStations, selectedDayTypes])
+
   const plotProps = useMemo(() => {
     if (!processed) return {}
-    if (groupBy === "station") {
-      return buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
-    }
-    return buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
-  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear])
+    const { data, layout } = groupBy === "station"
+      ? buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
+      : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
+    return { data, layout: withNotes(layout, notes) }
+  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, notes])
 
   const title = useMemo(() => {
     const metricLabel = metric === "avg"
@@ -1115,7 +1126,11 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             regionGroups={REGION_GROUPS}
             stationHref={stationPath}
           />
+          <Tooltip content="Show/hide notes on service disruptions (a)">
+            <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
+          </Tooltip>
         </div>
+        <PlotNotes notes={notes} />
         {metric === "pct2019" && (
           <div className="plot-toggles baseline-controls" data-pltly-keep-pin style={{ flexWrap: 'wrap', gap: '0.5em', alignItems: 'center' }}>
             <span style={{ fontSize: '0.85em' }}>Baseline:</span>
