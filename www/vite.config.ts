@@ -7,7 +7,6 @@ import dvc from 'vite-plugin-dvc'
 import { routeMetaPlugin } from './vite-route-meta'
 
 const require = createRequire(import.meta.url)
-const allowedHosts = process.env.VITE_ALLOWED_HOSTS?.split(',') ?? []
 
 // Resolve plotly.js/basic to its actual file path so Vite can prebundle it
 // (symlinked workspace packages aren't followed by Vite's optimizer)
@@ -18,7 +17,7 @@ export default defineConfig({
   server: {
     port: 8858,
     host: true,
-    allowedHosts,
+    allowedHosts: true,  // trusted-tailnet dev server, reached by bare MagicDNS name (e.g. `m3`)
   },
   plugins: [
     react(),
