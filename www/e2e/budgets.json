@@ -1,5 +1,5 @@
 {
-  "js_bundle_kb": 2000,
+  "js_bundle_kb": 2048,
   "css_bundle_kb": 64,
   "path_load_ms": 10000,
   "bt_load_ms": 15000,

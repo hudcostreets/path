@@ -225,17 +225,27 @@ export function fmtRange(n: PlotNote): string {
   return `${fmtMonth(n.start)}–${fmtMonth(n.end)}`
 }
 
-/** Numbered list matching the plot markers from `noteLayers`. */
-export function PlotNotes({ notes }: { notes: PlotNote[] }) {
-  if (!notes.length) return null
+/** Collapsible numbered list matching the plot markers from `noteLayers`.
+ *  Always one summary line while notes are shown (`show`), whatever `notes`
+ *  holds: selection changes (e.g. pinning a legend item) then never shift
+ *  the plots below. */
+export function PlotNotes({ notes, show }: { notes: PlotNote[], show: boolean }) {
+  if (!show) return null
   return (
-    <ol className="plot-notes">
-      {notes.map(n => (
-        <li key={n.id} value={noteNum(n)}>
-          <strong>{n.title}</strong> <span className="plot-note-range">({fmtRange(n)})</span>: {n.body}
-          {n.refs.map(r => <span key={r.url}> <a href={r.url} target="_blank" rel="noopener">{r.label}</a></span>)}
-        </li>
-      ))}
-    </ol>
+    <details className="plot-notes">
+      <summary>
+        {notes.length
+          ? `Notes on service disruptions (${notes.map(noteNum).join(', ')})`
+          : 'No service-disruption notes for this view'}
+      </summary>
+      <ol>
+        {notes.map(n => (
+          <li key={n.id} value={noteNum(n)}>
+            <strong>{n.title}</strong> <span className="plot-note-range">({fmtRange(n)})</span>: {n.body}
+            {n.refs.map(r => <span key={r.url}> <a href={r.url} target="_blank" rel="noopener">{r.label}</a></span>)}
+          </li>
+        ))}
+      </ol>
+    </details>
   )
 }

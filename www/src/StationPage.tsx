@@ -359,7 +359,7 @@ function StationView({ info }: { info: StationInfo }) {
           subtitle={`By monthly rides (${dayTypeText}); #1 = busiest`}
           {...(rank ?? {})}
         />
-        <PlotNotes notes={notes} />
+        <PlotNotes notes={notes} show={showNotes} />
       </div>
 
       <MonthlyPlots
