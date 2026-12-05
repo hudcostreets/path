@@ -66,16 +66,20 @@ def post_message(
 
 def latest_bot_message(
     client: SlackClient,
-    username: str = BOT_USERNAME,
     limit: int = 20,
 ) -> dict | None:
-    """Return the most recent top-level message posted by our bot."""
+    """Return the most recent top-level message posted by `client`'s own bot.
+
+    Matches on `bot_id` (from `auth.test`), not the `username` override: other
+    bots' messages (e.g. ones posted under the same name with an earlier
+    token) can't be edited or extended with this token."""
+    _, bot_id = client.bot_ids
     result = client._request("conversations.history", {
         "channel": client.channel,
         "limit": limit,
     }, method="GET")
     for msg in result.get('messages', []):
-        if msg.get('username') == username:
+        if msg.get('bot_id') == bot_id:
             return msg
     return None
 

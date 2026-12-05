@@ -1,0 +1,23 @@
+# Slack app for this project's notifications (#path-data-bot in the HCCS
+# workspace): "new data" announcements, "no new data" poll threads, and
+# pipeline-failure alerts. Create it via "Create New App" → "From a manifest"
+# at https://api.slack.com/apps, install it, then put its Bot User OAuth Token
+# in `$SLACK_BOT_TOKEN` (`.envrc` + the repo's Actions secret).
+display_information:
+  name: PATH Data
+  description: PATH ridership data updates from pa.hccs.dev
+  background_color: "#1a1a2e"
+features:
+  bot_user:
+    display_name: PATH Data
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - chat:write  # post / edit / delete own messages
+      - chat:write.customize  # per-message `icon_emoji` (✅ new data, 🚨 failure, ⏳ no new data)
+      - channels:history  # find the latest "no new data" thread, read its replies
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
