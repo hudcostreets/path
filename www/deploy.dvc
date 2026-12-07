@@ -7,8 +7,8 @@ meta:
       public/atd-ground.pqt: 6fcec3d8c8ea4d19077d5975ab4d9fba
       public/avg_weekday_month_grouped.json: 2a496b3328f1aff47af45a25229d1cc0
       public/avg_weekend_month_grouped.json: 532ef60b4dea243af917ce7a7addd682
-      public/bt-ezpass.pqt: 75c1a696208a8b1468e8fb22e920b889
-      public/bt-traffic.pqt: bc082851c253dde44db442f09df825f7
+      public/bt-ezpass.pqt: 64b17005a3f7ee741c6811932ef763cd
+      public/bt-traffic.pqt: 7960a5304148f8bac76d671ed5da5415
       public/entries_vs_exits.pqt: 03624a91353cd06a35f53dc1602fc110
       public/hourly.pqt: c9686b5f02ff1c76f5ac6fc2d8ff615d
       public/og-bt.png: f67e0db9b7974baafff9e938793b1a67
