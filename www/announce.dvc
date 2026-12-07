@@ -2,4 +2,4 @@ meta:
   computation:
     cmd: path-data announce
     git_deps:
-      deploy.dvc: 15ccf922223cd0c48f97cdaa6bcc29c2405d0b61
+      deploy.dvc: 2e46230cdc26f4aa4d3f335168e8c383664100d4
