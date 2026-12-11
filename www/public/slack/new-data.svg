@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <image xlink:href="icon.svg" width="512" height="512"/>
+  <circle cx="388" cy="388" r="126" fill="#1a1a2e"/>
+  <circle cx="388" cy="388" r="106" fill="#2eb67d"/>
+  <path d="M337 392 L373 428 L439 354" fill="none" stroke="#fff" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -13,7 +13,7 @@ from click import Choice, option
 from utz import err, lines, run
 
 from path_data.cli.base import path_data
-from path_data.cli.slack import get_client, latest_bot_message, post_message
+from path_data.cli.slack import FAILED_ICON, get_client, latest_bot_message, post_message
 from path_data.utils import last_month
 
 
@@ -40,7 +40,7 @@ def _append_summary(md: str) -> None:
         f.write(md.rstrip() + '\n')
 
 
-def _slack(text: str, emoji: str = ':train:', thread_ts: str | None = None, blocks: list | None = None) -> str | None:
+def _slack(text: str, icon_url: str | None = None, thread_ts: str | None = None, blocks: list | None = None) -> str | None:
     """Post a Slack message; return the message's `ts` (for threading
     follow-ups), or None if posting was skipped/failed. Pass `blocks` for
     Block Kit rich rendering; `text` is then the notification fallback."""
@@ -58,7 +58,7 @@ def _slack(text: str, emoji: str = ':train:', thread_ts: str | None = None, bloc
             text=text,
             channel=channel,
             token=token,
-            icon_emoji=emoji,
+            icon_url=icon_url,
             username='PATH Data',
             thread_ts=thread_ts,
             blocks=blocks,
@@ -428,13 +428,13 @@ def daily_report(base: str, logs: tuple[str, ...], dry_run: bool, status: str):
     _append_summary(f"## :rotating_light: Pipeline error\n\n{problem or 'See the run log.'}\n\n{md_link}\n")
     ts = _slack(
         f":rotating_light: *PATH pipeline failed*\n{slack_link}",
-        emoji=':rotating_light:',
+        icon_url=FAILED_ICON,
     )
     if ts and problem:
         truncated = problem[:2800]
         _slack(
             truncated,
-            emoji=':rotating_light:',
+            icon_url=FAILED_ICON,
             thread_ts=ts,
             blocks=_diagnostic_blocks(truncated),
         )

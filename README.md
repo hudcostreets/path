@@ -27,7 +27,7 @@ The daily [`daily.yml`][daily-workflow] cron (10:00 UTC):
 4. `www/announce.dvc` → `path-data announce` — post "new data" to Slack, only after a successful deploy
 5. `path-data daily-report` — "no new data" Slack thread reply, or a failure alert
 
-Slack posts go to #path-data-bot (HCCS workspace) as the "PATH Data" app ([`slack-manifest.yml`]), via `$SLACK_BOT_TOKEN` (repo Actions secret) and `$SLACK_CHANNEL_ID` (repo variable).
+Slack posts go to #path-data-bot (HCCS workspace) as the "PATH Data" app ([`slack-manifest.yml`]), via `$SLACK_BOT_TOKEN` (repo Actions secret) and `$SLACK_CHANNEL_ID` (repo variable). Its avatars are in [`www/public/slack/`]; after editing an SVG there, re-render its PNG: `rsvg-convert -w 1024 icon.svg -o icon.png`.
 
 Local dev:
 
@@ -64,3 +64,4 @@ gs -o merged.pdf \
 [pa.hccs.dev]: https://pa.hccs.dev
 [www-workflow]: .github/workflows/www.yml
 [`slack-manifest.yml`]: slack-manifest.yml
+[`www/public/slack/`]: www/public/slack/

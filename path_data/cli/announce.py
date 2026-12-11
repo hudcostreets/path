@@ -101,7 +101,7 @@ def announce(channel: str | None, init: bool, dry_run: bool, token: str | None):
         err(f"Nothing new to announce ({curr})")
         return
     summary, site_path = ann
-    text, emoji = deploy_message('success', summary, None, _run_url(), site_path)
+    text, icon_url = deploy_message('success', summary, None, _run_url(), site_path)
     if dry_run:
         err(f"Would post, and record {curr}:")
         print(text)
@@ -113,7 +113,7 @@ def announce(channel: str | None, init: bool, dry_run: bool, token: str | None):
         channel=channel,
         token=token,
         username=BOT_USERNAME,
-        icon_emoji=emoji,
+        icon_url=icon_url,
     )
     err(f"Posted to #{channel}: ts={result.get('ts')}")
     save_announced(curr, ANNOUNCED_JSON)

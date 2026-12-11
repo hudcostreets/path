@@ -106,7 +106,7 @@ def test_announce(site, slack_requests, tmp_path, monkeypatch):
             'channel': 'C123',
             'text': EXPECTED_TEXT,
             'username': 'PATH Data',
-            'icon_emoji': ':white_check_mark:',
+            'icon_url': 'https://pa.hccs.dev/slack/new-data.png',
         },
     )]
     assert json.loads(site.read_text()) == {'path': '2026-08', 'bt': '2026-07'}

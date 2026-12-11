@@ -29,7 +29,7 @@ def repo(tmp_path, monkeypatch):
     for var in ['GITHUB_RUN_ID', 'GITHUB_REPOSITORY', 'GITHUB_STEP_SUMMARY', 'PATH_DATA_SKIP_SLACK']:
         monkeypatch.delenv(var, raising=False)
     posts = []
-    monkeypatch.setattr(rp, '_slack', lambda text, emoji=None, thread_ts=None, blocks=None: posts.append((text, thread_ts)) or f'ts{len(posts)}')
+    monkeypatch.setattr(rp, '_slack', lambda text, icon_url=None, thread_ts=None, blocks=None: posts.append((text, thread_ts)) or f'ts{len(posts)}')
     monkeypatch.setattr(rp, '_post_no_new_data', lambda slack_link: posts.append(('no-new-data', slack_link)))
     monkeypatch.setattr(rp, '_latest_summary', lambda: "PATH Aug '26, B&T Jul '26")
     monkeypatch.setattr(rp, '_unpushed_commits', list)
