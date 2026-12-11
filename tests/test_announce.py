@@ -88,7 +88,7 @@ def slack_requests(monkeypatch):
 
 
 EXPECTED_TEXT = '\n'.join([
-    ':white_check_mark: *New data:* PATH through 2026-08 (was 2026-07) — published and deployed',
+    '*New data:* PATH through 2026-08 (was 2026-07) — published and deployed',
     f'<{RUN_URL}|View deploy run> · <https://pa.hccs.dev/|View site>',
 ])
 

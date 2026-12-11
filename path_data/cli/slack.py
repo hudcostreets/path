@@ -111,7 +111,7 @@ def deploy_message(
     deploy_link = f'<{deploy_run_url}|View deploy run>' if deploy_run_url else None
     if status == 'success':
         links = [data_link, deploy_link, f'<{SITE_URL}{site_path}|View site>']
-        text = f":white_check_mark: *New data:* {summary} — published and deployed"
+        text = f"*New data:* {summary} — published and deployed"
         icon_url = NEW_DATA_ICON
     else:
         links = [deploy_link, data_link]
