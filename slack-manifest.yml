@@ -1,3 +1,4 @@
+# thrds-slack-app: A0CPZP0CTB6 T028KKV6V4N
 # Slack app for this project's notifications (#path-data-bot in the HCCS
 # workspace): "new data" announcements, "no new data" poll threads, and
 # pipeline-failure alerts. Create it via "Create New App" → "From a manifest"
