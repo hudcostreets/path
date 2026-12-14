@@ -405,6 +405,20 @@ test.describe('HourlyPlot groupBy=direction on /', () => {
   })
 })
 
+test.describe('HourlyPlot week axis on /', () => {
+  test('?hx=w lays the week out Sun, Mon–Fri, Sat, one trace per day type', async ({ page }) => {
+    await page.goto('/?hg=d&hx=w')
+    await expect.poll(async () => (await getLegendNamesById(page, 'hourly')).includes('Weekday'), { timeout: 20_000 }).toBe(true)
+    expect(await getLegendNamesById(page, 'hourly')).toEqual(['Sunday', 'Weekday', 'Saturday'])
+    expect(await plotById(page, 'hourly').locator('h2').textContent()).toBe('Avg hourly entries over the week')
+    expect(await plotById(page, 'hourly').locator('.xtick text').allTextContents()).toEqual([
+      'Sun', '6a', '12p', '6p',
+      'Mon–Fri', '6a', '12p', '6p',
+      'Sat', '6a', '12p', '6p',
+    ])
+  })
+})
+
 // ─── Axis tozero ───
 
 test.describe('RidesPlot yaxis tozero', () => {

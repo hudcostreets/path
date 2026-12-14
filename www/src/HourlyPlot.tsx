@@ -18,6 +18,7 @@ import {
   type DayType as PickerDayType,
 } from "./dayTypes"
 import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName } from "./stations"
+import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_HOURS, WEEK_SEGMENTS, WEEK_TICKS, hourlyMeans, weekValues } from "./hour-of-week"
 
 const height = 450
 
@@ -70,6 +71,8 @@ type DayType = "weekday" | "saturday" | "sunday" | "holiday"
 type GroupBy = "station" | "daytype" | "direction"
 type Direction = "entry" | "exit"
 type LegendMode = "solo" | "highlight"
+/** X axis: the 24 hours of an average day, or a week's three day types in sequence (Sun, Mon–Fri, Sat). */
+type XAxis = "day" | "week"
 
 const DAY_TYPES: DayType[] = ["weekday", "saturday", "sunday", "holiday"]
 
@@ -96,6 +99,7 @@ const DIRECTION_LABELS: Record<Direction, string> = {
   exit: "Exits",
 }
 const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
+const xAxisParam = codeParam<XAxis>("day", { day: "d", week: "w" })
 
 const DAY_TYPE_LABELS: Record<string, string> = {
   weekday: "Weekday", saturday: "Saturday", sunday: "Sunday", holiday: "Holiday",
@@ -110,11 +114,6 @@ const DAY_TYPE_COLORS: Record<string, string> = {
   weekend: "#3b82f6",
 }
 
-
-const HOUR_LABELS = [
-  "12a", "1a", "2a", "3a", "4a", "5a", "6a", "7a", "8a", "9a", "10a", "11a",
-  "12p", "1p", "2p", "3p", "4p", "5p", "6p", "7p", "8p", "9p", "10p", "11p",
-]
 
 // Text-label attributes for grouped bars (BY DAY TYPE / BY DIRECTION). Compact
 // SI-suffix format (`%{y:.2s}` → "1.2k", "12k") keeps the labels short enough
@@ -178,6 +177,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const groupBy: GroupBy = station && groupByRaw === "station" ? "daytype" : groupByRaw
   const [direction, setDirection] = useUrlState<Direction>("hd", directionParam)
   const [legendMode, setLegendMode] = useUrlState<LegendMode>("hl", legendModeParam)
+  const [xAxis, setXAxis] = useUrlState<XAxis>("hx", xAxisParam)
+  const week = xAxis === "week"
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
   // arrives in canonical form and gets shortened to "Christopher St." inline.
@@ -252,7 +253,18 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     // (legendonly hides the non-active ones — see below).
     const inDateRange = allRows.filter(inRange)
     const filtered = inDateRange.filter(r => chartStations.includes(r.station))
-    const hours = Array.from({ length: 24 }, (_, i) => i)
+    const x = week ? WEEK_HOURS : hours24
+    // Holidays fall on no fixed day of the week, so the week axis leaves them out.
+    const weekDayTypes = selectedDayTypes.filter((dt): dt is Exclude<DayType, "holiday"> => dt !== "holiday")
+    // One series over `x`: on the day axis, averaged across the selected day
+    // types; on the week axis, each day type's hours in their days' slots.
+    // `scale` turns a per-station mean into a sum over that many stations
+    // (EvE bars' "sum across stations × avg across months" semantics).
+    const series = (rows: HourlyRow[], col: (dt: DayType) => keyof HourlyRow, scale = 1) => week
+      ? weekValues(Object.fromEntries(weekDayTypes.map(dt => [dt, hourlyMeans(rows, [r => r[col(dt)] as number], scale)])))
+      : hourlyMeans(rows, selectedDayTypes.map(dt => (r: HourlyRow) => r[col(dt)] as number), scale)
+    // Value labels above grouped bars, on the day axis only: 72 bars leave no room.
+    const labels = week ? {} : GROUPED_BAR_LABELS
 
     if (groupBy === "direction") {
       // One trace per direction (entries/exits), summed across stations × day types.
@@ -260,112 +272,78 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         { dir: "entry", label: DIRECTION_LABELS.entry, color: DIRECTION_COLORS.entry },
         { dir: "exit", label: DIRECTION_LABELS.exit, color: DIRECTION_COLORS.exit },
       ]
-      return specs.map(({ dir, label, color }) => {
-        const hourSums = new Map<number, { sum: number, count: number }>()
-        for (const r of filtered) {
-          for (const dt of selectedDayTypes) {
-            const prev = hourSums.get(r.hour) ?? { sum: 0, count: 0 }
-            prev.sum += r[colKey(dt, dir)] as number
-            prev.count += 1
-            hourSums.set(r.hour, prev)
-          }
-        }
-        const y = hours.map(h => {
-          const entry = hourSums.get(h)
-          // Convert the per-station-month avg (`sum / count`) back to a
-          // system-wide sum by multiplying by the number of visible stations —
-          // matches EvE bars' "sum across stations × avg across months" semantics.
-          return entry ? Math.round((entry.sum * chartStations.length) / entry.count) : 0
-        })
-        return {
-          name: label, type: "bar", x: hours, y, marker: { color }, hovertemplate,
-          ...GROUPED_BAR_LABELS,
-        } as Data
-      })
+      return specs.map(({ dir, label, color }) => ({
+        name: label, type: "bar", x, y: series(filtered, dt => colKey(dt, dir), chartStations.length),
+        marker: { color }, hovertemplate, ...labels,
+      }) as Data)
     }
 
     if (groupBy === "station") {
-      // One trace per station, sum across selected day types. Use all
+      // One trace per station, averaged across selected day types. Use all
       // date-ranged rows so legendonly traces still have real data.
-      const stationHourSums = new Map<string, { sum: number, count: number }>()
-      for (const r of inDateRange) {
-        for (const dt of selectedDayTypes) {
-          const key = `${r.station}-${r.hour}`
-          const prev = stationHourSums.get(key) ?? { sum: 0, count: 0 }
-          prev.sum += r[colKey(dt, direction)] as number
-          prev.count += 1
-          stationHourSums.set(key, prev)
-        }
-      }
       // Render all stations so legend stays a discovery surface; hide
       // non-active ones via `visible: 'legendonly'` (matches pltly's solo
       // behavior). When activeStations is the full set, all show.
       const activeSet = new Set(chartStations)
-      return [...STATIONS].map(station => {
-        const y = hours.map(h => {
-          const entry = stationHourSums.get(`${station}-${h}`)
-          return entry ? Math.round(entry.sum / entry.count) : 0
-        })
-        return {
-          name: station,
-          type: "bar",
-          x: hours,
-          y,
-          marker: { color: STATION_COLORS[station] },
-          hovertemplate,
-          visible: activeSet.has(station) ? true : 'legendonly' as any,
-        } as Data
-      })
-    } else {
-      // One trace per day type, merging sat+sun into "Weekend" when both selected
-      const hasSat = selectedDayTypes.includes("saturday")
-      const hasSun = selectedDayTypes.includes("sunday")
-      const mergeWeekend = hasSat && hasSun
-
-      type TraceSpec = { label: string, cols: DayType[], color: string }
-      const specs: TraceSpec[] = []
-      for (const dt of selectedDayTypes) {
-        if (mergeWeekend && dt === "sunday") continue
-        if (mergeWeekend && dt === "saturday") {
-          specs.push({ label: "Weekend", cols: ["saturday", "sunday"], color: DAY_TYPE_COLORS.weekend })
-        } else {
-          specs.push({ label: DAY_TYPE_LABELS[dt], cols: [dt], color: DAY_TYPE_COLORS[dt] })
-        }
-      }
-
-      return specs.map(({ label, cols, color }) => {
-        const hourSums = new Map<number, { sum: number, count: number }>()
-        for (const r of filtered) {
-          for (const col of cols) {
-            const prev = hourSums.get(r.hour) ?? { sum: 0, count: 0 }
-            prev.sum += r[colKey(col, direction)] as number
-            prev.count += 1
-            hourSums.set(r.hour, prev)
-          }
-        }
-        const y = hours.map(h => {
-          const entry = hourSums.get(h)
-          // Convert the per-station-month avg (`sum / count`) back to a
-          // system-wide sum by multiplying by the number of visible stations —
-          // matches EvE bars' "sum across stations × avg across months" semantics.
-          return entry ? Math.round((entry.sum * chartStations.length) / entry.count) : 0
-        })
-        return {
-          name: label,
-          type: "bar",
-          x: hours,
-          y,
-          marker: { color },
-          hovertemplate,
-          ...GROUPED_BAR_LABELS,
-        } as Data
-      })
+      return [...STATIONS].map(station => ({
+        name: station,
+        type: "bar",
+        x,
+        y: series(inDateRange.filter(r => r.station === station), dt => colKey(dt, direction)),
+        marker: { color: STATION_COLORS[station] },
+        hovertemplate,
+        visible: activeSet.has(station) ? true : 'legendonly' as any,
+      }) as Data)
     }
-  }, [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange])
+
+    // BY DAY TYPE
+    if (week) {
+      // One trace per day type, each filling only its own days; stacked, so
+      // every hour shows a single bar. Traces go Sat, Weekday, Sun, so the
+      // (reversed) legend reads in axis order.
+      const order = WEEK_SEGMENTS.map(d => d.dayType).reverse()
+      return order.filter(dt => weekDayTypes.includes(dt)).map(dt => ({
+        name: DAY_TYPE_LABELS[dt],
+        type: "bar",
+        x,
+        y: weekValues({ [dt]: hourlyMeans(filtered, [r => r[colKey(dt, direction)] as number], chartStations.length) }),
+        marker: { color: DAY_TYPE_COLORS[dt] },
+        hovertemplate,
+      }) as Data)
+    }
+    // One trace per day type, merging sat+sun into "Weekend" when both selected
+    const hasSat = selectedDayTypes.includes("saturday")
+    const hasSun = selectedDayTypes.includes("sunday")
+    const mergeWeekend = hasSat && hasSun
+
+    type TraceSpec = { label: string, cols: DayType[], color: string }
+    const specs: TraceSpec[] = []
+    for (const dt of selectedDayTypes) {
+      if (mergeWeekend && dt === "sunday") continue
+      if (mergeWeekend && dt === "saturday") {
+        specs.push({ label: "Weekend", cols: ["saturday", "sunday"], color: DAY_TYPE_COLORS.weekend })
+      } else {
+        specs.push({ label: DAY_TYPE_LABELS[dt], cols: [dt], color: DAY_TYPE_COLORS[dt] })
+      }
+    }
+    return specs.map(({ label, cols, color }) => ({
+      name: label,
+      type: "bar",
+      x,
+      y: hourlyMeans(filtered, cols.map(dt => (r: HourlyRow) => r[colKey(dt, direction)] as number), chartStations.length),
+      marker: { color },
+      hovertemplate,
+      ...labels,
+    }) as Data)
+  }, [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week])
 
   const dirLabel = direction === "entry" ? "entries" : "exits"
   const groupLabel = groupBy === "station" ? "by station" : groupBy === "daytype" ? "by day type" : "by direction"
-  const titleText = groupBy === "direction"
+  const titleText = week
+    ? groupBy === "direction"
+      ? "Avg hourly entries vs. exits, over the week"
+      : `Avg hourly ${dirLabel} over the week${groupBy === "station" ? ", by station" : ""}`
+    : groupBy === "direction"
     ? "Avg hourly entries vs. exits"
     : `Avg hourly ${dirLabel} ${groupLabel}`
 
@@ -392,7 +370,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     const SHORT = { weekday: 'wkdy', saturday: 'Sat', sunday: 'Sun', holiday: 'hol' } as const
     // Only include the day-types actually selected in the picker (weekend →
     // sat+sun); everything else would be misleading in the "N days averaged" count.
-    const activeRaw = new Set(selectedDayTypes)
+    const activeRaw = new Set(week ? selectedDayTypes.filter(dt => dt !== "holiday") : selectedDayTypes)
     const parts: string[] = []
     let total = 0
     for (const dt of ['weekday', 'saturday', 'sunday', 'holiday'] as const) {
@@ -402,7 +380,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
       total += n
     }
     return total > 0 ? { total, parts } : null
-  }, [evePayload, dateRange, selectedDayTypes])
+  }, [evePayload, dateRange, selectedDayTypes, week])
 
   // Build subtitle with filter badges (station active, day types) + static text.
   const subtitle: React.ReactNode = useMemo(() => {
@@ -470,19 +448,25 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const layout = useMemo(() => ({
     // Group side-by-side when there are few traces (2-3 day-types or the 2
     // direction traces); keep stacked for BY STATION where 13 traces would
-    // overwhelm a group layout.
-    barmode: (groupBy === "station" ? "stack" : "group") as "stack" | "group",
-    xaxis: {
-      tickmode: "array" as const,
-      tickvals: hours24,
-      ticktext: HOUR_LABELS,
-      tickangle: -45,
-    },
+    // overwhelm a group layout. On the week axis, day-type traces fill
+    // disjoint days, so stacking leaves one bar per hour.
+    barmode: (groupBy === "station" || (week && groupBy === "daytype") ? "stack" : "group") as "stack" | "group",
+    xaxis: week
+      // Segment dividers (`shapes`) replace the vertical gridlines, which would sit every 6h.
+      ? { type: "category" as const, tickmode: "array" as const, ...WEEK_TICKS, tickangle: -45, showgrid: false }
+      : { tickmode: "array" as const, tickvals: hours24, ticktext: HOUR_LABELS, tickangle: -45 },
+    shapes: week
+      ? WEEK_DIVIDERS.map(x => ({
+          type: "line" as const, xref: "x" as const, yref: "paper" as const,
+          x0: x, x1: x, y0: 0, y1: 1,
+          line: { color: "rgba(128, 128, 128, 0.6)", width: 1 },
+        }))
+      : [],
     // SI ticks ("4.5k", not "4500") so single-station magnitudes fit the
     // narrow-viewport left margin.
     yaxis: { tickformat: "~s" },
     legend: { traceorder: "reversed" } as Partial<Legend>,
-  }), [groupBy])
+  }), [groupBy, week])
 
   return (
     <div className="plot-container">
@@ -506,6 +490,10 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
             <ToggleButton value="exit">Exit</ToggleButton>
           </ToggleButtonGroup>
         )}
+        <ToggleButtonGroup size="small" exclusive value={xAxis} onChange={(_, v) => v && setXAxis(v)}>
+          <ToggleButton value="day">24h</ToggleButton>
+          <ToggleButton value="week">Week</ToggleButton>
+        </ToggleButtonGroup>
         <ToggleButtonGroup size="small" exclusive value={groupBy} onChange={(_, v) => v && setGroupBy(v)}>
           {!station && <ToggleButton value="station">By Station</ToggleButton>}
           <ToggleButton value="daytype">By Day Type</ToggleButton>
