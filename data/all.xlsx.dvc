@@ -1,6 +1,6 @@
 outs:
-- md5: 9c536bc6c40a0036b91a199bb380a770
-  size: 207716
+- md5: f8b6fb4b1ccd1c078b584a7992aaa58f
+  size: 208930
   hash: md5
   path: all.xlsx
 meta:
@@ -21,6 +21,6 @@ meta:
       2023.pqt: 31b9127f993ee08e4521b45308c37de0
       2024.pqt: 2605002e27a9ec3ceab57c3cc2a39a80
       2025.pqt: 914f89321c7043d6750fe8cfb710245c
-      2026.pqt: 33e0c51cd0f6b488b9cebcf7a624e372
+      2026.pqt: 913dc242ceb7d6399d28f42b000a5c3b
     git_deps:
       /path_data/months.py: 5f7eef549725c9ccc10719320a6b474ea9abb2dd
