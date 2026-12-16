@@ -25,9 +25,9 @@ The daily [`daily.yml`][daily-workflow] cron (10:00 UTC):
 2. `dvx run --commit --push each` — re-parse changed years and rebuild derived artifacts (`path-data monthly -y YYYY`, `path-data parse-hourly -y YYYY`, `path-data combine`, `path-data combine-hourly`, `path-data entries-vs-exits`, B&T), committing and pushing each stage as it completes
 3. `www/deploy.dvc` → `path-data deploy` — rebuild and deploy the site, iff a `www/public` artifact changed
 4. `www/announce.dvc` → `path-data announce` — post "new data" to Slack, only after a successful deploy
-5. `path-data daily-report` — "no new data" Slack thread reply, or a failure alert
+5. `path-data daily-report` — a line in the "no new data" Slack thread, or a failure alert
 
-Slack posts go to #path-data-bot (HCCS workspace) as the "PATH Data" app ([`slack-manifest.yml`]), via `$SLACK_BOT_TOKEN` (repo Actions secret) and `$SLACK_CHANNEL_ID` (repo variable). Its avatars are in [`www/public/slack/`]; after editing an SVG there, re-render its PNG: `rsvg-convert -w 1024 icon.svg -o icon.png`.
+Slack posts go to #path-data-bot (HCCS workspace) as the "PATH Data" app ([`slack-manifest.yml`]), via `$SLACK_BOT_TOKEN` (repo Actions secret) and `$SLACK_CHANNEL_ID` (repo variable). Quiet days stay quiet: a stretch without new data gets one thread, "Latest: PATH Nov '26, B&T Sep '26. Polled Nx, last …", whose log reply gains a line per run ("Dec 16, 5:40 AM · No new data", linking the run). Both are edits, which notify no one; a log past 3,000 characters, or one a person has replied after, continues in a new reply. Its avatars are in [`www/public/slack/`]; after editing an SVG there, re-render its PNG: `rsvg-convert -w 1024 icon.svg -o icon.png`.
 
 Local dev:
 

@@ -241,13 +241,22 @@ def _bt_latest_month() -> str | None:
         return None
 
 
-# Matches OP format: "Latest: PATH Mar '26, B&T Dec '25. Polled Nx 🧵".
-# `conversations.history` returns emojis as `:shortcode:` (e.g. `:thread:`),
-# so accept either form — otherwise the thread-continuity check silently
-# falls through to "start a new thread" on every call.
+# Matches OP format: "Latest: PATH Mar '26, B&T Dec '25. Polled Nx, last Dec 16, 2:50 PM 🧵"
+# (OPs before Dec '26 have no ", last …"). `conversations.history` returns emojis as
+# `:shortcode:` (e.g. `:thread:`), so accept either form — otherwise the
+# thread-continuity check silently falls through to "start a new thread" on every call.
 _NO_DATA_OP_RE = re.compile(
-    r"Latest: .+\. Polled (\d+)x (?:\U0001f9f5|:thread:)"
+    r"Latest: .+\. Polled (\d+)x(?:, last .+)? (?:\U0001f9f5|:thread:)"
 )
+
+# A "no new data" log line: "<run URL|Dec 16, 2:50 PM> · No new data", the run link
+# optional. Lines from before Dec '26 end with " (PATH Nov '26, B&T Sep '26)".
+_NO_DATA_LINE_RE = re.compile(
+    r"(?:<[^|>]+\|)?[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M>? \u00b7 No new data"
+)
+
+# Past this, the next line starts a new log reply (Slack suggests ≤4,000 characters).
+NO_DATA_LOG_MAX = 3000
 
 
 def _data_label(ym_label: str) -> str:
@@ -271,21 +280,61 @@ def _latest_summary() -> str:
     return ', '.join(parts) if parts else '—'
 
 
+def _no_data_op(summary: str, polls: int, last: str) -> str:
+    return f"Latest: {summary}. Polled {polls}x, last {last} \U0001f9f5"
+
+
+def _no_data_line(timestamp_et: str, run_url: str | None) -> str:
+    when = f"<{run_url}|{timestamp_et}>" if run_url else timestamp_et
+    return f"{when} \u00b7 No new data"
+
+
+def _is_no_data_log(text: str) -> bool:
+    return all(_NO_DATA_LINE_RE.match(line) for line in text.split('\n'))
+
+
+def _no_data_thread(
+    existing: list | None,
+    summary: str,
+    line: str,
+    timestamp_et: str,
+) -> list[str]:
+    """Desired "no new data" thread: the OP, then this app's replies, as `thrds`'s
+    `sync()` takes them (`existing`'s non-editable messages, e.g. a human's reply,
+    stay put and aren't counted).
+
+    `existing` is the thread's current messages (`thrds` `Message`s, OP first), or
+    `None` to start a thread. `line` is appended to the thread's newest reply when
+    that's this app's log reply and has room; otherwise it starts a new reply. Either
+    way the OP's "Polled Nx, last …" is bumped. These are edits, which notify no one,
+    and the OP carries the latest-data summary, so the lines don't repeat it."""
+    if existing is None:
+        return [_no_data_op(summary, 1, timestamp_et), line]
+    op, *rest = existing
+    polls = int(_NO_DATA_OP_RE.match(op.content)[1]) + 1
+    replies = [msg.content for msg in rest if msg.editable]
+    newest = rest[-1] if rest else None
+    if (
+        newest and newest.editable
+        and _is_no_data_log(newest.content)
+        and len(newest.content) + 1 + len(line) <= NO_DATA_LOG_MAX
+    ):
+        replies[-1] = f"{newest.content}\n{line}"
+    else:
+        replies.append(line)
+    return [_no_data_op(summary, polls, timestamp_et), *replies]
+
+
 def _post_no_new_data(
     slack_link: str,
     *,
     run_url: str | None = None,
     now: datetime | None = None,
 ) -> None:
-    """Post or update a "no new data" thread in Slack using thrds.
+    """Log a "no new data" run in Slack: one thread per stretch without new data
+    (see `_no_data_thread`), synced with `thrds`.
 
-    Builds the desired thread state (OP + all replies) and calls ``sync()``
-    which diffs against existing messages — editing the OP and appending
-    the new reply with minimal API calls.
-
-    ``run_url`` + ``now`` default to the current env's GHA run + wall-clock;
-    override them to backfill a "no new data" reply for a past run whose
-    Slack step failed (see the ``backfill-slack`` command).
+    ``run_url`` + ``now`` default to the current env's GHA run + wall-clock.
     """
     token = environ.get('SLACK_BOT_TOKEN')
     channel = environ.get('SLACK_CHANNEL_ID')
@@ -297,42 +346,26 @@ def _post_no_new_data(
         return
 
     from thrds import Thread
-    from zoneinfo import ZoneInfo
 
-    now = now or datetime.now(timezone.utc)
-    now_et = now.astimezone(ZoneInfo('America/New_York'))
-    timestamp_et = now_et.strftime('%b %-d, %-I:%M %p')
-
+    timestamp_et = _et_label(now or datetime.now(timezone.utc))
+    line = _no_data_line(timestamp_et, run_url if run_url is not None else _run_url())
     summary = _latest_summary()
-
-    # Build new reply text
-    run_url = run_url if run_url is not None else _run_url()
-    if run_url:
-        new_reply = f"<{run_url}|{timestamp_et}> \u00b7 No new data ({summary})"
-    else:
-        new_reply = f"{timestamp_et} \u00b7 No new data ({summary})"
 
     client = get_client(token=token, channel=channel)
     latest = latest_bot_message(client)
-    latest_text = (latest or {}).get('text', '')
-    m = _NO_DATA_OP_RE.match(latest_text) if latest else None
-
+    thread_ts = latest['ts'] if latest and _NO_DATA_OP_RE.match(latest.get('text', '')) else None
     try:
-        if m and latest:
-            # Existing "no new data" thread — read replies, build desired state
-            thread_ts = latest['ts']
-            existing = client.list_messages(thread_ts)
-            existing_replies = [msg.content for msg in existing[1:]]
-            poll_count = len(existing_replies) + 1
-            op = f"Latest: {summary}. Polled {poll_count}x \U0001f9f5"
-            desired = [op] + existing_replies + [new_reply]
-            client.sync(Thread(messages=desired), thread_ts=thread_ts)
-        else:
-            # Start a new "no new data" thread
-            op = f"Latest: {summary}. Polled 1x \U0001f9f5"
-            client.sync(Thread(messages=[op, new_reply]))
+        existing = client.list_messages(thread_ts) if thread_ts else None
+        desired = _no_data_thread(existing, summary, line, timestamp_et)
+        client.sync(Thread(messages=desired), thread_ts=thread_ts)
     except Exception as e:
         err(f"No-data thread sync failed: {e}")
+
+
+def _et_label(dt: datetime) -> str:
+    """e.g. "Dec 16, 2:50 PM" (ET)."""
+    from zoneinfo import ZoneInfo
+    return dt.astimezone(ZoneInfo('America/New_York')).strftime('%b %-d, %-I:%M %p')
 
 
 def _failing_stage_output(dvx_output: str) -> str | None:
@@ -447,18 +480,11 @@ def daily_report(base: str, logs: tuple[str, ...], dry_run: bool, status: str):
 def backfill_slack(run_id: str):
     """Post a "no new data" Slack reply for a past CI run whose Slack step failed.
 
-    Fetches the run's `updatedAt` (completion time) for the reply timestamp
-    and the run's URL for the link. Appends the reply directly to the
-    latest "no new data" thread via `SlackClient.post(thread_id=...)` —
-    skipping the full thrds `sync()` path because Slack rejects
-    `chat.update` on OPs more than a few days old, which kicks thrds into
-    a delete+repost fallback that re-posts the OP inside the thread.
-    Summary ("PATH Mar '26, B&T Dec '25") comes from the current
-    working-tree data — fine for no-data backfills since latest-month
-    metadata hasn't changed.
-    """
+    Fetches the run's `updatedAt` (completion time) for the line's timestamp
+    and the run's URL for its link, and posts the line as its own reply in the
+    latest "no new data" thread (appending it to the running log reply would
+    put it out of order)."""
     from subprocess import check_output
-    from zoneinfo import ZoneInfo
 
     token = environ.get('SLACK_BOT_TOKEN')
     channel = environ.get('SLACK_CHANNEL_ID')
@@ -469,12 +495,8 @@ def backfill_slack(run_id: str):
     data = json.loads(check_output(
         ['gh', 'run', 'view', run_id, '--json', 'updatedAt,url']
     ))
-    run_url = data['url']
     now = datetime.fromisoformat(data['updatedAt'].replace('Z', '+00:00'))
-    now_et = now.astimezone(ZoneInfo('America/New_York'))
-    timestamp_et = now_et.strftime('%b %-d, %-I:%M %p')
-    summary = _latest_summary()
-    reply_text = f"<{run_url}|{timestamp_et}> · No new data ({summary})"
+    reply_text = _no_data_line(_et_label(now), data['url'])
 
     client = get_client(token=token, channel=channel)
     latest = latest_bot_message(client)

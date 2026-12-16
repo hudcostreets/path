@@ -90,7 +90,7 @@ jobs:
       # announcement; posts only if the deployed data has new months.
       - name: Announce new data
         run: $DVX www/announce.dvc 2>&1 | tee tmp/daily-announce.log
-      # Success: "no new data" thread reply, unless the announce stage posted.
+      # Success: a line in the "no new data" thread, unless the announce stage posted.
       # Failure after Python dependencies are installed: alert, with the failing
       # stage's output when available.
       - name: Report
