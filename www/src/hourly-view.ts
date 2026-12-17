@@ -249,10 +249,12 @@ export function barOffset(j: number, n: number): number {
   return -0.4 + (j + 0.5) * 0.8 / n
 }
 
-/** A bar the plot labels with its value: each day's tallest and shortest (the 24h axis is one day; the week axis
- *  three), so the quiet hours' magnitude reads off the plot without a log axis. */
+/** A bar the plot labels with its value: each day's tallest and shortest, and any other prominent peak (a weekday's
+ *  PM rush, beside its AM one). The 24h axis is one day; the week axis three. The quiet hours' magnitude reads off the
+ *  plot without a log axis. */
 export interface HourlyMark {
-  kind: "max" | "min"
+  /** The day's tallest bar; another prominent peak; the day's shortest bar. */
+  kind: "max" | "peak" | "min"
   /** The slot (index into `hourlyX`). */
   i: number
   /** The series (index into `hourlySeries`'s result) whose bar carries the label: the bar itself when grouped; the
@@ -262,8 +264,14 @@ export interface HourlyMark {
   y: number
 }
 
-/** Each day's tallest and shortest bar, over the active series. Bars are stack totals when stacked; each series' bars
- *  when grouped. Ties go to the earlier bar; a day of zeros gets no marks. */
+/** A peak besides the day's tallest gets a label when its prominence (its height over the lowest bar between it and
+ *  the nearest taller one) is at least this share of the day's tallest. */
+export const PEAK_PROMINENCE = 1 / 3
+
+/** Each day's tallest bar, its other prominent peaks (`PEAK_PROMINENCE`), and its shortest bar, over the active series.
+ *  Bars are stack totals when stacked; each series' bars when grouped, whose peaks are those of each hour's tallest
+ *  bar. Peaks are interior to their day (the week axis's day boundaries are artificial). Ties go to the earlier bar; a
+ *  day of zeros gets no marks. */
 export function hourlyMarks(series: HourlySeries[], view: Pick<HourlyView, 'groupBy' | 'week'>): HourlyMark[] {
   const stack = hourlyBarmode(view) === "stack"
   const active = series.flatMap((s, k) => s.active ? [{ y: s.y, k }] : [])
@@ -297,7 +305,37 @@ export function hourlyMarks(series: HourlySeries[], view: Pick<HourlyView, 'grou
     }
     if (hi.y <= 0) return []
     const marks: HourlyMark[] = [{ kind: "max", ...hi }]
+    for (const b of prominentPeaks(bars, hi.y * PEAK_PROMINENCE)) {
+      if (b !== hi) marks.push({ kind: "peak", ...b })
+    }
     if (lo !== hi) marks.push({ kind: "min", ...lo })
     return marks
+  })
+}
+
+/** The day's interior local maxima (over each slot's tallest bar) whose prominence is at least `min`. */
+function prominentPeaks<B extends { i: number, y: number }>(bars: B[], min: number): B[] {
+  // Each slot's tallest bar, in slot order.
+  const tops: B[] = []
+  for (const b of bars) {
+    const last = tops[tops.length - 1]
+    if (last?.i === b.i) { if (b.y > last.y) tops[tops.length - 1] = b }
+    else tops.push(b)
+  }
+  // The lowest bar between `k` and the nearest taller one in direction `d`; undefined if none is taller.
+  const col = (k: number, d: 1 | -1): number | undefined => {
+    let lo = Infinity
+    for (let j = k + d; j >= 0 && j < tops.length; j += d) {
+      if (tops[j].y > tops[k].y) return lo
+      lo = Math.min(lo, tops[j].y)
+    }
+    return undefined
+  }
+  return tops.filter((t, k) => {
+    if (k === 0 || k === tops.length - 1) return false
+    if (!(t.y > tops[k - 1].y && t.y >= tops[k + 1].y)) return false
+    const cols = [col(k, -1), col(k, 1)].filter((c): c is number => c !== undefined)
+    // The day's tallest has no taller bar either way (and is labelled already).
+    return cols.length > 0 && t.y - Math.max(...cols) >= min
   })
 }

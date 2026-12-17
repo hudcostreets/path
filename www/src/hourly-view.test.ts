@@ -147,6 +147,37 @@ describe("hourlyMarks", () => {
     ])
   })
 
+  it("a second peak gets a label when it stands a third of the day's max above the dip before a taller bar", () => {
+    const series = [ser("A", 24, {
+      0: 100, 1: 50, 2: 20, 3: 40, 4: 80, 5: 150, 6: 250, 7: 600, 8: 1000, 9: 400,
+      // A bump 50 over the 300s around it: not prominent.
+      11: 350,
+      16: 500, 17: 800, 18: 450,
+      // A rise at the day's edge: not a peak (no bar after it).
+      21: 200, 22: 150, 23: 700,
+    }, 300)]
+    expect(hourlyMarks(series, { groupBy: "station", week: false })).toEqual([
+      { kind: "max", i: 8, s: 0, y: 1000 },
+      // 800 − 300 (the dip between it and 1000) = 500 ≥ 1000 / 3
+      { kind: "peak", i: 17, s: 0, y: 800 },
+      { kind: "min", i: 2, s: 0, y: 20 },
+    ])
+  })
+
+  it("grouped: peaks are those of each hour's tallest bar, labelled on that bar", () => {
+    // Entries peak at 8 and 17. Exits peak an hour later and lower: not peaks of the hours' tallest bars (each sits
+    // just after a taller Entries bar).
+    const series = [
+      ser("Entries", 24, { 8: 1000, 17: 900, 12: 100 }, 200),
+      ser("Exits", 24, { 9: 950, 18: 850, 12: 100, 3: 5 }, 200),
+    ]
+    expect(hourlyMarks(series, { groupBy: "direction", week: false })).toEqual([
+      { kind: "max", i: 8, s: 0, y: 1000 },
+      { kind: "peak", i: 17, s: 0, y: 900 },
+      { kind: "min", i: 3, s: 1, y: 5 },
+    ])
+  })
+
   it("a day with no bars, or only zeros, gets no marks", () => {
     expect(hourlyMarks([ser("A", 24, {}, 0)], { groupBy: "station", week: false })).toEqual([])
     expect(hourlyMarks([ser("A", 24, {}, null)], { groupBy: "daytype", week: false })).toEqual([])
