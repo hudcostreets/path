@@ -1,5 +1,5 @@
-import { Headings } from "@rdub/base/heading"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { SectionLink } from "use-prms/sections"
 import { Annotations, Data, Layout, Margin } from "plotly.js"
 
 import { Plot as PltlyPlot, type PlotProps as PltlyPlotProps } from 'pltly/react'
@@ -34,7 +34,13 @@ export function ann({ x, ax, ...a }: Partial<Omit<Annotations, 'x' | 'ax'> & { x
   }
 }
 
-export const { H2, H3 } = Headings({ className: "heading" })
+/** A section heading: its id names the section (`?p=<id>`, `sections.ts`), and it links there, so a copied heading
+ *  link carries the section and the current view. `.heading`'s `scroll-margin-top` sets where a jump parks it. */
+function Heading({ H, id, children }: { H: 'h2' | 'h3', id: string, children: ReactNode }) {
+  return <H id={id} className="heading"><SectionLink id={id}>{children}</SectionLink></H>
+}
+export const H2 = ({ id, children }: { id: string, children: ReactNode }) => <Heading H="h2" id={id}>{children}</Heading>
+export const H3 = ({ id, children }: { id: string, children: ReactNode }) => <Heading H="h3" id={id}>{children}</Heading>
 
 /** Blend a hex color toward white (dark mode) or black (light mode) by `t` (0–1).
  *  Reads the live theme from the document; callers re-rendering on theme

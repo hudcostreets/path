@@ -18,7 +18,7 @@ async function ymInputValues(page: Page): Promise<string[]> {
 }
 
 async function eveBarsStations(page: Page): Promise<string[]> {
-  return await page.locator('xpath=(//span[@id="eve-bars"]/ancestor::div[contains(@class, "plot-container")])[1]')
+  return await page.locator('xpath=(//*[@id="eve-bars"]/ancestor::div[contains(@class, "plot-container")])[1]')
     .evaluate(el => {
       const plot = el.querySelector('.js-plotly-plot') as any
       return plot?._fullData?.[0]?.x ?? []

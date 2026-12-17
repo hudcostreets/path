@@ -36,7 +36,7 @@ test.describe('station page', () => {
       ['JSQ–33', '← Journal Square', 'Newport →'],
     ])
     await waitForPlots(page, 5)
-    expect(await plotIds(page)).toEqual(['recovery', 'rides', 'rank', 'monthly', 'hourly'])
+    expect(await plotIds(page)).toEqual(['recovery', 'rides', 'rank', 'monthly', 'hourly', 'data'])
     await expect(page.locator('.station-stat')).toHaveCount(4)
     // Rank trace: one point per month, all within 1..13.
     const ranks = await page.locator('.js-plotly-plot').nth(2).evaluate(gd => (gd as any)._fullData[0].y as number[])

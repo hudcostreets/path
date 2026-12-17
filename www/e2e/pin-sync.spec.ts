@@ -6,7 +6,7 @@ import { test, expect, Page, Locator } from '@playwright/test'
  *  any participating plot → the rest of the page narrows to that station. */
 
 function plotById(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//span[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
 }
 
 async function clickLegendByText(page: Page, plotId: string, name: string) {

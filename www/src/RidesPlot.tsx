@@ -8,9 +8,11 @@ import { bufferFromUrl } from "./parquet-buffer"
 import { Data, Layout, Legend } from "plotly.js"
 import { useActions } from "use-kbd"
 import { Param, useUrlState, codeParam } from "use-prms"
+import { jumpToSection } from "use-prms/sections"
 import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
+import { SECTION_KEY } from "./sections"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
 import { InfoTip, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
@@ -93,6 +95,14 @@ type RawRow = {
   total_weekday: number
   total_weekend: number
   total_holiday: number
+}
+
+/** The hourly plot, by direction (`?hg=r`), keeping the rest of the current view. */
+function hourlyByDirectionHref(): string {
+  const sp = new URLSearchParams(window.location.search)
+  sp.set('hg', 'r')
+  sp.set(SECTION_KEY, 'hourly')
+  return `?${sp}`
 }
 
 function processData(rows: RawRow[]): ProcessedData {
@@ -1122,13 +1132,13 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
           })}
           {" · "}
           <a
-            href="?hg=r#hourly"
+            href={hourlyByDirectionHref()}
             onClick={e => {
               e.preventDefault()
               const url = new URL(window.location.href)
               url.searchParams.set('hg', 'r')
               window.history.pushState({}, '', url.toString())
-              document.getElementById('hourly')?.scrollIntoView({ behavior: 'smooth' })
+              jumpToSection('hourly')
             }}
           >
             hourly: entries vs. exits

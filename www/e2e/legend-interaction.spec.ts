@@ -119,7 +119,7 @@ test.describe('BT legend interaction', () => {
 /** Locate a plot by its H2 id (set via `@rdub/base/heading` renders `id` on an
  *  inner `<span>`, not on the `<h2>` itself). */
 function plotById(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//span[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
 }
 
 async function getLegendNamesById(page: Page, id: string): Promise<string[]> {

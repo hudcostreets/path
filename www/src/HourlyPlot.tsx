@@ -453,7 +453,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     barmode: (groupBy === "station" || (week && groupBy === "daytype") ? "stack" : "group") as "stack" | "group",
     xaxis: week
       // Segment dividers (`shapes`) replace the vertical gridlines, which would sit every 6h.
-      ? { type: "category" as const, tickmode: "array" as const, ...WEEK_TICKS, tickangle: -45, showgrid: false }
+      ? { type: "category" as const, tickmode: "array" as const, ...WEEK_TICKS, tickangle: -45, showgrid: false, automargin: true }
       : { tickmode: "array" as const, tickvals: hours24, ticktext: HOUR_LABELS, tickangle: -45 },
     shapes: week
       ? WEEK_DIVIDERS.map(x => ({

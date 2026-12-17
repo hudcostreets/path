@@ -5,7 +5,7 @@ import { Theme } from "@rdub/icons/Tooltip"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { HotkeysProvider, LookupModal, Omnibar, SequenceModal, ShortcutsModal, SpeedDial, type SpeedDialAction } from "use-kbd"
 import { PlotlyProvider } from "pltly/react"
-import { BrowserRouter, Routes, Route } from "react-router-dom"
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom"
 import "use-kbd/styles.css"
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -16,7 +16,9 @@ import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
-import { useScrollAnchor } from './useScrollAnchor'
+import { useSectionSpy, type SectionMode } from 'use-prms/sections'
+import { routeSections, SECTION_KEY } from './sections'
+import { useRevealAtSection } from './useRevealAtSection'
 
 const Airports = lazy(() => import('./Airports'))
 const BridgeTunnel = lazy(() => import('./BridgeTunnel'))
@@ -75,11 +77,19 @@ function AppSpeedDial() {
   return <SpeedDial actions={[themeAction, ...staticSpeedDialActions]} chevronMode="badge" />
 }
 
-/** Effect-only wrapper: `useScrollAnchor` restores scroll to the URL hash on
- *  load, then keeps the hash in sync with the nearest `h2[id]` above the
- *  viewport as the user scrolls. */
-function ScrollAnchor() {
-  useScrollAnchor()
+// Module constant: use-prms memoizes on the mode's identity.
+const SECTION_MODE: SectionMode = { kind: 'param', key: SECTION_KEY }
+
+/** Effect-only wrapper: lands a deep link (`?p=hourly`, or an older `#hourly`, which moves into `?p=`) on its
+ *  section, and names the section in view in `?p=` as the reader scrolls (`sections.ts`). */
+function SectionSpy() {
+  const location = useLocation()
+  useSectionSpy({
+    sections: routeSections(location.pathname),
+    mode: SECTION_MODE,
+    nav: { location, navType: useNavigationType() },
+  })
+  useRevealAtSection()
   return null
 }
 
@@ -110,7 +120,7 @@ createRoot(document.getElementById('root')!).render(
           <PlotlyProvider loader={() => import('plotly.js/basic').then(m => (m as any).default ?? m)}>
             <HotkeysProvider>
               <BrowserRouter>
-                <ScrollAnchor />
+                <SectionSpy />
                 <RouteMeta />
                 <StationNavActions />
                 <Routes>

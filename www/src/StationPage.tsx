@@ -6,7 +6,7 @@ import { codeParam, useUrlState } from "use-prms"
 import { DAY_TYPES, DAY_TYPE_COLORS, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
 import HourlyPlot from "./HourlyPlot"
 import MonthlyPlots from "./MonthlyPlots"
-import { Plot, url as allPqtUrl } from "./plot-utils"
+import { H2, Plot, url as allPqtUrl } from "./plot-utils"
 import {
   buildByDayType,
   sumAcrossDayTypes,
@@ -378,7 +378,7 @@ function StationView({ info }: { info: StationInfo }) {
       />
 
       <section className="station-data">
-        <h2 id="data">Data</h2>
+        <H2 id="data">Data</H2>
         <p>
           <button type="button" disabled={!processed} onClick={() => processed && downloadCsv(processed, info)}>
             Download {title} monthly CSV

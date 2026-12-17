@@ -28,7 +28,7 @@ async function eveActive(page: Page, name: PickerItem): Promise<boolean> {
 /** A plot's day-type filter pill (RidesPlot, HourlyPlot, etc.) — present when
  *  fewer than all 3 day-types are selected, hidden when all are on. */
 function dayTypeFilterPill(page: Page, plotId: 'rides' | 'hourly') {
-  return page.locator(`xpath=(//span[@id='${plotId}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+  return page.locator(`xpath=(//*[@id='${plotId}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
     .locator('.filter-badge')
     .filter({ hasText: /Weekday|Weekend|Holiday/ })
 }
@@ -99,7 +99,7 @@ test.describe('day-type filter sync across plots', () => {
 
     // Open RidesPlot's "Day Types" dropdown and toggle Holiday off.
     // StationDropdown renders a <summary>-style trigger with the dropdown label.
-    const dayTypesDropdown = page.locator('xpath=(//span[@id=\'rides\']/ancestor::div[contains(@class, \'plot-container\')])[1]')
+    const dayTypesDropdown = page.locator('xpath=(//*[@id=\'rides\']/ancestor::div[contains(@class, \'plot-container\')])[1]')
       .locator('.station-dropdown')
       .filter({ hasText: 'Day Types' })
     await dayTypesDropdown.locator('summary').click()

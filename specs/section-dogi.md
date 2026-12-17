@@ -25,11 +25,20 @@ Same pattern, already shipped; follow them rather than a new design.
 - Replace `useScrollAnchor` with `useSectionSpy({ mode: { kind: 'param', key: 'p' } })` (`p` for plot; unused today). Old `#hourly` links are adopted into `?p=hourly` (the default `adoptFragment`).
 - Registry `src/sections.ts` (DOM-free; shared with the Worker): per route, section ids in page order, titles, and card kinds.
   - `/`: `rides`, `monthly`, `hourly`, `eve` (the map), `eve-bars`
-  - `/station/:slug`: `recovery`, `rides`, `rank`, `data`
+  - `/station/:slug`: `recovery`, `rides`, `rank`, `monthly`, `hourly`, `data`
   - `/bt`: `traffic`, `monthly`, `flow-map`
   - `/airports`, `/map`: single-section pages
 - Heading anchors link `?p=<id>` (`SectionLink`).
 - e2e: deep link lands, `#id` is adopted, reader scrolling names the section and clears it at the top, other params survive.
+
+**Done (phase 1).** Deltas from the plan above:
+- `use-prms` → `github:runsascoded/use-prms#9f401bc` (`0.5.0-dist.c281ec4`, via `pds gh use-prms`). All e2e pass against the dev server and the built preview, except the network budget, which only the built site meets (3.9 MB / 38 requests; the dev server serves unbundled modules).
+- `src/sections.ts`: `SECTION_KEY = 'p'`, a section list per route (`routeSections`), one array per route so the spy re-binds only on route changes (ids repeat across routes: `rides`, `monthly`, `hourly`). Titles and card kinds wait for phase 2.
+- Headings (`plot-utils.tsx` `H2` / `H3`) put the id on the `h2` / `h3` itself, link it with `SectionLink` (`href="/?hx=w&hg=d&p=hourly"`: the current view plus the section), and park at `scroll-margin-top: 1em`. They replace `@rdub/base`'s `Heading`, whose id sat on an offset span and linked `#id`. The station page's "Data" heading uses them too; `/bt`'s flow-map heading holds a `<select>`, so it keeps a plain `h2[id]` (spied, not linked).
+- `useRevealAtSection` (from crashes) reveals the page once a deep-linked section mounts; `index.html` hides it for `?p=` as well as `#`.
+- RidesPlot's "hourly: entries vs. exits" link sets `hg=r` and calls `jumpToSection('hourly')`.
+- `e2e/section-spy.spec.ts` replaces `scroll-anchor.spec.ts`: sections per page, `?p=` deep links, `#id` adoption keeping other params, reader scrolling names and clears `?p=`, heading links. Other specs located plots via `//span[@id=…]`; now `//*[@id=…]`.
+- The week axis's tick labels get `automargin`, so "Mon–Fri" isn't clipped.
 
 ### 2. Workers + Assets
 
