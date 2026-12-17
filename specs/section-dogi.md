@@ -1,0 +1,78 @@
+# Section links + dynamic OG images
+
+A link to a plot (`pa.hccs.dev/?p=hourly&hx=w&hg=d&ym=25-06,26-05`) should unfurl in Slack with an image of *that plot, in that view*, and a title and description that summarize it ("Avg hourly PATH entries over the week · Jun 2025 – May 2026"; "Quietest: Mon–Fri 3a, 232/hr. Busiest: Mon–Fri 8a, 27.4k/hr").
+
+## Status quo (2026-12-17)
+
+- **Hosting**: Cloudflare Pages project `pa` (HCCS account) serves `pa.hccs.dev` and `path.hudcostreets.org` (a Google-DNS CNAME to `pa-3pz.pages.dev`). `path-data deploy` runs `wrangler pages deploy`.
+- **Meta**: `src/route-meta.ts` is the single source; at build, `vite-route-meta.ts` writes a `dist/<route>.html` copy of `index.html` per route (`/`, `/bt`, `/station/<slug>`, …). Every route's `og:image` is the static `/og.png` (the all-stations monthly plot, re-rendered by the `path-data months` stage).
+- **Sections**: `src/useScrollAnchor.ts` writes the `h2`/`h3` in view to the URL **fragment** (`#hourly`). Fragments never reach the server, so nothing server-side can follow them.
+- `?s=` is taken: the home page's station filter (`PathPlots.tsx`) and `/airports`' stack-by.
+
+## Precedents
+
+Same pattern, already shipped; follow them rather than a new design.
+
+- **crashes** ([`section-dogi.md`][crashes-section-dogi], [`workers-assets-and-map-ogi.md`][crashes-wa]): Pages → Workers + Assets, then `use-prms/sections` in param mode (`?s=`), then per-section cards drawn as SVG in the Worker (`www/worker/og/`: `routes.ts`, `data.ts`, `svg.ts`, `render.ts` (resvg-wasm), `serve.ts`, `review.ts`, `inter-widths.ts`), colo-cached, with a 302-to-default fallback. Same HCCS account and `hccs.dev` zone; its `infra/` (Pulumi) holds `WORKER_DOMAINS` and `SAAS_HOSTNAMES` (`crashes.hudcostreets.org` via CF for SaaS).
+- **hbt**: W+A Worker; chart cards rendered in the Worker; map cards from pre-rendered captures (`f631ad8`).
+- **disky** ([`use-prms-sections.md`][disky-sections]): where `use-prms/sections` came from; picked a non-default key because `?s=` was taken.
+
+## Design
+
+### 1. Client: param-mode section spy
+
+- Bump `use-prms` to a build with `use-prms/sections` (crashes pins `github:runsascoded/use-prms#9f401bc`; npm `0.5.0` lacks it). Re-verify every `useUrlState` consumer after the bump.
+- Replace `useScrollAnchor` with `useSectionSpy({ mode: { kind: 'param', key: 'p' } })` (`p` for plot; unused today). Old `#hourly` links are adopted into `?p=hourly` (the default `adoptFragment`).
+- Registry `src/sections.ts` (DOM-free; shared with the Worker): per route, section ids in page order, titles, and card kinds.
+  - `/`: `rides`, `monthly`, `hourly`, `eve` (the map), `eve-bars`
+  - `/station/:slug`: `recovery`, `rides`, `rank`, `data`
+  - `/bt`: `traffic`, `monthly`, `flow-map`
+  - `/airports`, `/map`: single-section pages
+- Heading anchors link `?p=<id>` (`SectionLink`).
+- e2e: deep link lands, `#id` is adopted, reader scrolling names the section and clears it at the top, other params survive.
+
+### 2. Workers + Assets
+
+- `www/wrangler.toml`: `pa-www`, `[env.dev]` → `pa-www-dev`; `[assets]` from `dist`, SPA not-found handling; `run_worker_first` for HTML routes and `/og/*` (data files and hashed assets skip the Worker).
+- `www/worker/index.ts`: `env.ASSETS.fetch`, then `HTMLRewriter` stamps title / description / `og:*` / `twitter:*` from `route-meta.ts` plus the section and view. This replaces `vite-route-meta.ts`'s per-route HTML copies.
+- `path-data deploy` → `wrangler deploy [--env dev]`.
+- Domains, dev first: `dev.pa.hccs.dev` → `pa-www-dev`; then `pa.hccs.dev` → `pa-www` (Workers Custom Domains); then `path.hudcostreets.org` via CF for SaaS on `hccs.dev`, which needs its Google-DNS CNAME repointed. These go in crashes' `infra/` (a spec there, or a direct edit with Ryan's go). Retire the `pa` Pages project after green days.
+
+### 3. Meta
+
+For a page URL, `pageView(url)` → `{ route, section, params }`, where `params` are the canonical card params: only the keys the section's plot reads, defaults dropped, sorted. Then:
+
+- `og:image` → `/og/<kind>.png?<params>`, 1200×630.
+- `og:title`: the plot's own title for that view, and the scope ("Avg hourly entries over the week · Grove St").
+- `og:description`: a summary computed from the same numbers the card draws (e.g. busiest and quietest hours, and the date range).
+- `og:url` keeps the section and the card's params.
+
+### 4. Cards
+
+- Drawn as SVG in the Worker and rasterized with resvg-wasm, as crashes does (copy its `svg.ts` / `render.ts` / `inter-widths.ts` helpers). Dark theme, matching the site; header with the title and subtitle as the page shows them, footer with `pa.hccs.dev` and the data's last month.
+- Data: the Worker reads the same parquet files the page plots, from `data.pa.hccs.dev` by their DVC md5 (the build's `vite-plugin-dvc` mapping), with hyparquet. The pure shaping code is shared with the page (`hour-of-week.ts`; the trace-building now inside `HourlyPlot.tsx` moves to a pure module), so a card can't disagree with its plot.
+- Cache: `caches.default`, keyed by the canonical image URL plus the Worker version; every data deploy is a new version.
+- Fallback: any failure → 302 to `/og.png`, logged. Never a 500 or a broken image.
+- `/og/review`: every card kind, in a few views each.
+
+| Section | Card |
+|---|---|
+| `hourly` | 24h or week axis; by station (stacked), day type, or direction; entries/exits; `ym`, stations, day types |
+| `rides` | rides per month, by station or total |
+| `monthly` | the monthly plot (per year lines) |
+| `eve-bars` | entries vs exits bars per station |
+| station pages | that station's `rides` / `recovery` / `rank` |
+| `/bt` sections | B&T traffic / monthly |
+| maps (`eve`, `flow-map`, `/map`) | pre-rendered captures (hbt), or the default card |
+| none | the page's default card (`/og.png`) |
+
+## Phases
+
+1. Client spy + `use-prms` bump; registry. Also: the week axis clips its "Mon–Fri" tick label.
+2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`), then deployed to `pa-www-dev` / `dev.pa.hccs.dev`.
+3. Prod cutover: `pa.hccs.dev`, then `path.hudcostreets.org`.
+4. The remaining cards.
+
+[crashes-section-dogi]: ../../crashes/specs/section-dogi.md
+[crashes-wa]: ../../crashes/specs/workers-assets-and-map-ogi.md
+[disky-sections]: ../../../disky/specs/done/use-prms-sections.md
