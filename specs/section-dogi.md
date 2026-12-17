@@ -39,6 +39,7 @@ Same pattern, already shipped; follow them rather than a new design.
 - RidesPlot's "hourly: entries vs. exits" link sets `hg=r` and calls `jumpToSection('hourly')`.
 - `e2e/section-spy.spec.ts` replaces `scroll-anchor.spec.ts`: sections per page, `?p=` deep links, `#id` adoption keeping other params, reader scrolling names and clears `?p=`, heading links. Other specs located plots via `//span[@id=…]`; now `//*[@id=…]`.
 - The week axis's tick labels get `automargin`, so "Mon–Fri" isn't clipped.
+- `use-prms/sections` focuses the section it lands on (`tabindex="-1"`, `data-section-target`), which drew a focus ring around the heading on every `?p=` load; `index.scss` drops the outline for `[data-section-target]:focus` (focus itself stays, for screen readers and Tab).
 
 ### 2. Workers + Assets
 
@@ -75,7 +76,9 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 | maps (`eve`, `flow-map`, `/map`) | pre-rendered captures (hbt), or the default card |
 | none | the page's default card (`/og.png`) |
 
-**Done (phase 2, local).** Built and verified on `wrangler dev` (`pnpm build-and-serve`, port 8859); not deployed. Deltas from the plan above:
+**Done (phase 2).** Built and verified on `wrangler dev` (`pnpm build-and-serve`, port 8859), then deployed as `pa-www-dev` (https://pa-www-dev.hccs-ctbk.workers.dev; no custom domain yet). Deltas from the plan above:
+- Deploy: from `www/`, after `pnpm build`: `python3 ../../crashes/infra/hccs-run npx wrangler deploy --env dev` (`hccs-run` loads `CF_HCCS_INFRA_TOKEN` from crashes' `.envrc`, sets the HCCS account). Not in CI yet; `www.yml` still deploys Pages only (`wrangler pages deploy` ignores `wrangler.toml`, which has no `pages_build_output_dir`).
+- Stadia map tiles 401 on hosts outside Stadia's domain list (the workers.dev host, `m3:8858`); `dev.pa.hccs.dev` needs adding there before it's a full preview. Cards and meta don't use Stadia.
 - `src/hourly-view.ts` holds the hourly plot's params, row parsing, series, title and bar mode, all DOM-free; `HourlyPlot` and the card both draw from it. `defaultYmRange` (`src/ymRange.ts`, from `PathPlots`) and `rangeInData` are shared too.
 - Worker: `worker/index.ts` (assets, then `HTMLRewriter` over `description` and `og:{title,description,image,url}`), `worker/og/{routes,hourly,data,dvc,serve,review,svg,render,inter-widths}.ts`. `wrangler.toml` runs the Worker first only for page routes (`/`, `/bt`, `/map`, `/airports`, `/station`, `/station/*`) and `/og/*`; it keeps `vite-route-meta.ts`'s per-route HTML copies (the asset server serves `/bt` from `bt.html`), and stamps the same route meta over them, with URLs on the request's origin.
 - Data: the Worker imports `public/{hourly,entries_vs_exits}.pqt.dvc` as text (a `[[rules]]` Text module) and reads both from `data.pa.hccs.dev/.dvc/cache/files/md5/…`, once per isolate (`cf.cacheTtl` 30d: content-addressed). The md5s are baked in at deploy, so a data deploy is a new Worker version, and a new card cache key.
@@ -88,7 +91,7 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 ## Phases
 
 1. Client spy + `use-prms` bump; registry. Also: the week axis clips its "Mon–Fri" tick label.
-2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, then deployed to `pa-www-dev` / `dev.pa.hccs.dev`.
+2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, deployed to `pa-www-dev` (workers.dev) ✓; `dev.pa.hccs.dev` next.
 3. Prod cutover: `pa.hccs.dev`, then `path.hudcostreets.org`.
 4. The remaining cards.
 

@@ -45,6 +45,12 @@ h2[id], h3[id] {
   scroll-margin-top: 1em;
 }
 
+// `use-prms/sections` focuses the section it lands on (`tabindex="-1"`), so screen readers and Tab continue from
+// there; a heading isn't a control, so no ring (as with a native `#id` jump).
+[data-section-target]:focus {
+  outline: none;
+}
+
 .heading a {
   color: inherit;
   &:hover {
