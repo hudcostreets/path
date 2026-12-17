@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev-s3": "VITE_PLUGIN_DVC_DEV=s3 vite",
     "ds": "VITE_PLUGIN_DVC_DEV=s3 vite",
-    "build": "tsc -b && vite build && node scripts/strip-dvc-artifacts.mjs && rm -f dist/.gitignore",
+    "build": "tsc -b && tsc -p worker && vite build && node scripts/strip-dvc-artifacts.mjs && rm -f dist/.gitignore",
     "clean": "rm -rf dist node_modules/.vite",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -15,7 +15,8 @@
     "test": "playwright test --reporter=list",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "build-and-serve": "rm -rf dist && pnpm build && (lsof -ti:8859 | xargs kill -9 2>/dev/null; true) && npx http-server dist -p 8859 -s"
+    "build-and-serve": "rm -rf dist && pnpm build && wrangler dev",
+    "worker": "wrangler dev"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",
@@ -25,6 +26,7 @@
     "@mui/material": "^6.1.9",
     "@rdub/base": "0.7.1",
     "@rdub/icons": "0.1.0",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@tanstack/react-query": "^5.60.5",
     "@types/leaflet": "^1.9.21",
     "fzstd": "^0.1.1",
@@ -41,6 +43,7 @@
     "use-prms": "https://github.com/runsascoded/use-prms#9f401bc19fcd3313062d6c55d0d91c8257295b20"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
     "@playwright/test": "^1.64.1",
     "@rdub/eslint-config": "0.0.2",
     "@types/plotly.js": "^3.0.10",
@@ -56,7 +59,8 @@
     "typescript": "^5.5.3",
     "vite": "^5.4.21",
     "vite-plugin-dvc": "https://github.com/runsascoded/vite-plugin-dvc#f2e511db003444748913609583e8c3404ceb67fc",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "wrangler": "^4.175.0"
   },
   "pnpm": {
     "overrides": {

@@ -75,10 +75,20 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 | maps (`eve`, `flow-map`, `/map`) | pre-rendered captures (hbt), or the default card |
 | none | the page's default card (`/og.png`) |
 
+**Done (phase 2, local).** Built and verified on `wrangler dev` (`pnpm build-and-serve`, port 8859); not deployed. Deltas from the plan above:
+- `src/hourly-view.ts` holds the hourly plot's params, row parsing, series, title and bar mode, all DOM-free; `HourlyPlot` and the card both draw from it. `defaultYmRange` (`src/ymRange.ts`, from `PathPlots`) and `rangeInData` are shared too.
+- Worker: `worker/index.ts` (assets, then `HTMLRewriter` over `description` and `og:{title,description,image,url}`), `worker/og/{routes,hourly,data,dvc,serve,review,svg,render,inter-widths}.ts`. `wrangler.toml` runs the Worker first only for page routes (`/`, `/bt`, `/map`, `/airports`, `/station`, `/station/*`) and `/og/*`; it keeps `vite-route-meta.ts`'s per-route HTML copies (the asset server serves `/bt` from `bt.html`), and stamps the same route meta over them, with URLs on the request's origin.
+- Data: the Worker imports `public/{hourly,entries_vs_exits}.pqt.dvc` as text (a `[[rules]]` Text module) and reads both from `data.pa.hccs.dev/.dvc/cache/files/md5/…`, once per isolate (`cf.cacheTtl` 30d: content-addressed). The md5s are baked in at deploy, so a data deploy is a new Worker version, and a new card cache key.
+- The home page's default range is a race: `StationsMap` (`hourly.pqt`, through 2026-05) and `EntriesVsExitsBars` (`entries_vs_exits.pqt`, through 2026-11) both report one, and the first wins. The 33 KB EvE file nearly always does, so the card uses its months (`HourlyData.homeMonths`). `hourly.pqt` lags the monthly data, so the hourly plot averaged Dec 2021 – May 2026 while its subtitle said "2021-12 – 2026-11", with day counts through November; its subtitle and day counts now use `rangeInData` (the months the hourly data has in the range), as the card does.
+- Meta: `og:title` is the plot's title and the scope ("Avg hourly entries over the week · All PATH stations"); `og:description` is the peaks (the stacked total's busiest and quietest hours, or each grouped series' peak), then the scope, months and day types. `og:url` / the card URL keep only the params the plot reads, defaults dropped, keys sorted, commas literal; a station page's card adds `st=<slug>`.
+- Card: 1200×630, dark, Inter (`public/_fonts/`, from crashes), header and subtitle as the page's, footer "PANYNJ data through <hourly data's last month>". Bars as the page stacks or groups them, legend in the page's (reversed) order, the week axis with day dividers and day names under its segments.
+- Checked against the page: the default view's 5pm peak (12,096) and 3am low (389), and the week view's Mon–Fri 8am peak (27,393 for `ym=25-06,26-05`), match the plot's trace values. `/og/review` shows 12 views.
+- Tests: `worker/og/{hourly,routes,dvc}.test.ts` (vitest), `src/{hourly-view,ymRange}.test.ts`; all e2e pass on the built preview.
+
 ## Phases
 
 1. Client spy + `use-prms` bump; registry. Also: the week axis clips its "Mon–Fri" tick label.
-2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`), then deployed to `pa-www-dev` / `dev.pa.hccs.dev`.
+2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, then deployed to `pa-www-dev` / `dev.pa.hccs.dev`.
 3. Prod cutover: `pa.hccs.dev`, then `path.hudcostreets.org`.
 4. The remaining cards.
 

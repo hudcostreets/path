@@ -1,0 +1,48 @@
+# FE on Workers + static Assets (W+A), to replace the `pa` Pages project (`specs/section-dogi.md`). The Worker stamps
+# per-page / per-section OG meta into the SPA's HTML and draws the section cards (`/og/<kind>.png`). Build `dist/`
+# first (`pnpm build`); `wrangler deploy` ships whatever `dist/` holds.
+#
+# prod: `pa-www` (not yet deployed; pa.hccs.dev, path.hudcostreets.org still on Pages).
+# dev:  `pa-www-dev`.
+name = "pa-www"
+main = "worker/index.ts"
+compatibility_date = "2025-04-01"
+
+[dev]
+port = 8859
+# All interfaces, as Vite's `host: true`: reached as `m3:8859` over the tailnet.
+ip = "0.0.0.0"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Unknown paths get `index.html` with a 200 (the SPA's `NotFound` route renders them).
+not_found_handling = "single-page-application"
+# Page routes (for their OG meta) and the cards run the Worker; assets go straight to the asset server, and the data
+# is on R2 (data.pa.hccs.dev). Unknown paths get the SPA shell, with the home page's meta, from the asset server.
+run_worker_first = [
+    "/",
+    "/bt",
+    "/map",
+    "/airports",
+    "/station",
+    "/station/*",
+    "/og/*",
+]
+
+# The cards read `hourly.pqt` at the md5 in its `.dvc` (`worker/og/data.ts`), baked in at deploy.
+[[rules]]
+type = "Text"
+globs = ["**/*.dvc"]
+fallthrough = true
+
+# Keys the card cache: a data deploy is a new version, so cards are redrawn.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Wrangler doesn't inherit bindings into envs, hence the repetition.
+[env.dev]
+name = "pa-www-dev"
+
+[env.dev.version_metadata]
+binding = "CF_VERSION_METADATA"
