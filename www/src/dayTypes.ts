@@ -1,7 +1,7 @@
 /** Shared day-type model + URL param (used by RidesPlot, EntriesVsExitsBars).
  *  3-value picker (weekday / weekend / holiday). EntriesVsExitsBars expands
  *  "weekend" to ["saturday", "sunday"] internally when aggregating its data. */
-import { Param } from "use-prms"
+import type { Param } from "use-prms"
 
 export const DAY_TYPES = ["weekday", "weekend", "holiday"] as const
 export type DayType = typeof DAY_TYPES[number]

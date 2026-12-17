@@ -23,3 +23,15 @@ export const ymRangeParam: Param<YmRange | null> = {
     return [long(from), long(to)]
   },
 }
+
+/** The page's default range for data spanning `[from, to]`: its last five years (or all of it, if less), not the
+ *  full ~10 years, so the plots aren't dominated by the pandemic-era dip. */
+export function defaultYmRange([from, to]: YmRange): YmRange {
+  const [ty, tm] = to.split('-').map(Number)
+  const fromYr = ty - 5
+  const fromMo = tm + 1
+  const fiveYearFrom = fromMo > 12
+    ? `${fromYr + 1}-${String(fromMo - 12).padStart(2, '0')}`
+    : `${fromYr}-${String(fromMo).padStart(2, '0')}`
+  return [fiveYearFrom > from ? fiveYearFrom : from, to]
+}
