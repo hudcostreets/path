@@ -19,9 +19,10 @@ import {
 } from "./dayTypes"
 import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName } from "./stations"
 import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_TICKS } from "./hour-of-week"
+import { si } from "./si"
 import {
-  PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyBarmode, hourlyRows, hourlySeries,
-  hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, stationGroupByParam, xAxisParam,
+  PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlyRows,
+  hourlySeries, hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, stationGroupByParam, xAxisParam,
   type DayType, type Direction, type GroupBy, type XAxis,
 } from "./hourly-view"
 
@@ -62,6 +63,20 @@ const GROUPED_BAR_LABELS = {
   texttemplate: "%{y:.2s}",
   cliponaxis: false,
   textfont: { size: 9 },
+  textangle: 0,
+}
+
+// Elsewhere (stacked bars, and the week axis's 72 slots) only each day's tallest and shortest bar gets a label
+// (`hourlyMarks`, as the OG card), in the `text` of the trace that carries it, so it hides with its trace. Not layout
+// annotations: pltly's SOLO re-render leaves `_fullLayout`'s axis `range`s at their defaults (the bars draw from
+// `_rl`), and Plotly drops annotations as off-axis against them. `constraintext: "none"` keeps labels legible over
+// bars narrower than the text.
+const MARK_LABELS = {
+  textposition: "outside" as const,
+  texttemplate: "%{text}",
+  cliponaxis: false,
+  constraintext: "none" as const,
+  textfont: { size: 10 },
   textangle: 0,
 }
 
@@ -139,18 +154,33 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     [dateRange, allRows],
   )
 
+  const series = useMemo(
+    () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange }),
+    [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week],
+  )
+  // A value over every grouped bar on the day axis (48 bars have room); else each day's tallest and shortest.
+  const everyBar = !week && hourlyBarmode({ groupBy, week }) === "group"
+
   const plotData = useMemo(() => {
-    if (!allRows) return null
+    if (!series) return null
     const x = hourlyX(week)
-    // Value labels above grouped bars, on the day axis only (72 bars leave no room); BY STATION is stacked.
-    const labels = week ? {} : GROUPED_BAR_LABELS
-    const series = hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange })
-    return series.map(({ name, color, y, active }) => ({
-      name, type: "bar", x, y, marker: { color }, hovertemplate,
-      // BY STATION: non-active stations stay in the legend (matches pltly's solo behavior).
-      ...(groupBy === "station" ? { visible: active ? true : 'legendonly' as any } : labels),
-    }) as Data)
-  }, [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week])
+    const marks = everyBar ? [] : hourlyMarks(series, { groupBy, week })
+    const grouped = hourlyBarmode({ groupBy, week }) === "group"
+    return series.map(({ name, color, y, active }, k) => {
+      const text = x.map(() => "")
+      for (const m of marks) if (m.s === k) text[m.i] = si(m.y)
+      // A trough's label is wider than its bar and sits between taller ones; a trace draws over earlier traces' text,
+      // so in a group, the trace carrying a trough draws last.
+      const trough = grouped && marks.some(m => m.s === k && m.kind === "min")
+      return {
+        name, type: "bar", x, y, marker: { color }, hovertemplate,
+        ...(everyBar ? GROUPED_BAR_LABELS : { text, ...MARK_LABELS }),
+        ...(trough ? { zorder: 1 } : {}),
+        // BY STATION: non-active stations stay in the legend (matches pltly's solo behavior).
+        ...(groupBy === "station" ? { visible: active ? true : 'legendonly' as any } : {}),
+      } as Data
+    })
+  }, [series, everyBar, groupBy, week])
 
   const titleText = hourlyTitle({ groupBy, direction, week })
 

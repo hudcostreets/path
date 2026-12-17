@@ -3,6 +3,7 @@
  * value axis. Pure string building; resvg rasterizes (`render.ts`). Inter is the only face (`/_fonts/`); text is
  * measured with its advance widths (`inter-widths.ts`), ignoring kerning.
  */
+import { si } from '../../src/si'
 import { INTER_WIDTHS } from './inter-widths'
 
 export const W = 1200
@@ -42,10 +43,13 @@ export interface TextOpts {
     fill?: string
     weight?: Weight
     anchor?: 'start' | 'middle' | 'end'
+    /** An outline in this color under the glyphs, so text stays legible over bars. */
+    halo?: string
 }
 
-export function text(x: number, y: number, s: string, size: number, { fill = INK, weight = 400, anchor = 'start' }: TextOpts = {}): string {
-    return `<text x="${r1(x)}" y="${r1(y)}" font-family="Inter" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(s)}</text>`
+export function text(x: number, y: number, s: string, size: number, { fill = INK, weight = 400, anchor = 'start', halo }: TextOpts = {}): string {
+    const stroke = halo ? ` stroke="${halo}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"` : ''
+    return `<text x="${r1(x)}" y="${r1(y)}" font-family="Inter" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${stroke}>${esc(s)}</text>`
 }
 
 export const r1 = (n: number): number => Math.round(n * 10) / 10
@@ -94,12 +98,6 @@ export function ticks(max: number, n = 5): number[] {
     const out: number[] = []
     for (let v = 0; v <= top + 1e-9; v += unit) out.push(v)
     return out
-}
-
-/** Plotly's `~s` tick format: SI suffix, 3 significant digits, no trailing zeros ("500", "1.5k", "12k"). */
-export function si(n: number): string {
-    const [d, suffix] = n >= 1e6 ? [1e6, 'M'] : n >= 1e3 ? [1e3, 'k'] : [1, '']
-    return `${+(n / d).toPrecision(3)}${suffix}`
 }
 
 export interface Axis {

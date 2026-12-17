@@ -7,12 +7,13 @@ import { DAY_TYPES as PICKER_DAY_TYPES, dayTypesParam } from '../../src/dayTypes
 import { HOUR_LABELS, WEEK_SEGMENTS } from '../../src/hour-of-week'
 import {
     type Direction, type GroupBy, type HourlyRow, type HourlySeries, type HourlyView, type YmRange,
-    PICKER_TO_RAW, directionParam, groupByParam, hourlyBarmode, hourlySeries, hourlyTitle, lastMonthsRange,
-    rangeInData, stationGroupByParam, xAxisParam,
+    PICKER_TO_RAW, barOffset, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle,
+    lastMonthsRange, rangeInData, stationGroupByParam, xAxisParam,
 } from '../../src/hourly-view'
 import { STATIONS, type StationInfo, stationsParam, toShortName } from '../../src/stations'
 import { defaultYmRange, ymRangeParam } from '../../src/ymRange'
-import { BODY, MUTED, card, legendColumn, legendWidth, rect, si, text, vline, yAxis } from './svg'
+import { si } from '../../src/si'
+import { BG, BODY, MUTED, card, legendColumn, legendWidth, rect, text, vline, yAxis } from './svg'
 
 /** The hourly plot's URL state on a page: what the page's `useUrlState` hooks decode. */
 export interface HourlyParams {
@@ -204,11 +205,14 @@ function xLabels(week: boolean): { at: number, label: string }[] {
 
 const LABEL = 16
 const LEGEND = 18
+/** The peak/trough labels over bars (`hourlyMarks`), and the room one needs above its bar. */
+const MARK = 15
+const MARK_ROOM = MARK + 8
 /** Between the week axis's day segments (the page's `rgba(128, 128, 128, 0.6)` over its dark background). */
 const DIVIDER = "#585c62"
 
 /** The card's chart: bars over 24 (or 72) hour slots, stacked or grouped as the page draws them, with the page's
- * legend order (reversed). */
+ * legend order (reversed), and each day's tallest and shortest bar labelled (as the page labels them). */
 export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
     const shown = series.filter(s => s.active)
     const stack = hourlyBarmode(v) === 'stack'
@@ -220,7 +224,9 @@ export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
         ? Math.max(0, ...Array.from({ length: n }, (_, i) => shown.reduce((sum, s) => sum + (s.y[i] ?? 0), 0)))
         : Math.max(0, ...shown.flatMap(s => s.y.map(y => y ?? 0)))
     const xLabelH = LABEL + 14 + (v.week ? LABEL + 10 : 0)
-    const ax = yAxis(max, BODY.x, BODY.y, chartW, BODY.h, LABEL, xLabelH)
+    // Room over the tallest bar for its label, below the subtitle.
+    const plotH = BODY.h - xLabelH
+    const ax = yAxis(max * plotH / (plotH - MARK_ROOM), BODY.x, BODY.y, chartW, BODY.h, LABEL, xLabelH)
     const slot = ax.plotW / n
     const out: string[] = [ax.svg]
     const bar = (x: number, w: number, v0: number, v1: number, color: string) =>
@@ -243,6 +249,13 @@ export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
                 if (y) out.push(bar(x0 + (slot - inner) / 2 + j * w, Math.max(w - (w > 4 ? 1 : 0), 1), 0, y, s.color))
             })
         }
+    }
+    // Over all the bars, so a trough's label (wider than its bar) isn't covered by a taller neighbor.
+    const order = series.flatMap((s, k) => s.active ? [k] : [])
+    for (const m of hourlyMarks(series, v)) {
+        const off = stack ? 0 : barOffset(order.indexOf(m.s), order.length)
+        const x = ax.plotX + (m.i + 0.5 + off) * slot
+        out.push(text(x, ax.yOf(m.y) - 6, si(m.y), MARK, { anchor: 'middle', weight: 600, halo: BG }))
     }
     const labelY = ax.baseY + LABEL + 8
     for (const { at, label } of xLabels(v.week)) {

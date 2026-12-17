@@ -242,3 +242,62 @@ export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, s
     y: hourlyMeans(filtered, cols.map(dt => (r: HourlyRow) => r[colKey(dt, direction)] as number), stations.length),
   }))
 }
+
+/** Where bar `j` of `n` side-by-side (grouped) bars sits, in slots from its slot's center: Plotly's default `bargap`
+ *  (0.2) leaves the bars 0.8 of a slot. A lone bar, or a stack, sits at the center. */
+export function barOffset(j: number, n: number): number {
+  return -0.4 + (j + 0.5) * 0.8 / n
+}
+
+/** A bar the plot labels with its value: each day's tallest and shortest (the 24h axis is one day; the week axis
+ *  three), so the quiet hours' magnitude reads off the plot without a log axis. */
+export interface HourlyMark {
+  kind: "max" | "min"
+  /** The slot (index into `hourlyX`). */
+  i: number
+  /** The series (index into `hourlySeries`'s result) whose bar carries the label: the bar itself when grouped; the
+   *  stack's top segment when stacked. */
+  s: number
+  /** The bar's value; a stack's total when stacked. */
+  y: number
+}
+
+/** Each day's tallest and shortest bar, over the active series. Bars are stack totals when stacked; each series' bars
+ *  when grouped. Ties go to the earlier bar; a day of zeros gets no marks. */
+export function hourlyMarks(series: HourlySeries[], view: Pick<HourlyView, 'groupBy' | 'week'>): HourlyMark[] {
+  const stack = hourlyBarmode(view) === "stack"
+  const active = series.flatMap((s, k) => s.active ? [{ y: s.y, k }] : [])
+  const n = view.week ? 72 : 24
+  type Bar = Omit<HourlyMark, "kind">
+  const days: Bar[][] = Array.from({ length: n / 24 }, () => [])
+  for (let i = 0; i < n; i++) {
+    const day = days[Math.floor(i / 24)]
+    if (stack) {
+      let y = 0
+      let top = -1
+      for (const s of active) {
+        const v = s.y[i]
+        if (v !== null && v !== undefined) { y += v; top = s.k }
+      }
+      if (top >= 0) day.push({ i, s: top, y })
+    } else {
+      for (const s of active) {
+        const v = s.y[i]
+        if (v !== null && v !== undefined) day.push({ i, s: s.k, y: v })
+      }
+    }
+  }
+  return days.flatMap(bars => {
+    if (bars.length === 0) return []
+    let hi = bars[0]
+    let lo = bars[0]
+    for (const b of bars) {
+      if (b.y > hi.y) hi = b
+      if (b.y < lo.y) lo = b
+    }
+    if (hi.y <= 0) return []
+    const marks: HourlyMark[] = [{ kind: "max", ...hi }]
+    if (lo !== hi) marks.push({ kind: "min", ...lo })
+    return marks
+  })
+}

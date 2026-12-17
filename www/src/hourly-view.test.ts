@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type HourlyRow, hourlyBarmode, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData } from "./hourly-view"
+import { type HourlyRow, type HourlySeries, barOffset, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData } from "./hourly-view"
 
 /** A row whose every column is `v` (entries) / `2v` (exits), so averages are easy to read off. */
 function row(year: number, month: number, station: string, hour: number, v: number): HourlyRow {
@@ -92,5 +92,70 @@ describe("rangeInData", () => {
       rangeInData(ROWS, { from: "2026-05", to: "2026-05" }),
       rangeInData(ROWS, { from: "2026-06", to: "2026-11" }),
     ]).toEqual([{ from: "2026-04", to: "2026-05" }, { from: "2026-05", to: "2026-05" }, undefined])
+  })
+})
+
+describe("hourlyMarks", () => {
+  /** A series over `n` slots: `vals` at their slots, `fill` elsewhere. */
+  const ser = (name: string, n: number, vals: Record<number, number>, fill: number | null = 1, active = true): HourlySeries =>
+    ({ name, color: "#000", active, y: Array.from({ length: n }, (_, i) => vals[i] ?? fill) })
+
+  it("week axis, stacked day types: each day's tallest and shortest, on the series that fills that day", () => {
+    // Trace order Sat, Weekday, Sun; each fills only its own day (slots 0-23 Sun, 24-47 Mon–Fri, 48-71 Sat).
+    const own = (d: number, vals: Record<number, number>, fill: number) =>
+      Array.from({ length: 72 }, (_, i) => Math.floor(i / 24) === d ? (vals[i] ?? fill) : null)
+    const series: HourlySeries[] = [
+      { name: "Saturday", color: "#000", active: true, y: own(2, { 65: 900, 52: 40 }, 100) },
+      { name: "Weekday", color: "#000", active: true, y: own(1, { 32: 27000, 27: 230 }, 5000) },
+      { name: "Sunday", color: "#000", active: true, y: own(0, { 17: 650, 4: 30 }, 100) },
+    ]
+    expect(hourlyMarks(series, { groupBy: "daytype", week: true })).toEqual([
+      { kind: "max", i: 17, s: 2, y: 650 },
+      { kind: "min", i: 4, s: 2, y: 30 },
+      { kind: "max", i: 32, s: 1, y: 27000 },
+      { kind: "min", i: 27, s: 1, y: 230 },
+      { kind: "max", i: 65, s: 0, y: 900 },
+      { kind: "min", i: 52, s: 0, y: 40 },
+    ])
+  })
+
+  it("stacked by station: totals over active stations, labelled on the stack's top active segment", () => {
+    const series = [
+      ser("A", 24, { 8: 50, 3: 0 }),
+      ser("B", 24, { 8: 70, 3: 1 }),
+      // Inactive: in neither the totals nor the label's carrier.
+      ser("C", 24, { 8: 9999, 3: 9999 }, 1, false),
+    ]
+    expect(hourlyMarks(series, { groupBy: "station", week: false })).toEqual([
+      { kind: "max", i: 8, s: 1, y: 120 },
+      { kind: "min", i: 3, s: 1, y: 1 },
+    ])
+  })
+
+  it("grouped: the day's tallest and shortest bars, whichever series they're in; ties go to the earlier bar", () => {
+    const series = [
+      ser("Weekday", 24, { 8: 4370, 3: 12 }, 500),
+      ser("Weekend", 24, { 11: 1000, 3: 12, 4: 9 }, 500),
+    ]
+    expect(hourlyMarks(series, { groupBy: "daytype", week: false })).toEqual([
+      { kind: "max", i: 8, s: 0, y: 4370 },
+      { kind: "min", i: 4, s: 1, y: 9 },
+    ])
+    const tied = [ser("Entries", 24, {}, 5), ser("Exits", 24, {}, 5)]
+    expect(hourlyMarks(tied, { groupBy: "direction", week: false })).toEqual([
+      { kind: "max", i: 0, s: 0, y: 5 },
+    ])
+  })
+
+  it("a day with no bars, or only zeros, gets no marks", () => {
+    expect(hourlyMarks([ser("A", 24, {}, 0)], { groupBy: "station", week: false })).toEqual([])
+    expect(hourlyMarks([ser("A", 24, {}, null)], { groupBy: "daytype", week: false })).toEqual([])
+  })
+})
+
+describe("barOffset", () => {
+  it("centers a lone bar; splits a slot's 0.8 among grouped bars", () => {
+    expect(barOffset(0, 1)).toBe(0)
+    expect([barOffset(0, 2), barOffset(1, 2)].map(x => +x.toFixed(6))).toEqual([-0.2, 0.2])
   })
 })
