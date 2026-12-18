@@ -184,7 +184,11 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     [series, groupBy, week, modeReq, order],
   )
   const mode = drawn?.mode ?? resolveMode(modeReq, modes)
-  const setMode = useCallback((m: PlotMode) => setModeReq(m === modes[0] ? null : m), [setModeReq, modes])
+  // The view's default mode is stored as absent; a mode the view doesn't allow is ignored.
+  const setMode = useCallback(
+    (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
+    [setModeReq, modes],
+  )
   // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
   const everyBar = !week && mode === "group" && (series?.length ?? 0) <= 2
 

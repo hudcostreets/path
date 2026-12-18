@@ -18,6 +18,9 @@ import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
 import { dayTypeColors } from "./day-type-colors"
+import { ModeToggle } from "./ModeToggle"
+import { ridesModes, ridesOrderParam } from "./rides-modes"
+import { type PlotMode, type SeriesLayout, type SeriesOrder, inOrder, modeParam, resolveMode, seriesLayout } from "./series-order"
 import {
   DAY_TYPES,
   DAY_TYPE_LABELS,
@@ -237,15 +240,59 @@ export function sumAcrossDayTypes(
   return sum
 }
 
-/** Sort traces by last y-value descending so legend order matches visual trace order */
-function sortTracesByLastY(traces: Data[]): Data[] {
-  return [...traces].sort((a, b) => {
-    const ay = (a as any).y as number[]
-    const by = (b as any).y as number[]
-    const lastA = ay?.[ay.length - 1] ?? 0
-    const lastB = by?.[by.length - 1] ?? 0
-    return lastB - lastA
+/** `?rm` and `?ro`, as the page holds them. */
+export interface RidesView {
+  mode?: PlotMode | null
+  order?: SeriesOrder | null
+}
+
+/** A built plot: its traces and layout, and the mode and legend order they resolved to. */
+export interface RidesPlotSpec {
+  data: Data[]
+  layout: Partial<Layout>
+  mode: PlotMode
+  display: string[]
+}
+
+type RidesSeries = { name: string, color: string, x: Date[], y: (number | null)[], visible: boolean }
+
+/** `series`' mode and order (`seriesLayout`), ranking each series' values within `range` (the shown x range). Lines
+ *  rank by their last value, where they end at the right edge. */
+function ridesLayout(series: RidesSeries[], { modes, kind, view, range }: {
+  modes: PlotMode[]
+  kind: "s" | "d"
+  view: RidesView
+  range: [string, string] | null
+}): SeriesLayout<RidesSeries> {
+  const [lo, hi] = range ? range.map(d => new Date(d).getTime()) : [-Infinity, Infinity]
+  const ranked = series.map(({ name, x, y }) => ({ name, y: y.filter((_, i) => x[i].getTime() >= lo && x[i].getTime() <= hi) }))
+  const sl = seriesLayout(ranked, { modes, mode: view.mode, kind, order: view.order, rank: "last" })
+  return { ...sl, traces: inOrder(series, sl.traces.map(t => t.name)) }
+}
+
+/** Bars (stacked by the layout's `barmode`) or lines, in trace order. `yearNum` fades other years' bars. */
+function seriesTraces(series: RidesSeries[], mode: PlotMode, { hovertemplate, yearNum = null }: { hovertemplate: string, yearNum?: number | null }): Data[] {
+  return series.map(({ name, color, x, y, visible }) => {
+    const shown = visible ? true : 'legendonly' as any
+    if (mode === "lines") return { name, x, y, type: "scatter", mode: "lines", line: { color }, hovertemplate, visible: shown } as Data
+    const opacity = yearNum ? x.map(m => m.getFullYear() === yearNum ? 1 : 0.15) : undefined
+    return { name, x, y, type: "bar", marker: { color, ...(opacity ? { opacity } : {}) }, hovertemplate, visible: shown } as Data
   })
+}
+
+/** The 12-month rolling average of a stack's total, over the bars. */
+function avgTrace(months: Date[], totals: number[]): Data {
+  return {
+    name: "12mo avg",
+    x: months,
+    y: rollingAvg(totals, 12),
+    type: "scatter",
+    mode: "lines",
+    line: { color: isDark() ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)", width: 4 },
+    hovertemplate,
+    showlegend: false,
+    connectgaps: false,
+  }
 }
 
 const PLOT_HEIGHT = 450
@@ -328,41 +375,36 @@ function buildByStation(
   selectedStations: string[],
   timeRange: TimeRange,
   activeYear: string | null,
-): { data: Data[], layout: Partial<Layout> } {
+  view: RidesView = {},
+): RidesPlotSpec {
   const { stations, aggregate, firstPostBaselineIdx } = processed
   const { months } = aggregate
   const activeStns = selectedStations.length > 0 ? selectedStations : [...STATIONS] as string[]
+  // Every station draws, so the legend stays a discovery surface; stations outside the filter are `legendonly`
+  // (matches pltly's solo behavior).
+  const activeSet = new Set(activeStns)
   const isRecent = timeRange === "recent"
+  const modes = ridesModes("station", metric)
 
   if (metric === "pct2019") {
     const vs2019Months = months.slice(firstPostBaselineIdx)
-    const activeSet = new Set(activeStns)
-    const traces: Data[] = (STATIONS as readonly string[]).map(station => {
-        const sd = stations.get(station)
-        const bl = baselines.get(station)
-        if (!sd || !bl) return null
-        const pcts = vs2019Months.map((m, i) => {
-          const idx = firstPostBaselineIdx + i
-          const mo = m.getMonth()
-          const cur = sumAcrossDayTypes(sd, "total", dayTypes, idx)
-          let base = 0
-          for (const dt of dayTypes) base += bl[colName("total", dt)][mo]
-          return base > 0 ? cur / base : null
-        })
-        return {
-          name: displayName(station),
-          x: vs2019Months,
-          y: pcts,
-          type: "scatter",
-          mode: "lines",
-          line: { color: STATION_COLORS[station] },
-          hovertemplate: hovertemplatePct,
-          visible: activeSet.has(station) ? true : 'legendonly' as any,
-        } as Data
-      }).filter((d): d is Data => d !== null)
-
+    const series: RidesSeries[] = (STATIONS as readonly string[]).flatMap(station => {
+      const sd = stations.get(station)
+      const bl = baselines.get(station)
+      if (!sd || !bl) return []
+      const y = vs2019Months.map((m, i) => {
+        const cur = sumAcrossDayTypes(sd, "total", dayTypes, firstPostBaselineIdx + i)
+        let base = 0
+        for (const dt of dayTypes) base += bl[colName("total", dt)][m.getMonth()]
+        return base > 0 ? cur / base : null
+      })
+      return [{ name: displayName(station), color: STATION_COLORS[station], x: vs2019Months, y, visible: activeSet.has(station) }]
+    })
+    const sl = ridesLayout(series, { modes, kind: "s", view, range: null })
     return {
-      data: sortTracesByLastY(traces),
+      mode: sl.mode,
+      display: sl.display,
+      data: seriesTraces(sl.traces, sl.mode, { hovertemplate: hovertemplatePct }),
       layout: {
         xaxis: {
           dtick: window.innerWidth < 600 ? "M6" : "M3",
@@ -379,105 +421,41 @@ function buildByStation(
           x0: 0, y0: 1, x1: 1, y1: 1,
           line: { color: '#777', width: 1 },
         }],
+        legend: { traceorder: sl.legend } as Partial<Legend>,
       },
     }
   }
 
-  if (metric === "total") {
-    const yearNum = activeYear ? parseInt(activeYear) : null
-    const activeSet = new Set(activeStns)
-    const barData: Data[] = (STATIONS as readonly string[]).map(station => {
-      const sd = stations.get(station)
-      if (!sd) return null
-      const ys = sd.months.map((_, i) => sumAcrossDayTypes(sd, "total", dayTypes, i))
-      const yearOpacity = yearNum
-        ? sd.months.map(m => m.getFullYear() === yearNum ? 1 : 0.15)
-        : undefined
-      return {
-        name: displayName(station),
-        type: "bar",
-        x: sd.months,
-        y: ys,
-        marker: {
-          color: STATION_COLORS[station],
-          ...(yearOpacity ? { opacity: yearOpacity } : {}),
-        },
-        hovertemplate,
-        visible: activeSet.has(station) ? true : 'legendonly' as any,
-      } as Data
-    }).filter((d): d is Data => d !== null)
-
-    const avgItems = selectedStations.length > 0 ? selectedStations : [...STATIONS] as string[]
-    const avgSource = months.map((_, i) => {
-          let sum = 0
-          for (const s of avgItems) {
-            const sd = stations.get(s)
-            if (sd) sum += sumAcrossDayTypes(sd, "total", dayTypes, i)
-          }
-          return sum
-        })
-    const avg12 = rollingAvg(avgSource, 12)
-    const avgColor = isDark() ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)"
-    const avgTrace: Data = {
-      name: "12mo avg",
-      x: months,
-      y: avg12,
-      type: "scatter",
-      mode: "lines",
-      line: { color: avgColor, width: 4 },
-      hovertemplate,
-      showlegend: false,
-      connectgaps: false,
-    }
-
-    const { allTimeRange, recentRange } = dataRanges(months)
-    return {
-      data: [...barData, avgTrace],
-      layout: {
-        barmode: "relative",
-        xaxis: {
-          range: isRecent ? recentRange : allTimeRange,
-          dtick: isRecent ? "M3" : "M12",
-          tickformat: isRecent ? "%b '%y" : "'%y",
-          hoverformat: "%b '%y",
-          tickangle: -45,
-        },
-        yaxis: {
-          hoverformat: ",.0f",
-          rangemode: 'tozero' as const,
-        },
-        legend: { entrywidth: 100, traceorder: "reversed" } as Partial<Legend>,
-      },
-    }
-  }
-
-  // metric === "avg", grouped by station: lines per station. Render ALL
-  // stations as traces so the legend stays a discovery surface, but flip
-  // non-active stations to `visible: 'legendonly'` (matches pltly's solo
-  // behavior). When the page filter is "all", everything renders.
-  const activeSet = new Set(activeStns)
-  const traces: Data[] = (STATIONS as readonly string[]).map(station => {
-      const sd = stations.get(station)
-      if (!sd) return null
-      const ys = sd.months.map((_, i) => sumAcrossDayTypes(sd, "avg", dayTypes, i))
-      return {
-        name: displayName(station),
-        x: sd.months,
-        y: ys,
-        type: "scatter",
-        mode: "lines",
-        line: { color: STATION_COLORS[station] },
-        hovertemplate,
-        visible: activeSet.has(station) ? true : 'legendonly' as any,
-      } as Data
-    }).filter((d): d is Data => d !== null)
-
+  // Avg/day or total, per station.
+  const series: RidesSeries[] = (STATIONS as readonly string[]).flatMap(station => {
+    const sd = stations.get(station)
+    if (!sd) return []
+    const y = sd.months.map((_, i) => sumAcrossDayTypes(sd, metric, dayTypes, i))
+    return [{ name: displayName(station), color: STATION_COLORS[station], x: sd.months, y, visible: activeSet.has(station) }]
+  })
   const { allTimeRange, recentRange } = dataRanges(months)
+  const range = isRecent ? recentRange : allTimeRange
+  const sl = ridesLayout(series, { modes, kind: "s", view, range })
+  const stack = sl.mode === "stack"
+  const data = seriesTraces(sl.traces, sl.mode, { hovertemplate, yearNum: activeYear ? parseInt(activeYear) : null })
+  if (stack) {
+    data.push(avgTrace(months, months.map((_, i) => {
+      let sum = 0
+      for (const s of activeStns) {
+        const sd = stations.get(s)
+        if (sd) sum += sumAcrossDayTypes(sd, metric, dayTypes, i)
+      }
+      return sum
+    })))
+  }
   return {
-    data: sortTracesByLastY(traces),
+    mode: sl.mode,
+    display: sl.display,
+    data,
     layout: {
+      ...(stack ? { barmode: "relative" as const } : {}),
       xaxis: {
-        range: isRecent ? recentRange : allTimeRange,
+        range,
         dtick: isRecent ? "M3" : "M12",
         tickformat: isRecent ? "%b '%y" : "'%y",
         hoverformat: "%b '%y",
@@ -487,7 +465,7 @@ function buildByStation(
         hoverformat: ",.0f",
         rangemode: 'tozero' as const,
       },
-      legend: { entrywidth: 100 } as Partial<Legend>,
+      legend: { entrywidth: 100, traceorder: sl.legend } as Partial<Legend>,
     },
   }
 }
@@ -500,12 +478,15 @@ export function buildByDayType(
   selectedStations: string[],
   timeRange: TimeRange,
   activeYear: string | null,
-): { data: Data[], layout: Partial<Layout> } {
+  view: RidesView = {},
+): RidesPlotSpec {
   const { stations, aggregate, firstPostBaselineIdx } = processed
   const { months } = aggregate
   const activeStns = selectedStations.length > 0 ? selectedStations : [...STATIONS] as string[]
   const isRecent = timeRange === "recent"
   const baseMetric: "avg" | "total" = metric === "pct2019" ? "avg" : metric
+  const modes = ridesModes("daytype", metric)
+  const colors = dayTypeColors(isDark())
 
   // Aggregate across selected stations for each day type
   function sumForDayType(dayType: string, idx: number): number {
@@ -527,39 +508,30 @@ export function buildByDayType(
     return sum
   }
 
-  if (metric === "pct2019") {
-    const vs2019Months = months.slice(firstPostBaselineIdx)
-    const traceData = dayTypes.map(dt => ({
-      label: DAY_TYPE_LABELS[dt],
-      x: vs2019Months,
-      y: vs2019Months.map((m, i) => {
-        const idx = firstPostBaselineIdx + i
-        const mo = m.getMonth()
-        const cur = sumForDayType(dt, idx)
-        const base = baselineForDayType(dt, mo)
-        return base > 0 ? cur / base : 0
-      }),
-    }))
-    const traces: Data[] = traceData.map((td, i) => {
-      const dt = dayTypes[i]
-      return {
-        name: td.label,
-        x: td.x,
-        y: td.y,
-        type: "scatter",
-        mode: "lines",
-        line: { color: dayTypeColors(isDark())[dt] },
-        hovertemplate: hovertemplatePct,
-      } as Data
-    })
-
-    const pctXRange: [number, number] = [vs2019Months[0].getTime(), vs2019Months[vs2019Months.length - 1].getTime()]
-    const annotations = traceData.length >= 2
-      ? endpointAnnotations(traceData, v => `${round(v * 1000) / 10}%`, pctXRange)
+  /** Labels at the lines' right ends, where there are two or more. */
+  const endLabels = (series: RidesSeries[], fmt: (v: number) => string, xRange: [number, number]) =>
+    series.length >= 2
+      ? endpointAnnotations(series.map(({ name, x, y }) => ({ label: name, x, y: y as number[] })), fmt, xRange)
       : []
 
+  if (metric === "pct2019") {
+    const vs2019Months = months.slice(firstPostBaselineIdx)
+    const series: RidesSeries[] = dayTypes.map(dt => ({
+      name: DAY_TYPE_LABELS[dt],
+      color: colors[dt],
+      x: vs2019Months,
+      y: vs2019Months.map((m, i) => {
+        const base = baselineForDayType(dt, m.getMonth())
+        return base > 0 ? sumForDayType(dt, firstPostBaselineIdx + i) / base : 0
+      }),
+      visible: true,
+    }))
+    const sl = ridesLayout(series, { modes, kind: "d", view, range: null })
+    const pctXRange: [number, number] = [vs2019Months[0].getTime(), vs2019Months[vs2019Months.length - 1].getTime()]
     return {
-      data: sortTracesByLastY(traces),
+      mode: sl.mode,
+      display: sl.display,
+      data: seriesTraces(sl.traces, sl.mode, { hovertemplate: hovertemplatePct }),
       layout: {
         xaxis: {
           dtick: window.innerWidth < 600 ? "M6" : "M3",
@@ -573,8 +545,9 @@ export function buildByDayType(
         legend: {
           yanchor: "bottom" as const, y: 0.03,
           xanchor: "right" as const, x: 0.99,
+          traceorder: sl.legend,
         },
-        annotations,
+        annotations: endLabels(series, v => `${round(v * 1000) / 10}%`, pctXRange),
         shapes: [{
           type: 'line' as const,
           xref: 'paper' as const,
@@ -585,113 +558,60 @@ export function buildByDayType(
     }
   }
 
-  if (metric === "total") {
-    const yearNum = activeYear ? parseInt(activeYear) : null
-    const barData: Data[] = dayTypes.map(dt => {
-      const ys = months.map((_, i) => sumForDayType(dt, i))
-      const yearOpacity = yearNum
-        ? months.map(m => m.getFullYear() === yearNum ? 1 : 0.15)
-        : undefined
-      return {
-        name: DAY_TYPE_LABELS[dt],
-        type: "bar",
-        x: months,
-        y: ys,
-        marker: {
-          color: dayTypeColors(isDark())[dt],
-          ...(yearOpacity ? { opacity: yearOpacity } : {}),
-        },
-        hovertemplate,
-      } as Data
-    })
+  // Avg/day or total, per day type.
+  const series: RidesSeries[] = dayTypes.map(dt => ({
+    name: DAY_TYPE_LABELS[dt],
+    color: colors[dt],
+    x: months,
+    y: months.map((_, i) => sumForDayType(dt, i)),
+    visible: true,
+  }))
+  const { allTimeRange, recentRange } = dataRanges(months)
+  const range = isRecent ? recentRange : allTimeRange
+  const sl = ridesLayout(series, { modes, kind: "d", view, range })
+  const axes = {
+    xaxis: {
+      dtick: isRecent ? "M3" : "M12",
+      tickformat: isRecent ? "%b '%y" : "'%y",
+      hoverformat: "%b '%y",
+      tickangle: -45,
+    },
+    yaxis: {
+      hoverformat: ",.0f",
+      rangemode: 'tozero' as const,
+    },
+  }
 
-    const avgSource = months.map((_, i) => {
-          let sum = 0
-          for (const dt of dayTypes) sum += sumForDayType(dt, i)
-          return sum
-        })
-    const avg12 = rollingAvg(avgSource, 12)
-    const avgColor = isDark() ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)"
-    const avgTrace: Data = {
-      name: "12mo avg",
-      x: months,
-      y: avg12,
-      type: "scatter",
-      mode: "lines",
-      line: { color: avgColor, width: 4 },
-      hovertemplate,
-      showlegend: false,
-      connectgaps: false,
-    }
-
-    const { allTimeRange, recentRange } = dataRanges(months)
+  if (sl.mode === "stack") {
+    const data = seriesTraces(sl.traces, sl.mode, { hovertemplate, yearNum: activeYear ? parseInt(activeYear) : null })
+    data.push(avgTrace(months, months.map((_, i) => dayTypes.reduce((sum, dt) => sum + sumForDayType(dt, i), 0))))
     return {
-      data: [...barData, avgTrace],
+      mode: sl.mode,
+      display: sl.display,
+      data,
       layout: {
+        ...axes,
         barmode: "relative",
-        xaxis: {
-          range: isRecent ? recentRange : allTimeRange,
-          dtick: isRecent ? "M3" : "M12",
-          tickformat: isRecent ? "%b '%y" : "'%y",
-          hoverformat: "%b '%y",
-          tickangle: -45,
-        },
-        yaxis: {
-          hoverformat: ",.0f",
-          rangemode: 'tozero' as const,
-        },
-        legend: { traceorder: "reversed" } as Partial<Legend>,
+        xaxis: { ...axes.xaxis, range },
+        legend: { traceorder: sl.legend } as Partial<Legend>,
       },
     }
   }
 
-  // metric === "avg", grouped by day type: lines per day type
-  const n = months.length
-  const traceData = dayTypes.map(dt => ({
-    label: DAY_TYPE_LABELS[dt],
-    x: months,
-    y: months.map((_, i) => sumForDayType(dt, i)),
-  }))
-  const traces: Data[] = traceData.map((td, i) => {
-    const dt = dayTypes[i]
-    return {
-      name: td.label,
-      x: td.x,
-      y: td.y,
-      line: { color: dayTypeColors(isDark())[dt] },
-      hovertemplate,
-    } as Data
-  })
-
-  const { allTimeRange, recentRange } = dataRanges(months)
-  const rangeStr = isRecent ? recentRange : allTimeRange
-  const avgXRange: [number, number] = [
-    new Date(rangeStr[0]).getTime(),
-    new Date(rangeStr[1]).getTime(),
-  ]
-  const annotations = traceData.length >= 2
-    ? endpointAnnotations(traceData, v => round(v).toLocaleString(), avgXRange)
-    : []
-
+  const xRange: [number, number] = [new Date(range[0]).getTime(), new Date(range[1]).getTime()]
   return {
-    data: sortTracesByLastY(traces),
+    mode: sl.mode,
+    display: sl.display,
+    data: seriesTraces(sl.traces, sl.mode, { hovertemplate }),
     layout: {
-      xaxis: {
-        dtick: isRecent ? "M3" : "M12",
-        tickformat: isRecent ? "%b '%y" : "'%y",
-        hoverformat: "%b '%y",
-        tickangle: -45,
-        ...(isRecent ? { range: recentRange } : {}),
-      },
-      yaxis: {
-        hoverformat: ",.0f",
-        rangemode: 'tozero' as const,
-      },
+      ...axes,
+      xaxis: { ...axes.xaxis, ...(isRecent ? { range: recentRange } : {}) },
       legend: {
         yanchor: "top" as const, y: 0.99,
         xanchor: "right" as const, x: 0.99,
+        traceorder: sl.legend,
       },
-      annotations,
+      annotations: endLabels(series, v => round(v).toLocaleString(), xRange),
     },
   }
 }
@@ -751,6 +671,15 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   const [metric, setMetric] = useUrlState<Metric>("m", metricParam)
   const [groupBy, setGroupBy] = useUrlState<GroupBy>("g", groupByParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
+  // Mode (stacked / lines) and series order (`specs/plot-modes.md`).
+  const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
+  const [order, setOrder] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
+  const modes = useMemo(() => ridesModes(groupBy, metric), [groupBy, metric])
+  // The view's default mode is stored as absent; a mode the view doesn't allow is ignored.
+  const setMode = useCallback(
+    (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
+    [setModeReq, modes],
+  )
   // Treat empty `activeStations` as "all" for the chart's aggregation purposes
   // (the URL param uses empty-set explicitly but UI-wise it reads as "no
   // filter"). Same for day-types.
@@ -777,6 +706,9 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   }, [setSelectedStations])
 
   useActions({
+    'rides:lines': { label: 'Lines', group: 'Controls', keywords: ['mode', 'rides'], defaultBindings: ['r l'], handler: () => setMode("lines") },
+    'rides:stack': { label: 'Stacked bars', group: 'Controls', keywords: ['mode', 'rides'], defaultBindings: ['r k'], handler: () => setMode("stack") },
+    'rides:order-reset': { label: 'Default series order', group: 'Controls', keywords: ['legend', 'sort', 'reorder', 'rides'], handler: () => setOrder(null) },
     'stations:all': {
       label: 'All stations',
       group: 'Stations',
@@ -951,13 +883,18 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     return relevantNotes(selectedStations, selectedDayTypes, range)
   }, [processed, showNotes, effectiveTimeRange, selectedStations, selectedDayTypes])
 
-  const plotProps = useMemo(() => {
-    if (!processed) return {}
-    const { data, layout } = groupBy === "station"
-      ? buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
-      : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
-    return { data, layout: withNotes(layout, notes) }
-  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, notes, dark])
+  const built = useMemo(() => {
+    if (!processed) return null
+    const view = { mode: modeReq, order }
+    return groupBy === "station"
+      ? buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null, view)
+      : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null, view)
+  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, modeReq, order, dark])
+  const plotProps = useMemo(
+    () => built ? { data: built.data, layout: withNotes(built.layout, notes) } : {},
+    [built, notes],
+  )
+  const mode = built?.mode ?? resolveMode(modeReq, modes)
 
   const title = useMemo(() => {
     const metricLabel = metric === "avg"
@@ -1035,6 +972,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             <ToggleButton value="daytype">By Day Type</ToggleButton>
             <ToggleButton value="station">By Station</ToggleButton>
           </ToggleButtonGroup>
+          <ModeToggle modes={modes} value={mode} onChange={setMode} />
           {metric !== "pct2019" && (
             <ToggleButtonGroup
               value={effectiveTimeRange}

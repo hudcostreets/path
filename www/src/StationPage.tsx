@@ -1,11 +1,12 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { Data, Layout } from "plotly.js"
-import { type CSSProperties, useMemo } from "react"
+import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { codeParam, useUrlState } from "use-prms"
 import { dayTypeColors } from "./day-type-colors"
 import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
 import HourlyPlot from "./HourlyPlot"
+import { ModeToggle } from "./ModeToggle"
 import MonthlyPlots from "./MonthlyPlots"
 import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
 import {
@@ -16,6 +17,8 @@ import {
   type StationBaseline,
   type TimeRange,
 } from "./RidesPlot"
+import { ridesModes, ridesOrderParam } from "./rides-modes"
+import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
 import { StationDropdown } from "./StationDropdown"
 import { StationIndex } from "./StationIndex"
 import {
@@ -223,6 +226,14 @@ function StationView({ info }: { info: StationInfo }) {
   const [dayTypes, setDayTypes] = useUrlState<string[]>("d", dayTypesParam)
   const [metric, setMetric] = useUrlState<RidesMetric>("m", metricParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
+  // The rides plot's mode and series order, as on the home page (`specs/plot-modes.md`).
+  const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
+  const [order] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
+  const modes = useMemo(() => ridesModes("daytype", metric), [metric])
+  const setMode = useCallback(
+    (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
+    [setModeReq, modes],
+  )
   const { data: processed, isError, error } = useRidesData()
   const dark = useDark()
 
@@ -253,9 +264,10 @@ function StationView({ info }: { info: StationInfo }) {
   }, [processed, baselines, dayTypes, stations, recentNotes, dark])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
-    const { data, layout: layout0 } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null)
+    const { data, layout: layout0, mode } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order })
     const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes)
     return {
+      mode,
       data,
       layout: {
         ...layout,
@@ -263,10 +275,11 @@ function StationView({ info }: { info: StationInfo }) {
         yaxis: { ...layout.yaxis, tickformat: "~s" },
         // Avg lines end in labeled endpoint annotations at the right edge;
         // keep the legend out of their way.
-        ...(metric === "avg" ? { legend: { ...layout.legend, x: 0.01, xanchor: "left" as const } } : {}),
+        ...(mode === "lines" ? { legend: { ...layout.legend, x: 0.01, xanchor: "left" as const } } : {}),
       },
     }
-  }, [processed, baselines, dayTypes, stations, metric, timeRange, notes, recentNotes, dark])
+  }, [processed, baselines, dayTypes, stations, metric, timeRange, modeReq, order, notes, recentNotes, dark])
+  const ridesMode = rides?.mode ?? resolveMode(modeReq, modes)
   const rank = useMemo(() => {
     if (!processed || !dayTypes.length) return null
     const r = buildRank(processed, station, dayTypes)
@@ -339,8 +352,8 @@ function StationView({ info }: { info: StationInfo }) {
           key={`rides-${metric}`}
           id="rides"
           title={metric === "avg" ? "Avg rides per day" : "Monthly rides"}
-          subtitle={metric === "avg" ? "By day type" : `By day type, with 12-month rolling average (${dayTypeText})`}
-          {...(rides ?? {})}
+          subtitle={ridesMode === "stack" ? `By day type, with 12-month rolling average (${dayTypeText})` : "By day type"}
+          {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />
         <div className="plot-toggles" data-pltly-keep-pin>
           <ToggleButtonGroup value={metric} exclusive size="small" onChange={(_, v) => { if (v) setMetric(v) }}>
@@ -351,6 +364,7 @@ function StationView({ info }: { info: StationInfo }) {
             <ToggleButton value="all">All Time</ToggleButton>
             <ToggleButton value="recent">2020–Present</ToggleButton>
           </ToggleButtonGroup>
+          <ModeToggle modes={modes} value={ridesMode} onChange={setMode} />
         </div>
       </div>
 

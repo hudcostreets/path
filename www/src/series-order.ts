@@ -151,3 +151,38 @@ export function inOrder<T extends { name: string }>(series: readonly T[], names:
   const byName = new Map(series.map(s => [s.name, s]))
   return names.flatMap(n => byName.get(n) ?? [])
 }
+
+/** How a plot draws its series. */
+export interface SeriesLayout<S> {
+  mode: PlotMode
+  /** The legend's order, top to bottom. */
+  display: string[]
+  /** The series in trace order (`traceOrder`). */
+  traces: S[]
+  legend: "normal" | "reversed"
+}
+
+/** A view's mode (`mode`, where `modes` allows it; else the first) and display order (`order`'s, where its kind is
+ *  `kind`; else `dflt`, or `defaultOrder`'s by `rank`), and its series in trace order. `series` holds the values the
+ *  default order ranks (those over the shown range). */
+export function seriesLayout<S extends RankedSeries>(series: readonly S[], { modes, mode: requested, kind, order, rank, dflt }: {
+  modes: readonly PlotMode[]
+  mode?: PlotMode | null
+  kind: string
+  order?: SeriesOrder | null
+  rank?: "total" | "last"
+  dflt?: readonly string[]
+}): SeriesLayout<S> {
+  const mode = resolveMode(requested ?? null, modes)
+  const names = series.map(s => s.name)
+  const custom = order?.kind === kind ? order.order : null
+  const display = displayOrder(names, custom, dflt ?? defaultOrder(series, mode, { rank }))
+  const { names: traceNames, legend } = traceOrder(display, mode)
+  return { mode, display, traces: inOrder(series, traceNames), legend }
+}
+
+/** The order param after the legend (showing `display`) is dragged to `dragged`. */
+export function seriesReorder(kind: string, order: SeriesOrder | null | undefined, display: readonly string[], dragged: readonly string[], canonical: readonly string[]): SeriesOrder {
+  const custom = order?.kind === kind ? order.order : null
+  return { kind, order: reorder(fullOrder(custom, display, canonical), dragged) }
+}

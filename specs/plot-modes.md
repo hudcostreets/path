@@ -52,6 +52,8 @@ Base-64 alphabet `0-9 A-Z a-z - _`, so small indexes read as digits.
 - `defaultOrder(series, mode, …)`, `displayOrder(names, param, default)`, `reorder(…)` (merge a dragged order into the full one), `traceOrder(display, mode)`.
 - `inOrder(series, names)`: the series in trace order.
 
+- `seriesLayout(series, { modes, mode, kind, order, rank, dflt })`: a view's resolved mode, display order, series in trace order, and `legend.traceorder`; `seriesReorder(…)`: the order param after a drag.
+
 Each plot builds its own traces from these. Hourly: `hourlyLayout(series, view)` in `src/hourly-view.ts` resolves the mode and returns the display order, the series in trace order, and `legend.traceorder`, for both `HourlyPlot` and the card. `hourlyReorder` turns a dragged legend order into the next `?ho`. `hourlyMarks` labels peaks and troughs by mode (stack: totals; group and lines: per series).
 
 Candidates to upstream once settled: the permutation param into use-prms, the legend footer (below) into pltly.
@@ -71,4 +73,6 @@ Two small icon buttons under the legend's last item (positioned from the legend'
    - Done: `hm` / `ho` on the page and the card (with a lines renderer); mode icons in the controls row (`src/ModeToggle.tsx`, floating-ui tooltips); keyboard actions `h l` / `h k` / `h g` (lines / stacked / grouped) and "default series order"; e2e legend expectations updated for canonical group order.
    - Blocked: drag-reorder. pltly's `useLegendDragReorder` cancels `pointerdown`, which suppresses the `mousedown` that Plotly's legend click needs, so with `onTraceReorder` set, clicking a legend item no longer pins it. The fix is specced in pltly (`~/c/js/pltly/specs/legend-drag-click.md`). Once it ships, pass `onTraceReorder={d => setOrder(hourlyReorder({ groupBy, order }, drawn.display, d))}` to the hourly `Plot`.
 3. Rides plot (home + station pages): modes, order, drag-reorder; e2e.
+   - Done: `rm` / `ro` on the home page and station pages. `src/rides-modes.ts` (DOM-free) holds `ridesModes` and `ridesOrderParam`. `buildByStation` / `buildByDayType` build series, rank them over the shown x range (`ridesLayout` → `seriesLayout`), and draw bars (with the 12-month average over the stack) or lines. Day-type lines carry end labels in every metric. Mode icons sit in both controls rows; keys `r l` / `r k`, plus "default series order". The station page's subtitle names the rolling average only when stacked, and its legend moves left when lines end in labels.
+   - Blocked: drag-reorder, on the same pltly fix as phase 2.
 4. Legend footer with SOLO / HIGHLIGHT icons (hourly, B&T); mode icons.

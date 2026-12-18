@@ -3,7 +3,7 @@
  *  card can't disagree with the plot. */
 import { boolParam, codeParam } from "use-prms/core"
 import { dayTypeColors } from "./day-type-colors"
-import { type PlotMode, type SeriesOrder, defaultOrder, displayOrder, fullOrder, inOrder, orderParam, reorder, resolveMode, traceOrder } from "./series-order"
+import { type PlotMode, type SeriesLayout, type SeriesOrder, orderParam, seriesLayout, seriesReorder } from "./series-order"
 import { WEEK_HOURS, WEEK_SEGMENTS, hourlyMeans, weekValues } from "./hour-of-week"
 
 export const STATIONS = [
@@ -180,32 +180,24 @@ export function hourlyOrderKind(groupBy: GroupBy): string {
   return groupBy === "station" ? "s" : groupBy === "daytype" ? "d" : "r"
 }
 
-/** How a view draws its series. */
-export interface HourlyLayout {
-  mode: PlotMode
-  /** The legend's order, top to bottom. */
-  display: string[]
-  /** The series in trace order (`traceOrder`): stacks bottom-up; lines and groups as Plotly draws them. */
-  traces: HourlySeries[]
-  legend: "normal" | "reversed"
-}
+/** How a view draws its series: its mode, legend order, and series in trace order. */
+export type HourlyLayout = SeriesLayout<HourlySeries>
 
-export function hourlyLayout(series: HourlySeries[], { groupBy, week, mode: requested, order }: Pick<HourlyView, 'groupBy' | 'week' | 'mode' | 'order'>): HourlyLayout {
-  const mode = resolveMode(requested ?? null, hourlyModes({ groupBy, week }))
-  const names = series.map(s => s.name)
-  // On the week axis, day types fill their own days: the legend reads in axis order (Sun, Mon–Fri, Sat).
-  const dflt = week && groupBy === "daytype" ? [...names].reverse() : defaultOrder(series, mode)
-  const custom = order?.kind === hourlyOrderKind(groupBy) ? order.order : null
-  const display = displayOrder(names, custom, dflt)
-  const { names: traceNames, legend } = traceOrder(display, mode)
-  return { mode, display, traces: inOrder(series, traceNames), legend }
+export function hourlyLayout(series: HourlySeries[], { groupBy, week, mode, order }: Pick<HourlyView, 'groupBy' | 'week' | 'mode' | 'order'>): HourlyLayout {
+  return seriesLayout(series, {
+    modes: hourlyModes({ groupBy, week }),
+    mode,
+    kind: hourlyOrderKind(groupBy),
+    order,
+    // On the week axis, day types fill their own days: the legend reads in axis order (Sun, Mon–Fri, Sat).
+    dflt: week && groupBy === "daytype" ? series.map(s => s.name).reverse() : undefined,
+  })
 }
 
 /** The `?ho` after the legend is dragged to `dragged` (its new order, top to bottom). */
 export function hourlyReorder({ groupBy, order }: Pick<HourlyView, 'groupBy' | 'order'>, display: string[], dragged: string[]): SeriesOrder {
   const kind = hourlyOrderKind(groupBy)
-  const custom = order?.kind === kind ? order.order : null
-  return { kind, order: reorder(fullOrder(custom, display, ORDER_KINDS[kind]), dragged) }
+  return seriesReorder(kind, order, display, dragged, ORDER_KINDS[kind])
 }
 
 export function hourlyTitle({ groupBy, direction, week }: Pick<HourlyView, 'groupBy' | 'direction' | 'week'>): string {
