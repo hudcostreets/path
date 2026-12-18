@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type HourlyRow, type HourlySeries, barOffset, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, weekendSplittable } from "./hourly-view"
+import { type HourlyRow, type HourlySeries, barOffset, hourlyLayout, hourlyMarks, hourlyModes, hourlyReorder, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, weekendSplittable } from "./hourly-view"
 
 /** A row whose every column is `v` (entries) / `2v` (exits), so averages are easy to read off. */
 function row(year: number, month: number, station: string, hour: number, v: number): HourlyRow {
@@ -78,7 +78,7 @@ describe("weekendSplittable", () => {
   })
 })
 
-describe("hourlyTitle / hourlyBarmode", () => {
+describe("hourlyTitle / hourlyModes", () => {
   it("names the view as the plot's heading does", () => {
     expect([
       hourlyTitle({ groupBy: "daytype", direction: "entry", week: true }),
@@ -94,11 +94,53 @@ describe("hourlyTitle / hourlyBarmode", () => {
       "Avg hourly entries vs. exits",
     ])
     expect([
-      hourlyBarmode({ groupBy: "station", week: false }),
-      hourlyBarmode({ groupBy: "daytype", week: true }),
-      hourlyBarmode({ groupBy: "daytype", week: false }),
-      hourlyBarmode({ groupBy: "direction", week: true }),
-    ]).toEqual(["stack", "stack", "group", "group"])
+      hourlyModes({ groupBy: "station", week: false }),
+      hourlyModes({ groupBy: "daytype", week: true }),
+      hourlyModes({ groupBy: "daytype", week: false }),
+      hourlyModes({ groupBy: "direction", week: true }),
+    ]).toEqual([["stack", "lines"], ["stack", "lines"], ["group", "lines"], ["group", "stack", "lines"]])
+  })
+})
+
+describe("hourlyLayout / hourlyReorder", () => {
+  const s = (name: string, total: number): HourlySeries => ({ name, color: "#000", y: [total], active: true })
+  const names = ({ display, traces, legend, mode }: ReturnType<typeof hourlyLayout>) => ({ mode, display, traces: traces.map(t => t.name), legend })
+
+  it("stacks stations largest at the bottom, the legend mirroring the stack", () => {
+    const series = [s("Christopher St.", 1), s("WTC", 9), s("Hoboken", 4)]
+    expect(names(hourlyLayout(series, { groupBy: "station", week: false }))).toEqual({
+      mode: "stack", display: ["Christopher St.", "Hoboken", "WTC"], traces: ["WTC", "Hoboken", "Christopher St."], legend: "reversed",
+    })
+    expect(names(hourlyLayout(series, { groupBy: "station", week: false, mode: "lines" }))).toEqual({
+      mode: "lines", display: ["WTC", "Hoboken", "Christopher St."], traces: ["Christopher St.", "Hoboken", "WTC"], legend: "reversed",
+    })
+  })
+
+  it("groups day types in canonical order, left to right as the legend reads; a disallowed mode falls back", () => {
+    const series = [s("Weekday", 9), s("Weekend", 4)]
+    expect(names(hourlyLayout(series, { groupBy: "daytype", week: false, mode: "stack" }))).toEqual({
+      mode: "group", display: ["Weekday", "Weekend"], traces: ["Weekday", "Weekend"], legend: "normal",
+    })
+  })
+
+  it("keeps the week axis's day types in axis order", () => {
+    const series = [s("Saturday", 3), s("Weekday", 9), s("Sunday", 2)]
+    expect(names(hourlyLayout(series, { groupBy: "daytype", week: true }))).toEqual({
+      mode: "stack", display: ["Sunday", "Weekday", "Saturday"], traces: ["Saturday", "Weekday", "Sunday"], legend: "reversed",
+    })
+  })
+
+  it("applies a custom order of the view's kind only; a drag reorders the shown series in their slots", () => {
+    const series = [s("Weekday", 9), s("Weekend", 4)]
+    const order = { kind: "d", order: ["Holiday", "Weekend", "Sunday", "Saturday", "Weekday"] }
+    expect(hourlyLayout(series, { groupBy: "daytype", week: false, order }).display).toEqual(["Weekend", "Weekday"])
+    expect(hourlyLayout(series, { groupBy: "direction", week: false, order }).display).toEqual(["Weekday", "Weekend"])
+    expect(hourlyReorder({ groupBy: "daytype", order }, ["Weekend", "Weekday"], ["Weekday", "Weekend"])).toEqual(
+      { kind: "d", order: ["Holiday", "Weekday", "Sunday", "Saturday", "Weekend"] },
+    )
+    expect(hourlyReorder({ groupBy: "daytype", order: null }, ["Weekday", "Weekend"], ["Weekend", "Weekday"])).toEqual(
+      { kind: "d", order: ["Weekend", "Weekday", "Saturday", "Sunday", "Holiday"] },
+    )
   })
 })
 
@@ -134,7 +176,7 @@ describe("hourlyMarks", () => {
       { name: "Weekday", color: "#000", active: true, y: own(1, { 32: 27000, 27: 230 }, 5000) },
       { name: "Sunday", color: "#000", active: true, y: own(0, { 17: 650, 4: 30 }, 100) },
     ]
-    expect(hourlyMarks(series, { groupBy: "daytype", week: true })).toEqual([
+    expect(hourlyMarks(series, { week: true, mode: "stack" })).toEqual([
       { kind: "max", i: 17, s: 2, y: 650 },
       { kind: "min", i: 4, s: 2, y: 30 },
       { kind: "max", i: 32, s: 1, y: 27000 },
@@ -151,7 +193,7 @@ describe("hourlyMarks", () => {
       // Inactive: in neither the totals nor the label's carrier.
       ser("C", 24, { 8: 9999, 3: 9999 }, 1, false),
     ]
-    expect(hourlyMarks(series, { groupBy: "station", week: false })).toEqual([
+    expect(hourlyMarks(series, { week: false, mode: "stack" })).toEqual([
       { kind: "max", i: 8, s: 1, y: 120 },
       { kind: "min", i: 3, s: 1, y: 1 },
     ])
@@ -162,12 +204,12 @@ describe("hourlyMarks", () => {
       ser("Weekday", 24, { 8: 4370, 3: 12 }, 500),
       ser("Weekend", 24, { 11: 1000, 3: 12, 4: 9 }, 500),
     ]
-    expect(hourlyMarks(series, { groupBy: "daytype", week: false })).toEqual([
+    expect(hourlyMarks(series, { week: false, mode: "group" })).toEqual([
       { kind: "max", i: 8, s: 0, y: 4370 },
       { kind: "min", i: 4, s: 1, y: 9 },
     ])
     const tied = [ser("Entries", 24, {}, 5), ser("Exits", 24, {}, 5)]
-    expect(hourlyMarks(tied, { groupBy: "direction", week: false })).toEqual([
+    expect(hourlyMarks(tied, { week: false, mode: "group" })).toEqual([
       { kind: "max", i: 0, s: 0, y: 5 },
     ])
   })
@@ -181,7 +223,7 @@ describe("hourlyMarks", () => {
       // A rise at the day's edge: not a peak (no bar after it).
       21: 200, 22: 150, 23: 700,
     }, 300)]
-    expect(hourlyMarks(series, { groupBy: "station", week: false })).toEqual([
+    expect(hourlyMarks(series, { week: false, mode: "stack" })).toEqual([
       { kind: "max", i: 8, s: 0, y: 1000 },
       // 800 − 300 (the dip between it and 1000) = 500 ≥ 1000 / 3
       { kind: "peak", i: 17, s: 0, y: 800 },
@@ -196,7 +238,7 @@ describe("hourlyMarks", () => {
       ser("Entries", 24, { 8: 1000, 17: 900, 12: 100 }, 200),
       ser("Exits", 24, { 9: 950, 18: 850, 12: 100, 3: 5 }, 200),
     ]
-    expect(hourlyMarks(series, { groupBy: "direction", week: false })).toEqual([
+    expect(hourlyMarks(series, { week: false, mode: "group" })).toEqual([
       { kind: "max", i: 8, s: 0, y: 1000 },
       { kind: "peak", i: 17, s: 0, y: 900 },
       { kind: "min", i: 3, s: 1, y: 5 },
@@ -204,8 +246,8 @@ describe("hourlyMarks", () => {
   })
 
   it("a day with no bars, or only zeros, gets no marks", () => {
-    expect(hourlyMarks([ser("A", 24, {}, 0)], { groupBy: "station", week: false })).toEqual([])
-    expect(hourlyMarks([ser("A", 24, {}, null)], { groupBy: "daytype", week: false })).toEqual([])
+    expect(hourlyMarks([ser("A", 24, {}, 0)], { week: false, mode: "stack" })).toEqual([])
+    expect(hourlyMarks([ser("A", 24, {}, null)], { week: false, mode: "group" })).toEqual([])
   })
 })
 

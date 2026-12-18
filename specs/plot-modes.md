@@ -36,6 +36,7 @@ A display order: the legend's items, top to bottom.
   - stack: by total over the shown range, largest at the bottom; the legend mirrors the stack.
   - lines: rides, by last value (the legend mirrors the lines' right ends); hourly, by total, largest on top.
   - group: the canonical order (stations' `STATIONS`; day types' Weekday, Weekend, Saturday, Sunday, Holiday; Entries, Exits), bars left to right as the legend top to bottom.
+  - Exception: hourly day types on the week axis fill disjoint days, so their legend reads in axis order (Sunday, Weekday, Saturday) in every mode.
 - Trace order follows: stack and lines draw `reverse(display)` with `legend.traceorder: "reversed"` (Plotly stacks data bottom-up, and later lines draw on top); group draws `display` with `"normal"`.
 - Dragging a legend item (pltly's `onTraceReorder`, which reports the legend's new order) sets the param.
 
@@ -49,7 +50,9 @@ Base-64 alphabet `0-9 A-Z a-z - _`, so small indexes read as digits.
 - `PlotMode`, `modeParam`, `resolveMode`.
 - Permutation codec: `permIndex`, `fromPermIndex`, `b64` encode / decode; `orderParam(kinds)`.
 - `defaultOrder(series, mode, …)`, `displayOrder(names, param, default)`, `reorder(…)` (merge a dragged order into the full one), `traceOrder(display, mode)`.
-- `seriesTraces(series, mode, display)`: Plotly bar / line traces and the layout bits (`barmode`, `legend.traceorder`); each plot adds its own extras (rides' 12-month average, hourly's peak labels).
+- `inOrder(series, names)`: the series in trace order.
+
+Each plot builds its own traces from these. Hourly: `hourlyLayout(series, view)` in `src/hourly-view.ts` resolves the mode and returns the display order, the series in trace order, and `legend.traceorder`, for both `HourlyPlot` and the card. `hourlyReorder` turns a dragged legend order into the next `?ho`. `hourlyMarks` labels peaks and troughs by mode (stack: totals; group and lines: per series).
 
 Candidates to upstream once settled: the permutation param into use-prms, the legend footer (below) into pltly.
 
@@ -65,5 +68,7 @@ Two small icon buttons under the legend's last item (positioned from the legend'
 
 1. `series-order.ts` + unit tests.
 2. Hourly plot: modes, order, drag-reorder; card: modes, order, lines; e2e.
+   - Done: `hm` / `ho` on the page and the card (with a lines renderer); mode icons in the controls row (`src/ModeToggle.tsx`, floating-ui tooltips); keyboard actions `h l` / `h k` / `h g` (lines / stacked / grouped) and "default series order"; e2e legend expectations updated for canonical group order.
+   - Blocked: drag-reorder. pltly's `useLegendDragReorder` cancels `pointerdown`, which suppresses the `mousedown` that Plotly's legend click needs, so with `onTraceReorder` set, clicking a legend item no longer pins it. The fix is specced in pltly (`~/c/js/pltly/specs/legend-drag-click.md`). Once it ships, pass `onTraceReorder={d => setOrder(hourlyReorder({ groupBy, order }, drawn.display, d))}` to the hourly `Plot`.
 3. Rides plot (home + station pages): modes, order, drag-reorder; e2e.
 4. Legend footer with SOLO / HIGHLIGHT icons (hourly, B&T); mode icons.

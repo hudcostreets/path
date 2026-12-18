@@ -100,6 +100,17 @@ describe('hourlyChart', () => {
         expect(barFills(svg, grid)).toEqual({ '#ff3fc6': 3, '#ff633b': 3, '#5f9bff': 3 })
     })
 
+    it('in lines mode (`hm=l`): a line per series and run of values, in trace order; no bars', () => {
+        const v = hourlyView(params('hg=d&hx=w&s=go&hm=l'), DATA)
+        const svg = hourlyChart(v, hourlySeries(ROWS, v))
+        const lines = [...svg.matchAll(/<polyline points="([^"]+)" fill="none" stroke="([^"]+)"/g)]
+            .map(([, pts, stroke]) => [stroke, pts.split(' ').length])
+        // Each day type fills its own 24 hours (Sat, Mon–Fri, Sun: the legend's Sun, Mon–Fri, Sat, reversed).
+        expect(lines).toEqual([['#5f9bff', 24], ['#ff633b', 24], ['#ff3fc6', 24]])
+        const grid = [...svg.matchAll(/fill="#262c36"/g)].length
+        expect(barFills(svg, grid)).toEqual({ '#ff3fc6': 1, '#ff633b': 1, '#5f9bff': 1 })
+    })
+
     it('frames the chart: header, footer naming the data\'s last month', () => {
         const { svg } = hourlyCard(params('hg=r', GROVE), DATA)
         const texts = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1])

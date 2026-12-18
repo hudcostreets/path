@@ -42,6 +42,24 @@ describe('pageCard', () => {
         ])
     })
 
+    it('keeps `hm` (mode) where the view allows it and it isn\'t the default; `ho` (order) where its kind is the view\'s', () => {
+        expect([
+            urls('/?hm=l&p=hourly'),
+            urls('/?hm=s&p=hourly'),
+            urls('/?hg=d&hm=s&p=hourly'),
+            urls('/?hg=r&hm=s&p=hourly'),
+            urls('/?ho=s3&p=hourly'),
+            urls('/?hg=d&ho=s3&p=hourly'),
+        ]).toEqual([
+            [`${O}/og/hourly.png?hm=l`, `${O}/?hm=l&p=hourly`],
+            [`${O}/og/hourly.png`, `${O}/?p=hourly`],
+            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=hourly`],
+            [`${O}/og/hourly.png?hg=r&hm=s`, `${O}/?hg=r&hm=s&p=hourly`],
+            [`${O}/og/hourly.png?ho=s3`, `${O}/?ho=s3&p=hourly`],
+            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=hourly`],
+        ])
+    })
+
     it('on a station page: the station from the path, its own `hg` default, no `ym` or `s`', () => {
         expect(urls('/station/grove-street?p=hourly&ym=25-06,26-05&s=w')).toEqual([
             `${O}/og/hourly.png?st=grove-street`,
@@ -70,7 +88,7 @@ describe('pageCard', () => {
 
 describe('parseCardUrl', () => {
     it('round-trips a card query', () => {
-        for (const q of ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', '']) {
+        for (const q of ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', '']) {
             const c = parseCardUrl(new URL(`/og/hourly.png?${q}`, O))
             expect(c && hourlyCardQuery(c.params)).toBe(q)
         }
@@ -109,6 +127,8 @@ describe('hourlyParams', () => {
             dayTypes: ['weekday', 'holiday'],
             splitWeekend: false,
             ym: { from: '2025-06', to: '2026-05' },
+            mode: null,
+            order: null,
         })
     })
 })

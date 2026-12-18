@@ -1,5 +1,6 @@
 /**
- * The hourly plot's card: the view a page URL shows (`?hg`, `?hd`, `?hx`, `?hw`, `?s`, `?d`, `?ym`, or a station page),
+ * The hourly plot's card: the view a page URL shows (`?hg`, `?hd`, `?hx`, `?hw`, `?hm`, `?ho`, `?s`, `?d`, `?ym`, or a
+ * station page),
  * its canonical query, its meta (title, description), and its SVG. The series come from `src/hourly-view.ts`, which
  * `HourlyPlot` draws too.
  */
@@ -7,13 +8,15 @@ import { DAY_TYPES as PICKER_DAY_TYPES, dayTypesParam } from '../../src/dayTypes
 import { HOUR_LABELS, WEEK_SEGMENTS } from '../../src/hour-of-week'
 import {
     type Direction, type GroupBy, type HourlyRow, type HourlySeries, type HourlyView, type YmRange,
-    PICKER_TO_RAW, barOffset, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle,
-    lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam, weekendSplittable, xAxisParam,
+    PICKER_TO_RAW, barOffset, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes, hourlyOrderKind,
+    hourlyOrderParam, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
+    weekendSplittable, xAxisParam,
 } from '../../src/hourly-view'
+import { type PlotMode, type SeriesOrder, modeParam } from '../../src/series-order'
 import { STATIONS, type StationInfo, stationsParam, toShortName } from '../../src/stations'
 import { defaultYmRange, ymRangeParam } from '../../src/ymRange'
 import { si } from '../../src/si'
-import { BG, BODY, MUTED, card, legendColumn, legendWidth, rect, text, vline, yAxis } from './svg'
+import { BG, BODY, MUTED, card, legendColumn, legendWidth, polyline, rect, text, vline, yAxis } from './svg'
 
 /** The hourly plot's URL state on a page: what the page's `useUrlState` hooks decode. */
 export interface HourlyParams {
@@ -30,6 +33,10 @@ export interface HourlyParams {
     splitWeekend: boolean
     /** `?ym=` (home only); `null`: the page's default (`defaultYmRange`). */
     ym: YmRange | null
+    /** `?hm`, where the view allows it and it isn't the view's default (`hourlyModes`); else `null`. */
+    mode: PlotMode | null
+    /** `?ho`, where its kind is the view's (`hourlyOrderKind`); else `null`. */
+    order: SeriesOrder | null
 }
 
 /** What a card reads: `hourly.pqt`'s rows, and the months the home page's default range comes from. */
@@ -50,6 +57,9 @@ export function hourlyParams(sp: URLSearchParams, station?: StationInfo): Hourly
     const week = xAxisParam.decode(get(sp, 'hx')) === 'week'
     const dayTypes = dayTypesParam.decode(get(sp, 'd'))
     const ym = station ? null : ymRangeParam.decode(get(sp, 'ym'))
+    const modes = hourlyModes({ groupBy, week })
+    const mode = modeParam.decode(get(sp, 'hm'))
+    const order = hourlyOrderParam.decode(get(sp, 'ho'))
     return {
         station,
         groupBy,
@@ -60,6 +70,8 @@ export function hourlyParams(sp: URLSearchParams, station?: StationInfo): Hourly
         splitWeekend: splitWeekendParam.decode(get(sp, 'hw'))
             && weekendSplittable({ groupBy, week, dayTypes: dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []) }),
         ym: ym && { from: ym[0], to: ym[1] },
+        mode: mode && mode !== modes[0] && modes.includes(mode) ? mode : null,
+        order: order?.kind === hourlyOrderKind(groupBy) ? order : null,
     }
 }
 
@@ -69,6 +81,8 @@ export function hourlyPageQuery(p: HourlyParams): [string, string][] {
         ['d', dayTypesParam.encode(p.dayTypes)],
         ['hd', directionParam.encode(p.direction)],
         ['hg', (p.station ? stationGroupByParam : groupByParam).encode(p.groupBy)],
+        ['hm', modeParam.encode(p.mode)],
+        ['ho', hourlyOrderParam.encode(p.order)],
         ['hw', splitWeekendParam.encode(p.splitWeekend)],
         ['hx', xAxisParam.encode(p.week ? 'week' : 'day')],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
@@ -111,6 +125,8 @@ export function hourlyView(p: HourlyParams, data: HourlyData): HourlyView {
         dayTypes: p.dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []),
         dateRange,
         splitWeekend: p.splitWeekend,
+        mode: p.mode,
+        order: p.order,
     }
 }
 
@@ -159,11 +175,13 @@ function argExtreme(ys: (number | null)[], sign: 1 | -1): number {
     return best
 }
 
-/** One sentence on the series' peaks: the stacked total's busiest and quietest hours, or each grouped series' peak. */
+/** One sentence on the series' peaks: the stacked total's busiest and quietest hours, or each series' peak. */
 export function hourlySummary(v: HourlyView, series: HourlySeries[]): string {
     const unit = v.groupBy === 'direction' ? '' : ` ${v.direction === 'entry' ? 'entries' : 'exits'}`
-    const active = series.filter(s => s.active)
-    if (hourlyBarmode(v) === 'stack') {
+    const { mode, display } = hourlyLayout(series, v)
+    // In the legend's order.
+    const active = display.flatMap(name => series.filter(s => s.name === name && s.active))
+    if (mode === 'stack') {
         const totals = active[0]?.y.map((_, i) => {
             const ys = active.map(s => s.y[i]).filter((y): y is number => y !== null)
             return ys.length ? ys.reduce((a, b) => a + b, 0) : null
@@ -220,13 +238,14 @@ const MARK_ROOM = MARK + 8
 /** Between the week axis's day segments (the page's `rgba(128, 128, 128, 0.6)` over its dark background). */
 const DIVIDER = "#585c62"
 
-/** The card's chart: bars over 24 (or 72) hour slots, stacked or grouped as the page draws them, with the page's
- * legend order (reversed), and each day's peaks and trough labelled (`hourlyMarks`, as the page labels them). */
+/** The card's chart: 24 (or 72) hour slots of bars (stacked or grouped) or lines, in the page's mode and order
+ * (`hourlyLayout`), with each day's peaks and trough labelled (`hourlyMarks`, as the page labels them). */
 export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
-    const shown = series.filter(s => s.active)
-    const stack = hourlyBarmode(v) === 'stack'
+    const { mode, display, traces } = hourlyLayout(series, v)
+    const shown = traces.filter(s => s.active)
+    const stack = mode === 'stack'
     const n = v.week ? 72 : 24
-    const legendItems = [...shown].reverse().map(s => ({ label: s.name, color: s.color }))
+    const legendItems = display.flatMap(name => shown.filter(s => s.name === name).map(s => ({ label: s.name, color: s.color })))
     const legendW = legendWidth(legendItems.map(it => it.label), LEGEND)
     const chartW = BODY.w - legendW - 28
     const max = stack
@@ -240,7 +259,7 @@ export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
     const out: string[] = [ax.svg]
     const bar = (x: number, w: number, v0: number, v1: number, color: string) =>
         rect(x, ax.yOf(v1), w, ax.yOf(v0) - ax.yOf(v1), color)
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && mode !== 'lines'; i++) {
         const x0 = ax.plotX + i * slot
         if (stack) {
             const w = slot * 0.8
@@ -259,10 +278,25 @@ export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
             })
         }
     }
+    if (mode === 'lines') {
+        // Each run of values (a week-axis day type's own days) as one line; later traces over earlier ones.
+        for (const s of shown) {
+            let run: [number, number][] = []
+            const flush = () => {
+                if (run.length > 1) out.push(polyline(run, s.color, 3))
+                run = []
+            }
+            s.y.forEach((y, i) => {
+                if (y === null) flush()
+                else run.push([ax.plotX + (i + 0.5) * slot, ax.yOf(y)])
+            })
+            flush()
+        }
+    }
     // Over all the bars, so a trough's label (wider than its bar) isn't covered by a taller neighbor.
-    const order = series.flatMap((s, k) => s.active ? [k] : [])
-    for (const m of hourlyMarks(series, v)) {
-        const off = stack ? 0 : barOffset(order.indexOf(m.s), order.length)
+    const order = traces.flatMap((s, k) => s.active ? [k] : [])
+    for (const m of hourlyMarks(traces, { week: v.week, mode })) {
+        const off = mode === 'group' ? barOffset(order.indexOf(m.s), order.length) : 0
         const x = ax.plotX + (m.i + 0.5 + off) * slot
         out.push(text(x, ax.yOf(m.y) - 6, si(m.y), MARK, { anchor: 'middle', weight: 600, halo: BG }))
     }

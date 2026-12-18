@@ -58,6 +58,11 @@ export function rect(x: number, y: number, w: number, h: number, fill: string): 
     return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${fill}"/>`
 }
 
+/** A line through `pts`, round-jointed. */
+export function polyline(pts: [number, number][], stroke: string, width: number): string {
+    return `<polyline points="${pts.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`
+}
+
 export function vline(x: number, y0: number, y1: number, stroke: string): string {
     return `<line x1="${r1(x)}" y1="${r1(y0)}" x2="${r1(x)}" y2="${r1(y1)}" stroke="${stroke}" stroke-width="1"/>`
 }

@@ -25,15 +25,15 @@ const HW = /[?&]hw(&|$)/
 test.describe('hourly weekend split (`?hw`)', () => {
   test('24h by day type: SAT · SUN splits Weekend into Saturday and Sunday; WEEKEND merges them back', async ({ page }) => {
     await page.goto('/?hg=d')
-    expect(await legend(page)).toEqual(['Weekend', 'Weekday'])
+    expect(await legend(page)).toEqual(['Weekday', 'Weekend'])
 
     await toggle(page, 'Sat · Sun').click()
     await expect(page).toHaveURL(HW)
-    await expect.poll(() => legend(page)).toEqual(['Sunday', 'Saturday', 'Weekday'])
+    await expect.poll(() => legend(page)).toEqual(['Weekday', 'Saturday', 'Sunday'])
 
     await toggle(page, 'Weekend').click()
     await expect(page).not.toHaveURL(HW)
-    await expect.poll(() => legend(page)).toEqual(['Weekend', 'Weekday'])
+    await expect.poll(() => legend(page)).toEqual(['Weekday', 'Weekend'])
   })
 
   test('only where it applies: not on the week axis, by direction, or without the weekend', async ({ page }) => {
@@ -45,6 +45,6 @@ test.describe('hourly weekend split (`?hw`)', () => {
     }
     expect(counts).toEqual({ '/?hg=d&hx=w&hw': 0, '/?hg=r&hw': 0, '/?hg=d&d=wh&hw': 0 })
     // `?hw` without the weekend selected (`d=wh`: weekday + holiday) draws the plain view.
-    expect(await legend(page)).toEqual(['Holiday', 'Weekday'])
+    expect(await legend(page)).toEqual(['Weekday', 'Holiday'])
   })
 })

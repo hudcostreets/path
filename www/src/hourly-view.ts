@@ -3,6 +3,7 @@
  *  card can't disagree with the plot. */
 import { boolParam, codeParam } from "use-prms/core"
 import { dayTypeColors } from "./day-type-colors"
+import { type PlotMode, type SeriesOrder, defaultOrder, displayOrder, fullOrder, inOrder, orderParam, reorder, resolveMode, traceOrder } from "./series-order"
 import { WEEK_HOURS, WEEK_SEGMENTS, hourlyMeans, weekValues } from "./hour-of-week"
 
 export const STATIONS = [
@@ -142,6 +143,10 @@ export interface HourlyView {
   dateRange?: YmRange
   /** 24h BY DAY TYPE: Saturday and Sunday as their own series, not merged into "Weekend" (`?hw`). */
   splitWeekend?: boolean
+  /** `?hm`: the requested mode (`hourlyModes`); absent, or one the view doesn't allow: the view's default. */
+  mode?: PlotMode | null
+  /** `?ho`: a custom series order; applies when its kind is the view's (`hourlyOrderKind`). */
+  order?: SeriesOrder | null
 }
 
 export interface HourlySeries {
@@ -157,10 +162,50 @@ export function hourlyX(week: boolean): (string | number)[] {
   return week ? WEEK_HOURS : hours24
 }
 
-/** Stacked for BY STATION (13 traces), and for day types on the week axis (they fill disjoint days, so stacking
- *  leaves one bar per hour); grouped otherwise. */
-export function hourlyBarmode({ groupBy, week }: Pick<HourlyView, 'groupBy' | 'week'>): "stack" | "group" {
-  return groupBy === "station" || (week && groupBy === "daytype") ? "stack" : "group"
+/** The modes a view allows, its default first (`specs/plot-modes.md`). Stations stack (13 grouped bars an hour would
+ *  be slivers). Day types' averages don't sum, so they group, except on the week axis, where they fill disjoint days
+ *  (stacking leaves one bar per hour). Directions group, or stack to the station's total. */
+export function hourlyModes({ groupBy, week }: Pick<HourlyView, 'groupBy' | 'week'>): PlotMode[] {
+  if (groupBy === "station") return ["stack", "lines"]
+  if (groupBy === "daytype") return week ? ["stack", "lines"] : ["group", "lines"]
+  return ["group", "stack", "lines"]
+}
+
+/** Each kind of series' canonical order, the base `?ho`'s permutations index. */
+export const DAY_TYPE_ORDER = ["Weekday", "Weekend", "Saturday", "Sunday", "Holiday"]
+export const DIRECTION_ORDER = ["Entries", "Exits"]
+const ORDER_KINDS: Record<string, readonly string[]> = { s: STATIONS, d: DAY_TYPE_ORDER, r: DIRECTION_ORDER }
+export const hourlyOrderParam = orderParam(ORDER_KINDS)
+export function hourlyOrderKind(groupBy: GroupBy): string {
+  return groupBy === "station" ? "s" : groupBy === "daytype" ? "d" : "r"
+}
+
+/** How a view draws its series. */
+export interface HourlyLayout {
+  mode: PlotMode
+  /** The legend's order, top to bottom. */
+  display: string[]
+  /** The series in trace order (`traceOrder`): stacks bottom-up; lines and groups as Plotly draws them. */
+  traces: HourlySeries[]
+  legend: "normal" | "reversed"
+}
+
+export function hourlyLayout(series: HourlySeries[], { groupBy, week, mode: requested, order }: Pick<HourlyView, 'groupBy' | 'week' | 'mode' | 'order'>): HourlyLayout {
+  const mode = resolveMode(requested ?? null, hourlyModes({ groupBy, week }))
+  const names = series.map(s => s.name)
+  // On the week axis, day types fill their own days: the legend reads in axis order (Sun, Mon–Fri, Sat).
+  const dflt = week && groupBy === "daytype" ? [...names].reverse() : defaultOrder(series, mode)
+  const custom = order?.kind === hourlyOrderKind(groupBy) ? order.order : null
+  const display = displayOrder(names, custom, dflt)
+  const { names: traceNames, legend } = traceOrder(display, mode)
+  return { mode, display, traces: inOrder(series, traceNames), legend }
+}
+
+/** The `?ho` after the legend is dragged to `dragged` (its new order, top to bottom). */
+export function hourlyReorder({ groupBy, order }: Pick<HourlyView, 'groupBy' | 'order'>, display: string[], dragged: string[]): SeriesOrder {
+  const kind = hourlyOrderKind(groupBy)
+  const custom = order?.kind === kind ? order.order : null
+  return { kind, order: reorder(fullOrder(custom, display, ORDER_KINDS[kind]), dragged) }
 }
 
 export function hourlyTitle({ groupBy, direction, week }: Pick<HourlyView, 'groupBy' | 'direction' | 'week'>): string {
@@ -181,7 +226,7 @@ export function weekendSplittable({ groupBy, week, dayTypes }: Pick<HourlyView, 
   return !week && groupBy === "daytype" && dayTypes.includes("saturday") && dayTypes.includes("sunday")
 }
 
-/** The series the plot draws, in trace order (the legend lists them reversed). */
+/** The series a view draws, in canonical order (`hourlyLayout` orders them for drawing). */
 export function hourlySeries(
   allRows: HourlyRow[],
   { groupBy, direction, week, stations, dayTypes, dateRange, splitWeekend }: HourlyView,
@@ -227,8 +272,8 @@ export function hourlySeries(
   // BY DAY TYPE
   const dayTypeColor = dayTypeColors(dark)
   if (week) {
-    // One series per day type, each filling only its own days. Sat, Weekday, Sun, so the (reversed) legend reads in
-    // axis order.
+    // One series per day type, each filling only its own days: Sat, Weekday, Sun (`hourlyLayout`'s default legend
+    // reverses them into axis order).
     const order = WEEK_SEGMENTS.map(d => d.dayType).reverse()
     return order.filter(dt => weekDayTypes.includes(dt)).map(dt => ({
       name: DAY_TYPE_LABELS[dt], color: dayTypeColor[dt], active: true,
@@ -281,8 +326,8 @@ export const PEAK_PROMINENCE = 1 / 3
  *  Bars are stack totals when stacked; each series' bars when grouped, whose peaks are those of each hour's tallest
  *  bar. Peaks are interior to their day (the week axis's day boundaries are artificial). Ties go to the earlier bar; a
  *  day of zeros gets no marks. */
-export function hourlyMarks(series: HourlySeries[], view: Pick<HourlyView, 'groupBy' | 'week'>): HourlyMark[] {
-  const stack = hourlyBarmode(view) === "stack"
+export function hourlyMarks(series: HourlySeries[], view: { week: boolean, mode: PlotMode }): HourlyMark[] {
+  const stack = view.mode === "stack"
   const active = series.flatMap((s, k) => s.active ? [{ y: s.y, k }] : [])
   const n = view.week ? 72 : 24
   type Bar = Omit<HourlyMark, "kind">

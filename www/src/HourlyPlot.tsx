@@ -10,6 +10,8 @@ import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { dayTypeColors } from "./day-type-colors"
+import { ModeToggle } from "./ModeToggle"
+import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
@@ -22,7 +24,8 @@ import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName
 import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_TICKS } from "./hour-of-week"
 import { si } from "./si"
 import {
-  PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlyRows,
+  PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
+  hourlyOrderParam, hourlyRows,
   hourlySeries, hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
   weekendSplittable, xAxisParam, type DayType, type Direction, type GroupBy, type XAxis,
 } from "./hourly-view"
@@ -81,6 +84,14 @@ const MARK_LABELS = {
   textangle: 0,
 }
 
+// Lines carry the same peak/trough labels, above their points.
+const LINE_MARK_LABELS = {
+  textposition: "top center" as const,
+  texttemplate: "%{text}",
+  cliponaxis: false,
+  textfont: { size: 10 },
+}
+
 export default function HourlyPlot({ activeStations, onActiveStationsChange, activeDayTypes, onActiveDayTypesChange, onActiveStationChange, externalActiveStation, dateRange: dateRangeIn, station }: {
   /** Page-level station filter; pin = single-element subset. */
   activeStations: string[]
@@ -104,6 +115,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const [xAxis, setXAxis] = useUrlState<XAxis>("hx", xAxisParam)
   const week = xAxis === "week"
   const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("hw", splitWeekendParam)
+  const [modeReq, setModeReq] = useUrlState<PlotMode | null>("hm", modeParam)
+  const [order, setOrder] = useUrlState<SeriesOrder | null>("ho", hourlyOrderParam)
   const dark = useDark()
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
@@ -164,29 +177,39 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange, splitWeekend }, { dark }),
     [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week, splitWeekend, dark],
   )
+  // Mode (stacked / grouped / lines) and series order (`specs/plot-modes.md`).
+  const modes = useMemo(() => hourlyModes({ groupBy, week }), [groupBy, week])
+  const drawn = useMemo(
+    () => series && hourlyLayout(series, { groupBy, week, mode: modeReq, order }),
+    [series, groupBy, week, modeReq, order],
+  )
+  const mode = drawn?.mode ?? resolveMode(modeReq, modes)
+  const setMode = useCallback((m: PlotMode) => setModeReq(m === modes[0] ? null : m), [setModeReq, modes])
   // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
-  const everyBar = !week && hourlyBarmode({ groupBy, week }) === "group" && (series?.length ?? 0) <= 2
+  const everyBar = !week && mode === "group" && (series?.length ?? 0) <= 2
 
   const plotData = useMemo(() => {
-    if (!series) return null
+    if (!drawn) return null
     const x = hourlyX(week)
-    const marks = everyBar ? [] : hourlyMarks(series, { groupBy, week })
-    const grouped = hourlyBarmode({ groupBy, week }) === "group"
-    return series.map(({ name, color, y, active }, k) => {
+    const marks = everyBar ? [] : hourlyMarks(drawn.traces, { week, mode: drawn.mode })
+    const grouped = drawn.mode === "group"
+    return drawn.traces.map(({ name, color, y, active }, k) => {
       const text = x.map(() => "")
       for (const m of marks) if (m.s === k) text[m.i] = si(m.y)
       // A trough's label is wider than its bar and sits between taller ones; a trace draws over earlier traces' text,
       // so in a group, the trace carrying a trough draws last.
       const trough = grouped && marks.some(m => m.s === k && m.kind === "min")
+      const marked = drawn.mode === "lines"
+        ? { type: "scatter", mode: "lines+text", line: { color, width: 2 }, text, ...LINE_MARK_LABELS }
+        : { type: "bar", marker: { color }, ...(everyBar ? GROUPED_BAR_LABELS : { text, ...MARK_LABELS }) }
       return {
-        name, type: "bar", x, y, marker: { color }, hovertemplate,
-        ...(everyBar ? GROUPED_BAR_LABELS : { text, ...MARK_LABELS }),
+        name, x, y, hovertemplate, ...marked,
         ...(trough ? { zorder: 1 } : {}),
         // BY STATION: non-active stations stay in the legend (matches pltly's solo behavior).
         ...(groupBy === "station" ? { visible: active ? true : 'legendonly' as any } : {}),
       } as Data
     })
-  }, [series, everyBar, groupBy, week])
+  }, [drawn, everyBar, groupBy, week])
 
   const titleText = hourlyTitle({ groupBy, direction, week })
 
@@ -200,6 +223,10 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     }),
     'hourly:by-daytype': { label: "Hourly: by day type", group: "Hourly plot", keywords: ["weekday", "weekend"], defaultBindings: ["h t"], handler: () => setGroupBy("daytype") },
     'hourly:by-direction': { label: "Hourly: entries vs. exits", group: "Hourly plot", keywords: ["direction"], defaultBindings: ["h r"], handler: () => setGroupBy("direction") },
+    'hourly:lines': { label: "Hourly: lines", group: "Hourly plot", keywords: ["mode"], defaultBindings: ["h l"], handler: () => setMode("lines") },
+    'hourly:stack': { label: "Hourly: stacked bars", group: "Hourly plot", keywords: ["mode"], defaultBindings: ["h k"], handler: () => setMode("stack") },
+    'hourly:group': { label: "Hourly: grouped bars", group: "Hourly plot", keywords: ["mode"], defaultBindings: ["h g"], handler: () => setMode("group") },
+    'hourly:order-reset': { label: "Hourly: default series order", group: "Hourly plot", keywords: ["legend", "sort", "reorder"], handler: () => setOrder(null) },
     'hourly:split-weekend': {
       label: "Hourly: split weekend into Sat / Sun (24h, by day type)",
       group: "Hourly plot",
@@ -312,11 +339,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   }, [externalActiveStation, groupBy])
 
   const layout = useMemo(() => ({
-    // Group side-by-side when there are few traces (2-3 day-types or the 2
-    // direction traces); keep stacked for BY STATION where 13 traces would
-    // overwhelm a group layout. On the week axis, day-type traces fill
-    // disjoint days, so stacking leaves one bar per hour.
-    barmode: hourlyBarmode({ groupBy, week }),
+    // The view's modes and their defaults: `hourlyModes`. Lines ignore `barmode`.
+    barmode: mode === "stack" ? "stack" as const : "group" as const,
     xaxis: week
       // Segment dividers (`shapes`) replace the vertical gridlines, which would sit every 6h.
       ? { type: "category" as const, tickmode: "array" as const, ...WEEK_TICKS, tickangle: -45, showgrid: false, automargin: true }
@@ -331,8 +355,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     // SI ticks ("4.5k", not "4500") so single-station magnitudes fit the
     // narrow-viewport left margin.
     yaxis: { tickformat: "~s" },
-    legend: { traceorder: "reversed" } as Partial<Legend>,
-  }), [groupBy, week])
+    legend: { traceorder: drawn?.legend ?? "reversed" } as Partial<Legend>,
+  }), [week, mode, drawn?.legend])
 
   return (
     <div className="plot-container">
@@ -365,6 +389,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           <ToggleButton value="daytype">By Day Type</ToggleButton>
           <ToggleButton value="direction">By Direction</ToggleButton>
         </ToggleButtonGroup>
+        <ModeToggle modes={modes} value={mode} onChange={setMode} />
         {splittable && (
           <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
             <ToggleButton value="merge">Weekend</ToggleButton>
