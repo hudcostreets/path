@@ -8,28 +8,30 @@ import { Tooltip } from "./Tooltip"
 export type LegendMode = "solo" | "highlight"
 export const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
-const SVG = { width: 16, height: 12, viewBox: "0 0 16 12", "aria-hidden": true } as const
+const SVG = { width: 18, height: 14, viewBox: "0 0 18 14", "aria-hidden": true } as const
 
-/** One bar kept; its neighbors hidden (dashed outlines). */
-export function SoloIcon() {
+/** Legend rows (a swatch and its label), at y; `dim` ones faded. */
+function Rows({ rows }: { rows: { y: number, opacity: number }[] }) {
   return (
-    <svg {...SVG}>
-      <rect x={1.5} y={5.5} width={3} height={6} fill="none" stroke="currentColor" strokeWidth={1} strokeDasharray="1.5 1.5" />
-      <rect x={6.5} y={1} width={3} height={11} fill="currentColor" />
-      <rect x={11.5} y={3.5} width={3} height={8} fill="none" stroke="currentColor" strokeWidth={1} strokeDasharray="1.5 1.5" />
-    </svg>
+    <g stroke="currentColor" strokeLinecap="round">
+      {rows.map(({ y, opacity }) => (
+        <g key={y} opacity={opacity}>
+          <line x1={1.5} y1={y} x2={5.5} y2={y} strokeWidth={2.6} />
+          <line x1={8.5} y1={y} x2={16.5} y2={y} strokeWidth={1.4} />
+        </g>
+      ))}
+    </g>
   )
 }
 
-/** One bar kept; its neighbors faded. */
+/** One legend row left; the others gone. */
+export function SoloIcon() {
+  return <svg {...SVG}><Rows rows={[{ y: 7, opacity: 1 }]} /></svg>
+}
+
+/** One legend row bright; the others faded. */
 export function HighlightIcon() {
-  return (
-    <svg {...SVG} fill="currentColor">
-      <rect x={1} y={5} width={4} height={7} opacity={0.3} />
-      <rect x={6} y={1} width={4} height={11} />
-      <rect x={11} y={3} width={4} height={9} opacity={0.3} />
-    </svg>
-  )
+  return <svg {...SVG}><Rows rows={[{ y: 2.5, opacity: 0.3 }, { y: 7, opacity: 1 }, { y: 11.5, opacity: 0.3 }]} /></svg>
 }
 
 const MODES: { mode: LegendMode, label: string, tip: string, Icon: () => JSX.Element }[] = [
@@ -49,12 +51,15 @@ export function LegendModeToggle({ value, onChange }: { value: LegendMode, onCha
   )
 }
 
-/** `children` under the plot's legend box, left-aligned with it; hidden while there's no legend. For pltly's
+/** Px between the legend's box and the controls under it. */
+const GAP = 6
+
+/** `children` under the plot's legend box, as wide as it (wrapping to fit); hidden while there's no legend. For pltly's
  *  `legendRow`, which renders inside the plot's container, after the plot: a zero-height anchor there, positioned from
  *  the legend's measured box whenever the plot's DOM changes (Plotly re-renders, legends reflow) or the window resizes. */
 export function UnderLegend({ children }: { children: ReactNode }) {
   const anchor = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ left: number, top: number } | null>(null)
+  const [pos, setPos] = useState<{ left: number, top: number, width: number } | null>(null)
   useEffect(() => {
     const el = anchor.current
     const container = el?.parentElement
@@ -67,8 +72,9 @@ export function UnderLegend({ children }: { children: ReactNode }) {
       const a = el.getBoundingClientRect()
       const r = box.getBoundingClientRect()
       const left = Math.round(r.left - a.left)
-      const top = Math.round(r.bottom - a.top + 2)
-      setPos(p => p && p.left === left && p.top === top ? p : { left, top })
+      const top = Math.round(r.bottom - a.top + GAP)
+      const width = Math.round(r.width)
+      setPos(p => p && p.left === left && p.top === top && p.width === width ? p : { left, top, width })
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
     measure()
@@ -83,7 +89,7 @@ export function UnderLegend({ children }: { children: ReactNode }) {
   }, [])
   return (
     <div ref={anchor} className="under-legend-anchor">
-      <div className="under-legend" data-pltly-keep-pin style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}>
+      <div className="under-legend" data-pltly-keep-pin style={pos ? { left: pos.left, top: pos.top, width: pos.width } : { visibility: "hidden" }}>
         {children}
       </div>
     </div>

@@ -865,17 +865,20 @@ html.clean {
   position: relative;
   height: 0;
 }
+// Legend controls (`UnderLegend`): as wide as the legend (or its widest group); mode and SOLO / HIGHLIGHT share a row
+// when they fit, else each takes a full-width row. Buttons split their group's width.
 .under-legend {
   position: absolute;
   z-index: 1;
+  min-width: min-content;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  .MuiToggleButton-root {
-    padding: 2px 6px;
+  flex-wrap: wrap;
+  gap: 6px;
+  .MuiToggleButtonGroup-root {
+    flex: 1 0 auto;
   }
-}
-.legend-mode-toggle .MuiToggleButton-root {
-  padding: 2px 6px;
+  .MuiToggleButton-root {
+    flex: 1;
+    padding: 3px 6px;
+  }
 }

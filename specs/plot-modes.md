@@ -60,7 +60,7 @@ Candidates to upstream once settled: the permutation param into use-prms, the le
 
 ### SOLO / HIGHLIGHT under the legend
 
-Two small icon buttons under the legend's last item (positioned from the legend's box after each render; below the plot when the legend is horizontal, on narrow screens): SOLO (one bar, the others hidden) and HIGHLIGHT (one bar, the others faded), with floating-ui tooltips. Mode toggles use icons too (lines, stacked bars, grouped bars), and sit there as well, above SOLO / HIGHLIGHT.
+Two small icon buttons under the legend's last item (positioned from the legend's box after each render; below the plot when the legend is horizontal, on narrow screens): SOLO (one legend row left, the others gone) and HIGHLIGHT (one legend row bright, the others faded), with floating-ui tooltips. Mode toggles use icons too (lines, stacked bars, grouped bars), and sit there as well. The controls span the legend's width (or their widest group's): mode and SOLO / HIGHLIGHT share a row when both fit, else each takes a full-width row.
 
 ### Hourly card
 
