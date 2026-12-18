@@ -3,10 +3,11 @@ import { Data, Layout } from "plotly.js"
 import { type CSSProperties, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { codeParam, useUrlState } from "use-prms"
-import { DAY_TYPES, DAY_TYPE_COLORS, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
+import { dayTypeColors } from "./day-type-colors"
+import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
 import HourlyPlot from "./HourlyPlot"
 import MonthlyPlots from "./MonthlyPlots"
-import { H2, Plot, url as allPqtUrl } from "./plot-utils"
+import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
 import {
   buildByDayType,
   sumAcrossDayTypes,
@@ -223,6 +224,7 @@ function StationView({ info }: { info: StationInfo }) {
   const [metric, setMetric] = useUrlState<RidesMetric>("m", metricParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
   const { data: processed, isError, error } = useRidesData()
+  const dark = useDark()
 
   const baselines = useMemo(
     () => processed ? computeBaselines(processed.stations, BASELINE_YEARS, DEFAULT_EXCLUSIONS) : null,
@@ -248,7 +250,7 @@ function StationView({ info }: { info: StationInfo }) {
     if (!processed || !baselines || !dayTypes.length) return null
     const { data, layout } = buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null)
     return { data, layout: withNotes(layout, recentNotes) }
-  }, [processed, baselines, dayTypes, stations, recentNotes])
+  }, [processed, baselines, dayTypes, stations, recentNotes, dark])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
     const { data, layout: layout0 } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null)
@@ -264,7 +266,7 @@ function StationView({ info }: { info: StationInfo }) {
         ...(metric === "avg" ? { legend: { ...layout.legend, x: 0.01, xanchor: "left" as const } } : {}),
       },
     }
-  }, [processed, baselines, dayTypes, stations, metric, timeRange, notes, recentNotes])
+  }, [processed, baselines, dayTypes, stations, metric, timeRange, notes, recentNotes, dark])
   const rank = useMemo(() => {
     if (!processed || !dayTypes.length) return null
     const r = buildRank(processed, station, dayTypes)
@@ -310,7 +312,7 @@ function StationView({ info }: { info: StationInfo }) {
       <div className="plot-toggles station-controls">
         <StationDropdown
           stations={[...DAY_TYPES] as string[]}
-          colors={DAY_TYPE_COLORS}
+          colors={dayTypeColors(dark)}
           selected={dayTypes}
           onChange={setDayTypes}
           label="Day Types"

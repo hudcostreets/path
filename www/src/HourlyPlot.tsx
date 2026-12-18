@@ -9,12 +9,12 @@ import { Data, Legend } from "plotly.js"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
-import { Plot, hovertemplate } from "./plot-utils"
+import { dayTypeColors } from "./day-type-colors"
+import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
 import {
   DAY_TYPES as PICKER_DAY_TYPES,
-  DAY_TYPE_COLORS as PICKER_DAY_TYPE_COLORS,
   DAY_TYPE_LABELS as PICKER_DAY_TYPE_LABELS,
   type DayType as PickerDayType,
 } from "./dayTypes"
@@ -104,6 +104,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const [xAxis, setXAxis] = useUrlState<XAxis>("hx", xAxisParam)
   const week = xAxis === "week"
   const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("hw", splitWeekendParam)
+  const dark = useDark()
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
   // arrives in canonical form and gets shortened to "Christopher St." inline.
@@ -160,8 +161,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   )
 
   const series = useMemo(
-    () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange, splitWeekend }),
-    [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week, splitWeekend],
+    () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange, splitWeekend }, { dark }),
+    [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week, splitWeekend, dark],
   )
   // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
   const everyBar = !week && hourlyBarmode({ groupBy, week }) === "group" && (series?.length ?? 0) <= 2
@@ -388,7 +389,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         <StationDropdown
           label="Day Types"
           stations={[...PICKER_DAY_TYPES]}
-          colors={PICKER_DAY_TYPE_COLORS}
+          colors={dayTypeColors(dark)}
           selected={pickerDayTypes}
           nameMap={PICKER_DAY_TYPE_LABELS}
           onChange={v => setPickerDayTypes(v)}

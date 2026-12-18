@@ -3,8 +3,7 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useEffect, useMemo, useState } from "react"
 import { Data, Legend } from "plotly.js"
-import { INFERNO, getColorAt } from "pltly"
-import { Plot, hovertemplate, isDark, url } from "./plot-utils"
+import { Plot, hovertemplate, isDark, url, useDark, yearColor } from "./plot-utils"
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -44,6 +43,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
   subtitle: string
   onActiveYearChange?: (year: string | null) => void
 }) {
+  const dark = useDark()
   const { data: allRows } = useQuery({
     queryKey: ['monthly-by-station', url],
     refetchOnWindowFocus: false,
@@ -94,13 +94,11 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
     const years = [...new Set(filtered.map(r => r.year))].sort()
     const minYear = Math.min(...years)
     const maxYear = Math.max(...years)
-    const range = maxYear - minYear || 1
 
     const data: Data[] = years.map(year => {
       const ys = Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? 0)
       if (ys.every(v => v === 0)) return null
-      const t = 0.15 + 0.85 * (year - minYear) / range
-      const color = getColorAt(INFERNO, t)
+      const color = yearColor(year, minYear, maxYear, dark)
       return {
         name: String(year),
         type: "bar",
@@ -112,7 +110,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
     }).filter((d): d is Data => d !== null)
 
     return data
-  }, [allRows, stations, dayTypes, metric])
+  }, [allRows, stations, dayTypes, metric, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 

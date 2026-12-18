@@ -17,9 +17,9 @@ import { StationDropdown, StationPageLink } from "./StationDropdown"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
+import { dayTypeColors } from "./day-type-colors"
 import {
   DAY_TYPES,
-  DAY_TYPE_COLORS,
   DAY_TYPE_LABELS,
   DAY_TYPE_FROM_LABEL,
   dayTypesParam,
@@ -548,7 +548,7 @@ export function buildByDayType(
         y: td.y,
         type: "scatter",
         mode: "lines",
-        line: { color: DAY_TYPE_COLORS[dt] },
+        line: { color: dayTypeColors(isDark())[dt] },
         hovertemplate: hovertemplatePct,
       } as Data
     })
@@ -598,7 +598,7 @@ export function buildByDayType(
         x: months,
         y: ys,
         marker: {
-          color: DAY_TYPE_COLORS[dt],
+          color: dayTypeColors(isDark())[dt],
           ...(yearOpacity ? { opacity: yearOpacity } : {}),
         },
         hovertemplate,
@@ -658,7 +658,7 @@ export function buildByDayType(
       name: td.label,
       x: td.x,
       y: td.y,
-      line: { color: DAY_TYPE_COLORS[dt] },
+      line: { color: dayTypeColors(isDark())[dt] },
       hovertemplate,
     } as Data
   })
@@ -745,9 +745,9 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
    *  local hover/pin (for bidirectional hover brushing). */
   externalActiveStation?: string | null
 }) {
-  // Subscribe to theme so the component re-renders on changes; helpers below
-  // call `isDark()` to read the current value.
-  useDark()
+  // Subscribe to theme so the component re-renders (and `plotProps` rebuilds) on changes; helpers below call
+  // `isDark()` to read the current value.
+  const dark = useDark()
   const [metric, setMetric] = useUrlState<Metric>("m", metricParam)
   const [groupBy, setGroupBy] = useUrlState<GroupBy>("g", groupByParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
@@ -957,7 +957,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
       ? buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
       : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null)
     return { data, layout: withNotes(layout, notes) }
-  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, notes])
+  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, notes, dark])
 
   const title = useMemo(() => {
     const metricLabel = metric === "avg"
@@ -1049,7 +1049,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
 
           <StationDropdown
             stations={[...DAY_TYPES] as string[]}
-            colors={DAY_TYPE_COLORS}
+            colors={dayTypeColors(dark)}
             selected={selectedDayTypes}
             onChange={setSelectedDayTypes}
             label="Day Types"

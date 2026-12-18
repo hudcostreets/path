@@ -6,10 +6,9 @@ import { bufferFromUrl } from "./parquet-buffer"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Data, Layout, Legend } from "plotly.js"
 import { Plot as PltlyPlot } from "pltly/react"
-import { INFERNO, getColorAt } from "pltly"
 import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark } from "./plot-utils"
+import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import { InfoTip } from "./Tooltip"
 import type { StationGroup } from "./stations"
@@ -831,6 +830,7 @@ function BTMonthlyPlot({
   subtitleNode: React.ReactNode
   onActiveYearChange?: (year: string | null) => void
 }) {
+  const dark = useDark()
   // Aggregate allRows by year + calendar month, filtered by crossings/types
   const plotData = useMemo(() => {
     if (!allRows) return null
@@ -849,24 +849,22 @@ function BTMonthlyPlot({
     if (years.length === 0) return null
     const minYear = Math.min(...years)
     const maxYear = Math.max(...years)
-    const range = maxYear - minYear || 1
 
     const data: Data[] = years.map(year => {
       const ys = MONTHS.map(m => sums.get(`${year}-${m}`) ?? 0)
       if (ys.every(v => v === 0)) return null
-      const t = 0.15 + 0.85 * (year - minYear) / range
       return {
         name: String(year),
         type: "bar",
         x: MONTHS,
         y: ys,
-        marker: { color: getColorAt(INFERNO, t) },
+        marker: { color: yearColor(year, minYear, maxYear, dark) },
         hovertemplate,
       } as Data
     }).filter((d): d is Data => d !== null)
 
     return data
-  }, [allRows, crossings, types])
+  }, [allRows, crossings, types, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 

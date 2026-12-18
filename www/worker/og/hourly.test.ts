@@ -97,7 +97,7 @@ describe('hourlyChart', () => {
         const svg = hourlyChart(v, hourlySeries(ROWS, v))
         const grid = [...svg.matchAll(/fill="#262c36"/g)].length
         // Sun, Mon–Fri and Sat each have 3am and 8am bars; then three swatches.
-        expect(barFills(svg, grid)).toEqual({ '#c026d3': 3, '#ef4444': 3, '#3b82f6': 3 })
+        expect(barFills(svg, grid)).toEqual({ '#ff3fc6': 3, '#ff633b': 3, '#5f9bff': 3 })
     })
 
     it('frames the chart: header, footer naming the data\'s last month', () => {

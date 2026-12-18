@@ -14,12 +14,6 @@ export const DAY_TYPE_LABELS: Record<string, string> = {
   holiday: "Holiday",
 }
 
-export const DAY_TYPE_COLORS: Record<string, string> = {
-  weekday: "#ef4444",
-  weekend: "#3b82f6",
-  holiday: "#10b981",
-}
-
 export const DAY_TYPE_FROM_LABEL: Record<string, string> = Object.fromEntries(
   Object.entries(DAY_TYPE_LABELS).map(([k, v]) => [v, k])
 )

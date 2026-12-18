@@ -2,6 +2,7 @@
  *  with Plotly, and the Worker draws the same series as the section's OG card (`worker/og/hourly-card.ts`), so the
  *  card can't disagree with the plot. */
 import { boolParam, codeParam } from "use-prms/core"
+import { dayTypeColors } from "./day-type-colors"
 import { WEEK_HOURS, WEEK_SEGMENTS, hourlyMeans, weekValues } from "./hour-of-week"
 
 export const STATIONS = [
@@ -60,14 +61,6 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
 export const DAY_TYPE_LABELS: Record<string, string> = {
   weekday: "Weekday", saturday: "Saturday", sunday: "Sunday", holiday: "Holiday",
   weekend: "Weekend",
-}
-
-export const DAY_TYPE_COLORS: Record<string, string> = {
-  weekday: "#ef4444",
-  saturday: "#3b82f6",
-  sunday: "#c026d3",
-  holiday: "#10b981",
-  weekend: "#3b82f6",
 }
 
 export type HourlyRow = {
@@ -189,7 +182,12 @@ export function weekendSplittable({ groupBy, week, dayTypes }: Pick<HourlyView, 
 }
 
 /** The series the plot draws, in trace order (the legend lists them reversed). */
-export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, stations, dayTypes, dateRange, splitWeekend }: HourlyView): HourlySeries[] {
+export function hourlySeries(
+  allRows: HourlyRow[],
+  { groupBy, direction, week, stations, dayTypes, dateRange, splitWeekend }: HourlyView,
+  /** Day types' colors' theme (`dayTypeColors`); the app's and the cards' default is dark. */
+  { dark }: { dark: boolean } = { dark: true },
+): HourlySeries[] {
   const inRange = dateRange
     ? (r: HourlyRow) => {
         const ym = `${r.year}-${String(r.month).padStart(2, '0')}`
@@ -227,12 +225,13 @@ export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, s
   }
 
   // BY DAY TYPE
+  const dayTypeColor = dayTypeColors(dark)
   if (week) {
     // One series per day type, each filling only its own days. Sat, Weekday, Sun, so the (reversed) legend reads in
     // axis order.
     const order = WEEK_SEGMENTS.map(d => d.dayType).reverse()
     return order.filter(dt => weekDayTypes.includes(dt)).map(dt => ({
-      name: DAY_TYPE_LABELS[dt], color: DAY_TYPE_COLORS[dt], active: true,
+      name: DAY_TYPE_LABELS[dt], color: dayTypeColor[dt], active: true,
       y: weekValues({ [dt]: hourlyMeans(filtered, [r => r[colKey(dt, direction)] as number], stations.length) }),
     }))
   }
@@ -242,9 +241,9 @@ export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, s
   for (const dt of dayTypes) {
     if (mergeWeekend && dt === "sunday") continue
     if (mergeWeekend && dt === "saturday") {
-      specs.push({ label: "Weekend", cols: ["saturday", "sunday"], color: DAY_TYPE_COLORS.weekend })
+      specs.push({ label: "Weekend", cols: ["saturday", "sunday"], color: dayTypeColor.weekend })
     } else {
-      specs.push({ label: DAY_TYPE_LABELS[dt], cols: [dt], color: DAY_TYPE_COLORS[dt] })
+      specs.push({ label: DAY_TYPE_LABELS[dt], cols: [dt], color: dayTypeColor[dt] })
     }
   }
   return specs.map(({ label, cols, color }) => ({

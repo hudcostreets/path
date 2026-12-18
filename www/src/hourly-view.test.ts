@@ -25,7 +25,7 @@ const day = (h0: number, h8: number) => Array.from({ length: 24 }, (_, h) => h =
 describe("hourlySeries", () => {
   it("by day type, 24h: weekend merges sat + sun; values sum over the selected stations", () => {
     const series = hourlySeries(ROWS, { groupBy: "daytype", direction: "entry", week: false, stations: BOTH, dayTypes: ["weekday", "saturday", "sunday"], dateRange: MAY })
-    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ef4444"], ["Weekend", "#3b82f6"]])
+    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ff633b"], ["Weekend", "#5f9bff"]])
     expect(series[0].y).toEqual(day(60, 6000))
     // (v/2 + v/4) / 2 per station, × 2 stations: 30 → 22.5 → 23 (rounded), 3000 → 2250
     expect(series[1].y).toEqual(day(23, 2250))
@@ -33,8 +33,14 @@ describe("hourlySeries", () => {
 
   it("by day type, 24h, weekend split: Saturday and Sunday apart, in the week axis's colors", () => {
     const series = hourlySeries(ROWS, { groupBy: "daytype", direction: "entry", week: false, stations: BOTH, dayTypes: ["weekday", "saturday", "sunday"], dateRange: MAY, splitWeekend: true })
-    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ef4444"], ["Saturday", "#3b82f6"], ["Sunday", "#c026d3"]])
+    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ff633b"], ["Saturday", "#5f9bff"], ["Sunday", "#ff3fc6"]])
     expect(series.map(s => s.y)).toEqual([day(60, 6000), day(30, 3000), day(15, 1500)])
+  })
+
+  it("by day type, light mode: the darker light-theme colors", () => {
+    const view = { groupBy: "daytype", direction: "entry", week: false, stations: BOTH, dayTypes: ["weekday", "saturday", "sunday", "holiday"], dateRange: MAY, splitWeekend: true } as const
+    const series = hourlySeries(ROWS, { ...view, dayTypes: [...view.dayTypes] }, { dark: false })
+    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#e03c02"], ["Saturday", "#1770f8"], ["Sunday", "#c40395"], ["Holiday", "#02a672"]])
   })
 
   it("by direction: entries and exits", () => {
