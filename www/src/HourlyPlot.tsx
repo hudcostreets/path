@@ -10,9 +10,10 @@ import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { dayTypeColors } from "./day-type-colors"
+import { type LegendMode, LegendModeToggle, UnderLegend, legendModeParam } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
-import { Plot, hovertemplate, useDark } from "./plot-utils"
+import { Plot, hovertemplate, useDark, useNarrow } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
 import {
@@ -55,9 +56,6 @@ const REGION_GROUPS: StationGroup[] = [
   { label: "New Jersey", color: "#aaa", stations: NJ_STATIONS },
 ]
 
-type LegendMode = "solo" | "highlight"
-
-const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
 // Text-label attributes for grouped bars (BY DAY TYPE / BY DIRECTION, two series). Compact
 // SI-suffix format (`%{y:.2s}` → "1.2k", "12k") keeps the labels short enough
@@ -118,6 +116,9 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("hm", modeParam)
   const [order, setOrder] = useUrlState<SeriesOrder | null>("ho", hourlyOrderParam)
   const dark = useDark()
+  // SOLO / HIGHLIGHT (home only): icons under the legend, or (a horizontal legend, on narrow screens) in the controls.
+  const narrow = useNarrow()
+  const legendModes = station ? null : <LegendModeToggle value={legendMode} onChange={setLegendMode} />
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
   // arrives in canonical form and gets shortened to "Christopher St." inline.
@@ -375,6 +376,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
+        legendRow={legendModes && !narrow ? <UnderLegend>{legendModes}</UnderLegend> : undefined}
         layout={layout}
       />
       <div className="plot-toggles" data-pltly-keep-pin>
@@ -401,10 +403,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           </ToggleButtonGroup>
         )}
         {!station && <>
-          <ToggleButtonGroup size="small" exclusive value={legendMode} onChange={(_, v) => v && setLegendMode(v)}>
-            <ToggleButton value="solo">Solo</ToggleButton>
-            <ToggleButton value="highlight">Highlight</ToggleButton>
-          </ToggleButtonGroup>
+          {narrow && legendModes}
           <StationDropdown
             stations={[...STATIONS]}
             colors={STATION_COLORS}

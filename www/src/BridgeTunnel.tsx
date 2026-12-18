@@ -8,9 +8,9 @@ import { Data, Layout, Legend } from "plotly.js"
 import { Plot as PltlyPlot } from "pltly/react"
 import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
+import { type LegendMode, LegendModeToggle, UnderLegend, legendModeParam } from "./LegendModeToggle"
+import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, useNarrow, yearColor } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
-import { InfoTip } from "./Tooltip"
 import type { StationGroup } from "./stations"
 import BTFlowMap from "./BTFlowMap"
 
@@ -96,11 +96,9 @@ function btTypeSuffix(types: string[]): string {
 type Mode = "traffic" | "vs2019" | "ezpass"
 type StackBy = "crossing" | "vehicle"
 type TimeRange = "all" | "recent"
-type LegendMode = "solo" | "highlight"
 const modeParam = codeParam<Mode>("traffic", { traffic: "t", vs2019: "v", ezpass: "e" })
 const stackByParam = codeParam<StackBy>("crossing", { crossing: "c", vehicle: "v" })
 const timeRangeParam = codeParam<TimeRange>("all", { all: "a", recent: "r" })
-const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
 const crossingsParam = codesParam<string>(
   [...CROSSINGS],
@@ -443,6 +441,10 @@ function TrafficPlot({
   const isEZPass = mode === "ezpass"
   const isVs2019 = mode === "vs2019"
   const isTraffic = mode === "traffic"
+  // SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on narrow screens) in
+  // the controls.
+  const narrow = useNarrow()
+  const legendModes = isTraffic || isVs2019 ? <LegendModeToggle value={legendMode} onChange={setLegendMode} /> : null
 
   // Unified legend: click → URL state, hover → transient highlight
   // Hook manages whichever dimension is currently stacked by
@@ -716,6 +718,7 @@ function TrafficPlot({
         onHoverTraceChange={setHoverTraceName}
         externalActiveTrace={stackBy === "crossing" ? externalHoverAbbrev : null}
         disableSoloDismiss
+        legendRow={legendModes && !narrow ? <UnderLegend>{legendModes}</UnderLegend> : undefined}
         {...plotProps as any}
       />
       <div className="plot-toggles">
@@ -751,21 +754,7 @@ function TrafficPlot({
             <ToggleButton value="recent">2020–Present</ToggleButton>
           </ToggleButtonGroup>
         )}
-        {(isTraffic || isVs2019) && <>
-          <ToggleButtonGroup
-            value={legendMode}
-            exclusive
-            size="small"
-            onChange={(_, v) => { if (v) setLegendMode(v) }}
-          >
-            <ToggleButton value="solo">Solo</ToggleButton>
-            <ToggleButton value="highlight">Highlight</ToggleButton>
-          </ToggleButtonGroup>
-          <InfoTip>
-            <strong>Solo</strong>: clicking a legend item hides all others.<br/>
-            <strong>Highlight</strong>: clicking fades others but keeps them visible.
-          </InfoTip>
-        </>}
+        {narrow && legendModes}
         <StationDropdown
           stations={[...CROSSINGS]}
           colors={CROSSING_COLORS}

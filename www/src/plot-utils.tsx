@@ -96,7 +96,7 @@ type PlotOwnProps = {
 /** Track `window.innerWidth < threshold` as reactive React state. Subscribes
  *  via `matchMedia` — which DevTools responsive-mode toggles fire reliably,
  *  unlike `window.resize` which it skips. */
-function useNarrow(threshold = 600): boolean {
+export function useNarrow(threshold = 600): boolean {
   const query = `(max-width: ${threshold - 1}px)`
   const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)
   useEffect(() => {

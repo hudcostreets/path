@@ -858,3 +858,17 @@ html.clean {
     font-weight: 600;
   }
 }
+
+// SOLO / HIGHLIGHT icons under a plot's legend (`UnderLegend`): a zero-height anchor after the plot, and the icons
+// positioned from the legend's box.
+.under-legend-anchor {
+  position: relative;
+  height: 0;
+}
+.under-legend {
+  position: absolute;
+  z-index: 1;
+}
+.legend-mode-toggle .MuiToggleButton-root {
+  padding: 2px 6px;
+}
