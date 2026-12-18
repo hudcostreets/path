@@ -8,8 +8,8 @@ import { Data, Layout, Legend } from "plotly.js"
 import { Plot as PltlyPlot } from "pltly/react"
 import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { type LegendMode, LegendModeToggle, UnderLegend, legendModeParam } from "./LegendModeToggle"
-import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, useNarrow, yearColor } from "./plot-utils"
+import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
+import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
 import BTFlowMap from "./BTFlowMap"
@@ -443,8 +443,9 @@ function TrafficPlot({
   const isTraffic = mode === "traffic"
   // SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on narrow screens) in
   // the controls.
-  const narrow = useNarrow()
-  const legendModes = isTraffic || isVs2019 ? <LegendModeToggle value={legendMode} onChange={setLegendMode} /> : null
+  const legendControls = useLegendControls([
+    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} />,
+  ])
 
   // Unified legend: click → URL state, hover → transient highlight
   // Hook manages whichever dimension is currently stacked by
@@ -718,7 +719,7 @@ function TrafficPlot({
         onHoverTraceChange={setHoverTraceName}
         externalActiveTrace={stackBy === "crossing" ? externalHoverAbbrev : null}
         disableSoloDismiss
-        legendRow={legendModes && !narrow ? <UnderLegend>{legendModes}</UnderLegend> : undefined}
+        legendRow={legendControls.legendRow}
         {...plotProps as any}
       />
       <div className="plot-toggles">
@@ -754,7 +755,7 @@ function TrafficPlot({
             <ToggleButton value="recent">2020–Present</ToggleButton>
           </ToggleButtonGroup>
         )}
-        {narrow && legendModes}
+        {legendControls.inRow}
         <StationDropdown
           stations={[...CROSSINGS]}
           colors={CROSSING_COLORS}

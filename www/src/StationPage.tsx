@@ -6,6 +6,7 @@ import { codeParam, useUrlState } from "use-prms"
 import { dayTypeColors } from "./day-type-colors"
 import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
 import HourlyPlot from "./HourlyPlot"
+import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import MonthlyPlots from "./MonthlyPlots"
 import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
@@ -280,6 +281,9 @@ function StationView({ info }: { info: StationInfo }) {
     }
   }, [processed, baselines, dayTypes, stations, metric, timeRange, modeReq, order, notes, recentNotes, dark])
   const ridesMode = rides?.mode ?? resolveMode(modeReq, modes)
+  const legendControls = useLegendControls([
+    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={ridesMode} onChange={setMode} />,
+  ])
   const rank = useMemo(() => {
     if (!processed || !dayTypes.length) return null
     const r = buildRank(processed, station, dayTypes)
@@ -353,6 +357,7 @@ function StationView({ info }: { info: StationInfo }) {
           id="rides"
           title={metric === "avg" ? "Avg rides per day" : "Monthly rides"}
           subtitle={ridesMode === "stack" ? `By day type, with 12-month rolling average (${dayTypeText})` : "By day type"}
+          legendRow={legendControls.legendRow}
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />
         <div className="plot-toggles" data-pltly-keep-pin>
@@ -364,7 +369,7 @@ function StationView({ info }: { info: StationInfo }) {
             <ToggleButton value="all">All Time</ToggleButton>
             <ToggleButton value="recent">2020–Present</ToggleButton>
           </ToggleButtonGroup>
-          <ModeToggle modes={modes} value={ridesMode} onChange={setMode} />
+          {legendControls.inRow}
         </div>
       </div>
 

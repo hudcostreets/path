@@ -1,6 +1,7 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react"
 import { codeParam } from "use-prms"
+import { useNarrow } from "./plot-utils"
 import { Tooltip } from "./Tooltip"
 
 /** What clicking a legend item does to the other series: hide them (SOLO), or fade them (HIGHLIGHT). */
@@ -87,4 +88,14 @@ export function UnderLegend({ children }: { children: ReactNode }) {
       </div>
     </div>
   )
+}
+
+/** A plot's legend controls (its mode, SOLO / HIGHLIGHT; falsy entries skipped): under the legend on wide screens
+ *  (`legendRow`, for the `Plot`), or in the controls row (`inRow`) on narrow ones, where the legend runs horizontally
+ *  below the plot. */
+export function useLegendControls(controls: (ReactElement | false | null)[]): { legendRow?: ReactNode, inRow?: ReactNode } {
+  const narrow = useNarrow()
+  const shown = controls.filter(c => !!c)
+  if (!shown.length) return {}
+  return narrow ? { inRow: shown } : { legendRow: <UnderLegend>{shown}</UnderLegend> }
 }

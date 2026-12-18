@@ -47,13 +47,12 @@ const MODES: Record<PlotMode, { label: string, Icon: () => JSX.Element }> = {
   group: { label: "Grouped bars", Icon: GroupIcon },
 }
 
-/** A plot's mode picker: an icon per mode the view allows (none when it allows one). */
+/** A plot's mode picker: an icon per mode the view allows. */
 export function ModeToggle({ modes, value, onChange }: {
   modes: readonly PlotMode[]
   value: PlotMode
   onChange: (mode: PlotMode) => void
 }) {
-  if (modes.length < 2) return null
   return (
     <ToggleButtonGroup size="small" exclusive value={value} onChange={(_, v: PlotMode | null) => v && onChange(v)} className="mode-toggle">
       {modes.map(m => {

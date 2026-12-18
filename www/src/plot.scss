@@ -868,6 +868,13 @@ html.clean {
 .under-legend {
   position: absolute;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  .MuiToggleButton-root {
+    padding: 2px 6px;
+  }
 }
 .legend-mode-toggle .MuiToggleButton-root {
   padding: 2px 6px;

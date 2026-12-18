@@ -18,6 +18,7 @@ import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
 import { dayTypeColors } from "./day-type-colors"
+import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { ridesModes, ridesOrderParam } from "./rides-modes"
 import { type PlotMode, type SeriesLayout, type SeriesOrder, inOrder, modeParam, resolveMode, seriesLayout } from "./series-order"
@@ -895,6 +896,9 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     [built, notes],
   )
   const mode = built?.mode ?? resolveMode(modeReq, modes)
+  const legendControls = useLegendControls([
+    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
+  ])
 
   const title = useMemo(() => {
     const metricLabel = metric === "avg"
@@ -949,6 +953,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
+        legendRow={legendControls.legendRow}
         {...plotProps}
       />
       {!clean && <>
@@ -972,7 +977,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             <ToggleButton value="daytype">By Day Type</ToggleButton>
             <ToggleButton value="station">By Station</ToggleButton>
           </ToggleButtonGroup>
-          <ModeToggle modes={modes} value={mode} onChange={setMode} />
+          {legendControls.inRow}
           {metric !== "pct2019" && (
             <ToggleButtonGroup
               value={effectiveTimeRange}

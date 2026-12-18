@@ -10,10 +10,10 @@ import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { dayTypeColors } from "./day-type-colors"
-import { type LegendMode, LegendModeToggle, UnderLegend, legendModeParam } from "./LegendModeToggle"
+import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
-import { Plot, hovertemplate, useDark, useNarrow } from "./plot-utils"
+import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
 import {
@@ -116,9 +116,6 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("hm", modeParam)
   const [order, setOrder] = useUrlState<SeriesOrder | null>("ho", hourlyOrderParam)
   const dark = useDark()
-  // SOLO / HIGHLIGHT (home only): icons under the legend, or (a horizontal legend, on narrow screens) in the controls.
-  const narrow = useNarrow()
-  const legendModes = station ? null : <LegendModeToggle value={legendMode} onChange={setLegendMode} />
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
   // arrives in canonical form and gets shortened to "Christopher St." inline.
@@ -190,6 +187,11 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
     [setModeReq, modes],
   )
+  // Mode and (home only) SOLO / HIGHLIGHT icons, under the legend.
+  const legendControls = useLegendControls([
+    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
+    !station && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} />,
+  ])
   // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
   const everyBar = !week && mode === "group" && (series?.length ?? 0) <= 2
 
@@ -376,7 +378,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
-        legendRow={legendModes && !narrow ? <UnderLegend>{legendModes}</UnderLegend> : undefined}
+        legendRow={legendControls.legendRow}
         layout={layout}
       />
       <div className="plot-toggles" data-pltly-keep-pin>
@@ -395,7 +397,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           <ToggleButton value="daytype">By Day Type</ToggleButton>
           <ToggleButton value="direction">By Direction</ToggleButton>
         </ToggleButtonGroup>
-        <ModeToggle modes={modes} value={mode} onChange={setMode} />
+        {legendControls.inRow}
         {splittable && (
           <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
             <ToggleButton value="merge">Weekend</ToggleButton>
@@ -403,7 +405,6 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           </ToggleButtonGroup>
         )}
         {!station && <>
-          {narrow && legendModes}
           <StationDropdown
             stations={[...STATIONS]}
             colors={STATION_COLORS}
