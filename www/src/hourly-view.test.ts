@@ -33,7 +33,7 @@ describe("hourlySeries", () => {
 
   it("by day type, 24h, weekend split: Saturday and Sunday apart, in the week axis's colors", () => {
     const series = hourlySeries(ROWS, { groupBy: "daytype", direction: "entry", week: false, stations: BOTH, dayTypes: ["weekday", "saturday", "sunday"], dateRange: MAY, splitWeekend: true })
-    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ef4444"], ["Saturday", "#3b82f6"], ["Sunday", "#8b5cf6"]])
+    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ef4444"], ["Saturday", "#3b82f6"], ["Sunday", "#c026d3"]])
     expect(series.map(s => s.y)).toEqual([day(60, 6000), day(30, 3000), day(15, 1500)])
   })
 

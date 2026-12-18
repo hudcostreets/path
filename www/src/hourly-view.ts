@@ -65,7 +65,7 @@ export const DAY_TYPE_LABELS: Record<string, string> = {
 export const DAY_TYPE_COLORS: Record<string, string> = {
   weekday: "#ef4444",
   saturday: "#3b82f6",
-  sunday: "#8b5cf6",
+  sunday: "#c026d3",
   holiday: "#10b981",
   weekend: "#3b82f6",
 }
