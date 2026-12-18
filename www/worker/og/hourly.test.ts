@@ -71,6 +71,8 @@ describe('hourlySummary', () => {
     it('24h by day type: grouped, so each series peaks', () => {
         const v = hourlyView(params('hg=d&s=go'), DATA)
         expect(hourlySummary(v, hourlySeries(ROWS, v))).toBe('Peaks: Weekday 8am (6k), Weekend 8am (2.25k).')
+        const split = hourlyView(params('hg=d&hw&s=go'), DATA)
+        expect(hourlySummary(split, hourlySeries(ROWS, split))).toBe('Peaks: Weekday 8am (6k), Saturday 8am (3k), Sunday 8am (1.5k).')
     })
 })
 

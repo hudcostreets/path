@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type HourlyRow, type HourlySeries, barOffset, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData } from "./hourly-view"
+import { type HourlyRow, type HourlySeries, barOffset, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, weekendSplittable } from "./hourly-view"
 
 /** A row whose every column is `v` (entries) / `2v` (exits), so averages are easy to read off. */
 function row(year: number, month: number, station: string, hour: number, v: number): HourlyRow {
@@ -31,6 +31,12 @@ describe("hourlySeries", () => {
     expect(series[1].y).toEqual(day(23, 2250))
   })
 
+  it("by day type, 24h, weekend split: Saturday and Sunday apart, in the week axis's colors", () => {
+    const series = hourlySeries(ROWS, { groupBy: "daytype", direction: "entry", week: false, stations: BOTH, dayTypes: ["weekday", "saturday", "sunday"], dateRange: MAY, splitWeekend: true })
+    expect(series.map(({ name, color }) => [name, color])).toEqual([["Weekday", "#ef4444"], ["Saturday", "#3b82f6"], ["Sunday", "#8b5cf6"]])
+    expect(series.map(s => s.y)).toEqual([day(60, 6000), day(30, 3000), day(15, 1500)])
+  })
+
   it("by direction: entries and exits", () => {
     const series = hourlySeries(ROWS, { groupBy: "direction", direction: "entry", week: false, stations: ["Hoboken"], dayTypes: ["weekday"], dateRange: MAY })
     expect(series.map(s => [s.name, s.y[8]])).toEqual([["Entries", 2000], ["Exits", 4000]])
@@ -50,6 +56,19 @@ describe("hourlySeries", () => {
     expect(series[2].y).toEqual([...day(10, 1000), ...none, ...none])
     expect(series[1].y).toEqual([...none, ...day(40, 4000), ...none])
     expect(series[0].y).toEqual([...none, ...none, ...day(20, 2000)])
+  })
+})
+
+describe("weekendSplittable", () => {
+  it("24h, by day type, with Saturday and Sunday selected", () => {
+    const weekend: ("saturday" | "sunday" | "weekday")[] = ["weekday", "saturday", "sunday"]
+    expect([
+      weekendSplittable({ groupBy: "daytype", week: false, dayTypes: weekend }),
+      weekendSplittable({ groupBy: "daytype", week: true, dayTypes: weekend }),
+      weekendSplittable({ groupBy: "direction", week: false, dayTypes: weekend }),
+      weekendSplittable({ groupBy: "station", week: false, dayTypes: weekend }),
+      weekendSplittable({ groupBy: "daytype", week: false, dayTypes: ["weekday", "holiday"] }),
+    ]).toEqual([true, false, false, false, false])
   })
 })
 

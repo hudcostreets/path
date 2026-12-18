@@ -22,8 +22,8 @@ import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_TICKS } from "./hour-of-week"
 import { si } from "./si"
 import {
   PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlyRows,
-  hourlySeries, hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, stationGroupByParam, xAxisParam,
-  type DayType, type Direction, type GroupBy, type XAxis,
+  hourlySeries, hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
+  weekendSplittable, xAxisParam, type DayType, type Direction, type GroupBy, type XAxis,
 } from "./hourly-view"
 
 const height = 450
@@ -55,7 +55,7 @@ type LegendMode = "solo" | "highlight"
 
 const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
-// Text-label attributes for grouped bars (BY DAY TYPE / BY DIRECTION). Compact
+// Text-label attributes for grouped bars (BY DAY TYPE / BY DIRECTION, two series). Compact
 // SI-suffix format (`%{y:.2s}` → "1.2k", "12k") keeps the labels short enough
 // to sit above narrow bars without overlapping the neighbour.
 const GROUPED_BAR_LABELS = {
@@ -66,11 +66,11 @@ const GROUPED_BAR_LABELS = {
   textangle: 0,
 }
 
-// Elsewhere (stacked bars, and the week axis's 72 slots) only each day's tallest and shortest bar gets a label
-// (`hourlyMarks`, as the OG card), in the `text` of the trace that carries it, so it hides with its trace. Not layout
-// annotations: pltly's SOLO re-render leaves `_fullLayout`'s axis `range`s at their defaults (the bars draw from
-// `_rl`), and Plotly drops annotations as off-axis against them. `constraintext: "none"` keeps labels legible over
-// bars narrower than the text.
+// Elsewhere (stacked bars, three or more grouped series, the week axis's 72 slots) only each day's peaks and trough
+// get a label (`hourlyMarks`, as the OG card), in the `text` of the trace that carries it, so it hides with its trace.
+// Not layout annotations: pltly's SOLO re-render leaves `_fullLayout`'s axis `range`s at their defaults (the bars draw
+// from `_rl`), and Plotly drops annotations as off-axis against them. `constraintext: "none"` keeps labels legible
+// over bars narrower than the text.
 const MARK_LABELS = {
   textposition: "outside" as const,
   texttemplate: "%{text}",
@@ -102,6 +102,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const [legendMode, setLegendMode] = useUrlState<LegendMode>("hl", legendModeParam)
   const [xAxis, setXAxis] = useUrlState<XAxis>("hx", xAxisParam)
   const week = xAxis === "week"
+  const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("hw", splitWeekendParam)
   // Aliases mapping page-level state into the names the rest of the file uses.
   // Empty `activeStations` → "all" for chart aggregation; "Christopher Street"
   // arrives in canonical form and gets shortened to "Christopher St." inline.
@@ -122,6 +123,9 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     () => (pickerDayTypes as PickerDayType[]).flatMap(d => PICKER_TO_RAW[d] ?? []),
     [pickerDayTypes],
   )
+
+  const splittable = weekendSplittable({ groupBy, week, dayTypes: selectedDayTypes })
+  const splitWeekend = splittable && splitWeekendRaw
 
   // What the chart aggregates over: the page-level station filter (already
   // abbreviated). Kept as a named alias for clarity in the rest of the file.
@@ -155,11 +159,11 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   )
 
   const series = useMemo(
-    () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange }),
-    [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week],
+    () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange, splitWeekend }),
+    [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week, splitWeekend],
   )
-  // A value over every grouped bar on the day axis (48 bars have room); else each day's tallest and shortest.
-  const everyBar = !week && hourlyBarmode({ groupBy, week }) === "group"
+  // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
+  const everyBar = !week && hourlyBarmode({ groupBy, week }) === "group" && (series?.length ?? 0) <= 2
 
   const plotData = useMemo(() => {
     if (!series) return null
@@ -336,6 +340,12 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           <ToggleButton value="daytype">By Day Type</ToggleButton>
           <ToggleButton value="direction">By Direction</ToggleButton>
         </ToggleButtonGroup>
+        {splittable && (
+          <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
+            <ToggleButton value="merge">Weekend</ToggleButton>
+            <ToggleButton value="split">Sat · Sun</ToggleButton>
+          </ToggleButtonGroup>
+        )}
         {!station && <>
           <ToggleButtonGroup size="small" exclusive value={legendMode} onChange={(_, v) => v && setLegendMode(v)}>
             <ToggleButton value="solo">Solo</ToggleButton>

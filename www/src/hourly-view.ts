@@ -1,7 +1,7 @@
 /** The hourly plot's view: its URL params, its rows, and the series it draws. DOM-free: `HourlyPlot` renders these
  *  with Plotly, and the Worker draws the same series as the section's OG card (`worker/og/hourly-card.ts`), so the
  *  card can't disagree with the plot. */
-import { codeParam } from "use-prms/core"
+import { boolParam, codeParam } from "use-prms/core"
 import { WEEK_HOURS, WEEK_SEGMENTS, hourlyMeans, weekValues } from "./hour-of-week"
 
 export const STATIONS = [
@@ -45,6 +45,8 @@ export const groupByParam = codeParam<GroupBy>("station", { station: "s", daytyp
 export const stationGroupByParam = codeParam<GroupBy>("daytype", { station: "s", daytype: "d", direction: "r" })
 export const directionParam = codeParam<Direction>("entry", { entry: "n", exit: "x" })
 export const xAxisParam = codeParam<XAxis>("day", { day: "d", week: "w" })
+/** `?hw`: draw Saturday and Sunday apart, where `weekendSplittable`. */
+export const splitWeekendParam = boolParam
 
 export const DIRECTION_COLORS: Record<Direction, string> = {
   entry: "#22c55e",
@@ -145,6 +147,8 @@ export interface HourlyView {
   /** Raw day types (the picker's "weekend" expanded to saturday + sunday). */
   dayTypes: DayType[]
   dateRange?: YmRange
+  /** 24h BY DAY TYPE: Saturday and Sunday as their own series, not merged into "Weekend" (`?hw`). */
+  splitWeekend?: boolean
 }
 
 export interface HourlySeries {
@@ -178,8 +182,14 @@ export function hourlyTitle({ groupBy, direction, week }: Pick<HourlyView, 'grou
     : `Avg hourly ${dirLabel} ${groupLabel}`
 }
 
+/** Whether a view can split its weekend (`?hw`): 24h BY DAY TYPE, with Saturday and Sunday selected. The week axis
+ *  always draws them apart; the other views average the day types together. */
+export function weekendSplittable({ groupBy, week, dayTypes }: Pick<HourlyView, 'groupBy' | 'week' | 'dayTypes'>): boolean {
+  return !week && groupBy === "daytype" && dayTypes.includes("saturday") && dayTypes.includes("sunday")
+}
+
 /** The series the plot draws, in trace order (the legend lists them reversed). */
-export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, stations, dayTypes, dateRange }: HourlyView): HourlySeries[] {
+export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, stations, dayTypes, dateRange, splitWeekend }: HourlyView): HourlySeries[] {
   const inRange = dateRange
     ? (r: HourlyRow) => {
         const ym = `${r.year}-${String(r.month).padStart(2, '0')}`
@@ -226,8 +236,8 @@ export function hourlySeries(allRows: HourlyRow[], { groupBy, direction, week, s
       y: weekValues({ [dt]: hourlyMeans(filtered, [r => r[colKey(dt, direction)] as number], stations.length) }),
     }))
   }
-  // One series per day type, merging sat+sun into "Weekend" when both are selected.
-  const mergeWeekend = dayTypes.includes("saturday") && dayTypes.includes("sunday")
+  // One series per day type, merging sat+sun into "Weekend" when both are selected (unless split).
+  const mergeWeekend = !splitWeekend && dayTypes.includes("saturday") && dayTypes.includes("sunday")
   const specs: { label: string, cols: DayType[], color: string }[] = []
   for (const dt of dayTypes) {
     if (mergeWeekend && dt === "sunday") continue

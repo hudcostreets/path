@@ -1,5 +1,5 @@
 /**
- * The hourly plot's card: the view a page URL shows (`?hg`, `?hd`, `?hx`, `?s`, `?d`, `?ym`, or a station page),
+ * The hourly plot's card: the view a page URL shows (`?hg`, `?hd`, `?hx`, `?hw`, `?s`, `?d`, `?ym`, or a station page),
  * its canonical query, its meta (title, description), and its SVG. The series come from `src/hourly-view.ts`, which
  * `HourlyPlot` draws too.
  */
@@ -8,7 +8,7 @@ import { HOUR_LABELS, WEEK_SEGMENTS } from '../../src/hour-of-week'
 import {
     type Direction, type GroupBy, type HourlyRow, type HourlySeries, type HourlyView, type YmRange,
     PICKER_TO_RAW, barOffset, directionParam, groupByParam, hourlyBarmode, hourlyMarks, hourlySeries, hourlyTitle,
-    lastMonthsRange, rangeInData, stationGroupByParam, xAxisParam,
+    lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam, weekendSplittable, xAxisParam,
 } from '../../src/hourly-view'
 import { STATIONS, type StationInfo, stationsParam, toShortName } from '../../src/stations'
 import { defaultYmRange, ymRangeParam } from '../../src/ymRange'
@@ -26,6 +26,8 @@ export interface HourlyParams {
     stations: string[]
     /** The picker's day types (`?d=`): weekday / weekend / holiday. */
     dayTypes: string[]
+    /** `?hw`, where the view can split its weekend (`weekendSplittable`); else `false`. */
+    splitWeekend: boolean
     /** `?ym=` (home only); `null`: the page's default (`defaultYmRange`). */
     ym: YmRange | null
 }
@@ -42,16 +44,21 @@ const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
 
 /** A page's hourly params from its query (and its station, on a station page). */
 export function hourlyParams(sp: URLSearchParams, station?: StationInfo): HourlyParams {
-    const groupBy = (station ? stationGroupByParam : groupByParam).decode(get(sp, 'hg'))
+    const decoded = (station ? stationGroupByParam : groupByParam).decode(get(sp, 'hg'))
+    // Station pages have no BY STATION view (`HourlyPlot` falls back to day types).
+    const groupBy = station && decoded === 'station' ? 'daytype' : decoded
+    const week = xAxisParam.decode(get(sp, 'hx')) === 'week'
+    const dayTypes = dayTypesParam.decode(get(sp, 'd'))
     const ym = station ? null : ymRangeParam.decode(get(sp, 'ym'))
     return {
         station,
-        // Station pages have no BY STATION view (`HourlyPlot` falls back to day types).
-        groupBy: station && groupBy === 'station' ? 'daytype' : groupBy,
+        groupBy,
         direction: directionParam.decode(get(sp, 'hd')),
-        week: xAxisParam.decode(get(sp, 'hx')) === 'week',
+        week,
         stations: station ? [station.station] : stationsParam.decode(get(sp, 's')),
-        dayTypes: dayTypesParam.decode(get(sp, 'd')),
+        dayTypes,
+        splitWeekend: splitWeekendParam.decode(get(sp, 'hw'))
+            && weekendSplittable({ groupBy, week, dayTypes: dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []) }),
         ym: ym && { from: ym[0], to: ym[1] },
     }
 }
@@ -62,6 +69,7 @@ export function hourlyPageQuery(p: HourlyParams): [string, string][] {
         ['d', dayTypesParam.encode(p.dayTypes)],
         ['hd', directionParam.encode(p.direction)],
         ['hg', (p.station ? stationGroupByParam : groupByParam).encode(p.groupBy)],
+        ['hw', splitWeekendParam.encode(p.splitWeekend)],
         ['hx', xAxisParam.encode(p.week ? 'week' : 'day')],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
         ['ym', p.ym ? ymRangeParam.encode([p.ym.from, p.ym.to]) : undefined],
@@ -69,10 +77,10 @@ export function hourlyPageQuery(p: HourlyParams): [string, string][] {
     return pairs.filter((kv): kv is [string, string] => kv[1] !== undefined)
 }
 
-/** `pairs` as a query string, keys sorted; commas stay literal (`?ym=25-06,26-05`: the page decodes it as it does `%2C`, and it reads better in a shared link). */
+/** `pairs` as a query string, keys sorted; commas stay literal (`?ym=25-06,26-05`: the page decodes it as it does `%2C`, and it reads better in a shared link), and an empty value leaves a bare key (`?hw`, as the page writes it). */
 export function sortedQuery(pairs: [string, string][]): string {
     const sorted = [...pairs].sort(([a], [b]) => a < b ? -1 : 1)
-    return new URLSearchParams(sorted).toString().replace(/%2C/g, ',')
+    return new URLSearchParams(sorted).toString().replace(/%2C/g, ',').replace(/=(?=&|$)/g, '')
 }
 
 /** The card's query: the page's, plus `st=<slug>` for a station page. */
@@ -102,6 +110,7 @@ export function hourlyView(p: HourlyParams, data: HourlyData): HourlyView {
         stations: (p.stations.length ? p.stations : [...STATIONS]).map(s => toShortName(s)!),
         dayTypes: p.dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []),
         dateRange,
+        splitWeekend: p.splitWeekend,
     }
 }
 
@@ -212,7 +221,7 @@ const MARK_ROOM = MARK + 8
 const DIVIDER = "#585c62"
 
 /** The card's chart: bars over 24 (or 72) hour slots, stacked or grouped as the page draws them, with the page's
- * legend order (reversed), and each day's tallest and shortest bar labelled (as the page labels them). */
+ * legend order (reversed), and each day's peaks and trough labelled (`hourlyMarks`, as the page labels them). */
 export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
     const shown = series.filter(s => s.active)
     const stack = hourlyBarmode(v) === 'stack'

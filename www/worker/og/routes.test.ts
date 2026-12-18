@@ -24,6 +24,24 @@ describe('pageCard', () => {
         ])
     })
 
+    it('keeps `hw` (Sat/Sun apart) only where the view can split its weekend: 24h, by day type, weekend selected', () => {
+        expect([
+            urls('/?hw&hg=d&p=hourly'),
+            urls('/?hw=&hg=d&d=weh&p=hourly'),
+            urls('/station/grove-street?hw&p=hourly'),
+            urls('/?hw&hg=d&hx=w&p=hourly'),
+            urls('/?hw&hg=r&p=hourly'),
+            urls('/?hw&hg=d&d=wh&p=hourly'),
+        ]).toEqual([
+            [`${O}/og/hourly.png?hg=d&hw`, `${O}/?hg=d&hw&p=hourly`],
+            [`${O}/og/hourly.png?d=weh&hg=d&hw`, `${O}/?d=weh&hg=d&hw&p=hourly`],
+            [`${O}/og/hourly.png?hw&st=grove-street`, `${O}/station/grove-street?hw&p=hourly`],
+            [`${O}/og/hourly.png?hg=d&hx=w`, `${O}/?hg=d&hx=w&p=hourly`],
+            [`${O}/og/hourly.png?hg=r`, `${O}/?hg=r&p=hourly`],
+            [`${O}/og/hourly.png?d=wh&hg=d`, `${O}/?d=wh&hg=d&p=hourly`],
+        ])
+    })
+
     it('on a station page: the station from the path, its own `hg` default, no `ym` or `s`', () => {
         expect(urls('/station/grove-street?p=hourly&ym=25-06,26-05&s=w')).toEqual([
             `${O}/og/hourly.png?st=grove-street`,
@@ -52,7 +70,7 @@ describe('pageCard', () => {
 
 describe('parseCardUrl', () => {
     it('round-trips a card query', () => {
-        for (const q of ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', '']) {
+        for (const q of ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', '']) {
             const c = parseCardUrl(new URL(`/og/hourly.png?${q}`, O))
             expect(c && hourlyCardQuery(c.params)).toBe(q)
         }
@@ -89,6 +107,7 @@ describe('hourlyParams', () => {
                 'Harrison', 'Journal Square', 'Grove Street', 'Exchange Place', 'Newport', 'Hoboken',
             ],
             dayTypes: ['weekday', 'holiday'],
+            splitWeekend: false,
             ym: { from: '2025-06', to: '2026-05' },
         })
     })
