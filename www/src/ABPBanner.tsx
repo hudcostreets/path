@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useActions } from "use-kbd"
+import { BannerWings, WING_VARIANTS, type WingVariant } from "./BannerWings"
 import { useDark } from "./plot-utils"
 
 const SUBTITLE_FILL = "#22783A"
@@ -16,9 +17,17 @@ function InlineSVG({ src, className }: { src: string, className?: string }) {
   return <div className={className} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
+/** `?wings=<variant>` previews another `BannerWings` variant. */
+function useWings(): WingVariant {
+  const [searchParams] = useSearchParams()
+  const param = searchParams.get('wings')
+  return WING_VARIANTS.find(v => v === param) ?? "fan"
+}
+
 function BannerContent({ mode }: { mode: BannerMode }) {
   const textMode = mode === "text"
   const dark = useDark()
+  const wings = useWings()
   const svgSrc = dark
     ? (textMode ? "/abp-banner-dark-deco.svg" : "/abp-banner-dark.svg")
     : (textMode ? "/abp-banner-deco.svg" : "/abp-banner.svg")
@@ -26,6 +35,7 @@ function BannerContent({ mode }: { mode: BannerMode }) {
 
   return (
     <div className="abp-banner-wrap">
+      <BannerWings variant={wings} />
       <InlineSVG src={svgSrc} className="abp-banner-inline" />
       {textMode && (
         <div className="abp-banner-text">

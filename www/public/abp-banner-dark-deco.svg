@@ -94,26 +94,9 @@
 </clipPath>
 <image id="source-53" x="0" y="0" width="23" height="22" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAWCAYAAAArdgcFAAACLUlEQVR4nLVUi47iMAwcOwkUdjnd/9zn3W/tR+29OApNfBonLbQ8Fp20liJSYk8c2zPy7fub5f07hr8/kQ+/UU4HlOEIlAxYgZsooAEaV9DUIXSviJsvCNuviN0rJG2gIQKquLSYD78ceNj/QDnuYcMRpQGbNWxpF+QTjIvnNF4YIkKIMFWISXNu4KX/UzM+7j3jMpwAGCZktK0YcikYc8vtJTl1kLSGaoJoWGTe770UNgJbmQHPbhBxH+bGGMbq+sVjkbpzXMtey9DXjP2p84yvzM/Mfesr+7ZaudB61EyN2Y7NewQ8Gn3oWzIYa6d+6oOVBThs3rxnrD6AyWRYHny1xizAP9EUEnzMLiboQ5tGUwIkRF/1z/nzVWLyea3OT9wgMpGKsRxDCXUMZUEi1biuzPMZnZPgTsru6zEey5XqBYsqx7De1jnPJz/yWZcbIzkCE2iUgfXWf/nt7ZMFQ0mCMBwnSjtB7tCfGTvwauv64rEr6grLcj0bMXS7OueN0nwFnhWubuffIPVv9CyG7qXuRq3oqTG9E8Q54OC1eayvl4IZdzswVlJXFfFGr6KmDYS1DNFFiIEO7swbGnas4sTmMXOWwgWLwOmq1mfwkFAgLpsEGAXMKX0JHtK5mQTUdM74zoRFHmjTY8om1U0z9YYNrTX3elKvCUrecT/W+MHoOjgXhd712AzGywrfMwZaBRzHbRqhxxan3YWzgLSeC/8tv+fB/yP4I/tUVfwHyGcd9FI2KtUAAAAASUVORK5CYII="/>
 
-<linearGradient id="fade-down" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="rgb(24.301147%, 59.521484%, 22.463989%)" stop-opacity="1"/>
-  <stop offset="100%" stop-color="rgb(24.301147%, 59.521484%, 22.463989%)" stop-opacity="0"/>
-</linearGradient>
 <clipPath id="vb"><rect x="0" y="0" width="432" height="144"/></clipPath>
 </defs>
 
-<!-- Extended lines to page edges -->
-<!-- Left: 2 red bars -->
-<rect x="-2000" y="27.5" width="2000" height="9.7" fill="rgb(81.47583%, 20.057678%, 16.676331%)"/>
-<rect x="-2000" y="65.1" width="2000" height="9.7" fill="rgb(81.47583%, 20.057678%, 16.676331%)"/>
-<!-- Left: blue bar -->
-<rect x="-2000" y="102.7" width="2000" height="9.8" fill="rgb(26.008606%, 58.648682%, 84.640503%)"/>
-<!-- Right: 2 green bars -->
-<rect x="432" y="65.3" width="2100" height="9.8" fill="rgb(24.301147%, 59.521484%, 22.463989%)"/>
-<rect x="432" y="102.9" width="2100" height="9.8" fill="rgb(24.301147%, 59.521484%, 22.463989%)"/>
-<!-- Top: green vertical extending upward to top of page -->
-<rect x="105.5" y="-2000" width="9.7" height="2000" fill="rgb(24.301147%, 59.521484%, 22.463989%)"/>
-<!-- Bottom: green vertical with fade -->
-<rect x="355.9" y="144" width="9.8" height="14.4" fill="url(#fade-down)"/>
 <g clip-path="url(#vb)">
 <rect x="-43.2" y="-14.4" width="518.4" height="172.8" fill="none" fill-opacity="1"/>
 <path fill-rule="nonzero" fill="rgb(81.47583%, 20.057678%, 16.676331%)" fill-opacity="1" d="M -39.976562 51.863281 C -39.59375 64.738281 -28.691406 74.820312 -15.808594 74.820312 L 74.484375 74.820312 L 74.484375 65.089844 L -15.945312 65.089844 C -23.746094 65.089844 -30.386719 58.707031 -30.257812 50.90625 C -30.128906 43.328125 -23.921875 37.199219 -16.3125 37.199219 L 71.527344 37.199219 C 72.253906 37.199219 72.949219 37.054688 73.582031 36.789062 C 71.316406 33.523438 83.359375 30.199219 80.441406 27.472656 L -16.3125 27.472656 C -29.605469 27.472656 -40.375 38.480469 -39.976562 51.863281 "/>
