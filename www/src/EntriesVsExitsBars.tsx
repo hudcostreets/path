@@ -7,6 +7,7 @@ import { Plot, isDark } from "./plot-utils"
 import { YmInput } from "./YmInput"
 import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam, type DayType } from "./dayTypes"
 import { useEntriesVsExits, type RawDayType } from "./entries-vs-exits-data"
+import { Tooltip } from "./Tooltip"
 
 // Map a picker day-type to the underlying raw types it covers.
 const PICKER_TO_RAW: Record<DayType, RawDayType[]> = {
@@ -247,16 +248,16 @@ export default function EntriesVsExitsBars({
         {DAY_TYPES.map(dt => {
           const active = activeDayTypes.includes(dt)
           return (
-            <button
-              key={dt}
-              type="button"
-              aria-pressed={active}
-              style={active ? chipActive : chipBase}
-              onClick={() => toggleDayType(dt as DayType)}
-              title={`${active ? 'Hide' : 'Show'} ${DAY_TYPE_LABELS[dt as DayType]}s`}
-            >
-              {DAY_TYPE_LABELS[dt as DayType]}
-            </button>
+            <Tooltip key={dt} content={`${active ? 'Hide' : 'Show'} ${DAY_TYPE_LABELS[dt as DayType]}s`}>
+              <button
+                type="button"
+                aria-pressed={active}
+                style={active ? chipActive : chipBase}
+                onClick={() => toggleDayType(dt as DayType)}
+              >
+                {DAY_TYPE_LABELS[dt as DayType]}
+              </button>
+            </Tooltip>
           )
         })}
       </span>

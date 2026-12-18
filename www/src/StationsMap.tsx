@@ -11,6 +11,7 @@ import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { STATION_COORDS } from './stations-geo'
 import { PIE_MAP_GIF_URL, PIE_MAP_MP4_URL } from './static-urls'
 import { TILE_DARK, TILE_MAX_ZOOM, TILES_ATTR_HTML } from './tiles'
+import { Tooltip } from './Tooltip'
 import { YmInput } from './YmInput'
 
 const resolved = dvcResolve('hourly.pqt')
@@ -731,12 +732,14 @@ export default function StationsMap({
       {clockHost && createPortal(
         <div className={`map-clock-panel${recordMode ? ' map-clock-panel--record' : ''}`}>
           {!recordMode && (
-            <button type="button"
-              className="map-clock-play"
-              onClick={() => setPlaying(p => !p)}
-              title={playing ? 'Pause hour cycle' : 'Cycle through hours'}>
-              {playing ? '⏸' : '▶'}
-            </button>
+            <Tooltip content={playing ? 'Pause hour cycle' : 'Cycle through hours'}>
+              <button type="button"
+                className="map-clock-play"
+                onClick={() => setPlaying(p => !p)}
+                aria-label={playing ? 'Pause hour cycle' : 'Cycle through hours'}>
+                {playing ? '⏸' : '▶'}
+              </button>
+            </Tooltip>
           )}
           <div className="map-clock-row">
             <HourClock

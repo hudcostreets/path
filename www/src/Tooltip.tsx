@@ -1,4 +1,4 @@
-import { ReactNode, cloneElement, isValidElement, useRef, useState } from "react"
+import { ReactNode, RefObject, cloneElement, isValidElement, useEffect, useRef, useState } from "react"
 import {
   useFloating,
   autoUpdate,
@@ -57,6 +57,58 @@ export function Tooltip({ children, content, placement = "top" }: {
       )}
     </>
   )
+}
+
+/** A tooltip over an element whose hover someone else tracks: use-kbd's `SpeedDial` (`TooltipRenderer`), which
+ *  otherwise falls back to native `title`s. */
+export function AnchorTooltip({ title, anchor, placement = "left" }: {
+  title: string
+  anchor: HTMLElement
+  placement?: Placement
+}) {
+  const arrowRef = useRef<SVGSVGElement>(null)
+  const { refs, floatingStyles, context } = useFloating({
+    open: true,
+    placement,
+    elements: { reference: anchor },
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(8), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
+  })
+  return (
+    <FloatingPortal>
+      <div ref={refs.setFloating} style={floatingStyles} className="fui-tooltip" role="tooltip">
+        {title}
+        <FloatingArrow ref={arrowRef} context={context} fill="var(--tooltip-bg, #333)" />
+      </div>
+    </FloatingPortal>
+  )
+}
+
+/** Moves third-party markup's native `title`s (slow, unstyled browser tooltips) under `ref` to `aria-label`s, as
+ *  it renders: `@microlink/react-json-view` hardcodes `title="Copy to clipboard"` on its copy icons; Leaflet's zoom
+ *  control, "Zoom in" / "Zoom out". */
+export function useNoNativeTitles(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const strip = () => {
+      for (const el of root.querySelectorAll('[title]')) {
+        if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.getAttribute('title')!)
+        el.removeAttribute('title')
+      }
+    }
+    strip()
+    const observer = new MutationObserver(strip)
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] })
+    return () => observer.disconnect()
+  }, [ref])
+}
+
+/** `children`, without native `title` tooltips (`useNoNativeTitles`). */
+export function NoNativeTitles({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useNoNativeTitles(ref)
+  return <div ref={ref}>{children}</div>
 }
 
 export function InfoTip({ children }: { children: ReactNode }) {

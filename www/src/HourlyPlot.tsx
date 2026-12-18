@@ -8,6 +8,7 @@ import { useEntriesVsExits, dayCountsInRange } from "./entries-vs-exits-data"
 import { Data, Legend } from "plotly.js"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
+import { useActions } from "use-kbd"
 import { Plot, hovertemplate } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
@@ -187,6 +188,29 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   }, [series, everyBar, groupBy, week])
 
   const titleText = hourlyTitle({ groupBy, direction, week })
+
+  useActions({
+    'hourly:entry': { label: "Hourly: entries", group: "Hourly plot", defaultBindings: ["h n"], handler: () => setDirection("entry") },
+    'hourly:exit': { label: "Hourly: exits", group: "Hourly plot", defaultBindings: ["h x"], handler: () => setDirection("exit") },
+    'hourly:24h': { label: "Hourly: 24h axis", group: "Hourly plot", keywords: ["day"], defaultBindings: ["h d"], handler: () => setXAxis("day") },
+    'hourly:week': { label: "Hourly: week axis", group: "Hourly plot", defaultBindings: ["h w"], handler: () => setXAxis("week") },
+    ...(station ? {} : {
+      'hourly:by-station': { label: "Hourly: by station", group: "Hourly plot", defaultBindings: ["h s"], handler: () => setGroupBy("station") },
+    }),
+    'hourly:by-daytype': { label: "Hourly: by day type", group: "Hourly plot", keywords: ["weekday", "weekend"], defaultBindings: ["h t"], handler: () => setGroupBy("daytype") },
+    'hourly:by-direction': { label: "Hourly: entries vs. exits", group: "Hourly plot", keywords: ["direction"], defaultBindings: ["h r"], handler: () => setGroupBy("direction") },
+    'hourly:split-weekend': {
+      label: "Hourly: split weekend into Sat / Sun (24h, by day type)",
+      group: "Hourly plot",
+      keywords: ["saturday", "sunday", "weekend"],
+      defaultBindings: ["h e"],
+      handler: () => setSplitWeekend(!splitWeekendRaw),
+    },
+    ...(station ? {} : {
+      'hourly:solo': { label: "Hourly legend: solo (hide others)", group: "Hourly plot", defaultBindings: ["h o"], handler: () => setLegendMode("solo") },
+      'hourly:highlight': { label: "Hourly legend: highlight (fade others)", group: "Hourly plot", defaultBindings: ["h h"], handler: () => setLegendMode("highlight") },
+    }),
+  })
 
   // Track active (hover OR pin) trace for the subtitle badge.
   const [activeTraceName, setActiveTraceName] = useState<string | null>(null)

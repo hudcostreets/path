@@ -13,6 +13,8 @@ import './index.scss'
 import './plot.scss'
 import Body from './Body.mdx'
 import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
+import { AppActions } from './AppActions'
+import { AnchorTooltip } from './Tooltip'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
@@ -74,7 +76,7 @@ function AppSpeedDial() {
     icon: <ThemeCycleIcon theme={theme} />,
     onClick: cycleTheme,
   }
-  return <SpeedDial actions={[themeAction, ...staticSpeedDialActions]} chevronMode="badge" />
+  return <SpeedDial actions={[themeAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />
 }
 
 // Module constant: use-prms memoizes on the mode's identity.
@@ -123,6 +125,7 @@ createRoot(document.getElementById('root')!).render(
                 <SectionSpy />
                 <RouteMeta />
                 <StationNavActions />
+                <AppActions />
                 <Routes>
                   <Route path="/banner" element={
                     <Suspense fallback={null}>

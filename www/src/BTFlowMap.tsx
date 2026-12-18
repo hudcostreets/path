@@ -9,6 +9,7 @@ import {
 import { useDark } from './plot-utils'
 import { BT_CROSSING_PATHS, BT_BBOX, BT_CROSSING_LABELS } from './bt-crossings-geo'
 import { TILE_DARK, TILE_LIGHT, TILE_MAX_ZOOM } from './tiles'
+import { Tooltip, useNoNativeTitles } from './Tooltip'
 
 type TrafficRow = { crossing: string, type: string, year: number, month: string, count: number }
 
@@ -403,45 +404,55 @@ interface ControlsProps {
 function MapControls(p: ControlsProps) {
   return (
     <details className="bt-flow-controls-wrap">
-      <summary className="bt-flow-controls-summary" title="Map display settings">
-        <span className="bt-flow-gear" aria-hidden="true">⚙</span>
-      </summary>
+      <Tooltip content="Map display settings">
+        <summary className="bt-flow-controls-summary" aria-label="Map display settings">
+          <span className="bt-flow-gear" aria-hidden="true">⚙</span>
+        </summary>
+      </Tooltip>
       <div className="bt-flow-controls">
-      <label title="Multiplier on ribbon widths.">
-        <span>Width</span>
-        <input
-          type="range" min={0.2} max={WIDTH_SCALE_MAX} step={0.1}
-          value={p.widthScale}
-          onChange={e => p.setWidthScale(parseFloat(e.target.value))}
-        />
-        <span className="bt-flow-controls-value">{p.widthScale.toFixed(1)}×</span>
-      </label>
-      <label title="Stretches the ribbon body backwards from the NY-side destination; NY-end held fixed.">
-        <span>Length</span>
-        <input
-          type="range" min={0.5} max={BODY_LEN_MAX} step={0.1}
-          value={p.bodyLen}
-          onChange={e => p.setBodyLen(parseFloat(e.target.value))}
-          disabled={p.edit}
-        />
-        <span className="bt-flow-controls-value">{p.bodyLen.toFixed(1)}×</span>
-      </label>
-      <label title="Move per-crossing labels to the NJ-side start of each arrow (out of the arrow body) instead of the NY-side tip.">
-        <input
-          type="checkbox"
-          checked={p.labelPos === 'base'}
-          onChange={e => p.setLabelPos(e.target.checked ? 'base' : 'dst')}
-        />
-        <span>Labels at base</span>
-      </label>
-      <label title="Edit mode: drag the per-waypoint handles to reposition each crossing's path. The Length slider is locked while editing — dragend inverse-scales drops back to 1× coords so the JSON export round-trips cleanly.">
-        <input
-          type="checkbox"
-          checked={p.edit}
-          onChange={e => p.setEdit(e.target.checked)}
-        />
-        <span>Edit paths</span>
-      </label>
+      <Tooltip content="Multiplier on ribbon widths.">
+        <label>
+          <span>Width</span>
+          <input
+            type="range" min={0.2} max={WIDTH_SCALE_MAX} step={0.1}
+            value={p.widthScale}
+            onChange={e => p.setWidthScale(parseFloat(e.target.value))}
+          />
+          <span className="bt-flow-controls-value">{p.widthScale.toFixed(1)}×</span>
+        </label>
+      </Tooltip>
+      <Tooltip content="Stretches the ribbon body backwards from the NY-side destination; NY-end held fixed.">
+        <label>
+          <span>Length</span>
+          <input
+            type="range" min={0.5} max={BODY_LEN_MAX} step={0.1}
+            value={p.bodyLen}
+            onChange={e => p.setBodyLen(parseFloat(e.target.value))}
+            disabled={p.edit}
+          />
+          <span className="bt-flow-controls-value">{p.bodyLen.toFixed(1)}×</span>
+        </label>
+      </Tooltip>
+      <Tooltip content="Move per-crossing labels to the NJ-side start of each arrow (out of the arrow body) instead of the NY-side tip.">
+        <label>
+          <input
+            type="checkbox"
+            checked={p.labelPos === 'base'}
+            onChange={e => p.setLabelPos(e.target.checked ? 'base' : 'dst')}
+          />
+          <span>Labels at base</span>
+        </label>
+      </Tooltip>
+      <Tooltip content="Edit mode: drag the per-waypoint handles to reposition each crossing's path. The Length slider is locked while editing — dragend inverse-scales drops back to 1× coords so the JSON export round-trips cleanly.">
+        <label>
+          <input
+            type="checkbox"
+            checked={p.edit}
+            onChange={e => p.setEdit(e.target.checked)}
+          />
+          <span>Edit paths</span>
+        </label>
+      </Tooltip>
       {p.edit && (
         <>
           <button type="button" className="bt-flow-controls-btn" onClick={p.onExport}>
@@ -647,6 +658,7 @@ export default function BTFlowMap({
   subtitleNode, hoverCrossing, setHoverCrossing,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  useNoNativeTitles(containerRef)
   const mapRef = useRef<L.Map | null>(null)
   const tileRef = useRef<L.TileLayer | null>(null)
   const layerRef = useRef<L.GeoJSON | null>(null)
@@ -1051,6 +1063,7 @@ interface PaneProps {
 
 function BTFlowPane({ crossings, viewport, volumes, maxVol, dark, sharedZoom, onIdealZoom }: PaneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  useNoNativeTitles(containerRef)
   const mapRef = useRef<L.Map | null>(null)
   const tileRef = useRef<L.TileLayer | null>(null)
   const layerRef = useRef<L.GeoJSON | null>(null)

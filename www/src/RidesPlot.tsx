@@ -14,7 +14,7 @@ import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plo
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { SECTION_KEY } from "./sections"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
-import { InfoTip, Tooltip } from "./Tooltip"
+import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
 import {
@@ -1149,16 +1149,18 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
           {processed ?
             <details>
               <summary>Plot data</summary>
-              <ReactJsonView
-                src={processed}
-                theme={isDark() ? "monokai" : "rjv-default"}
-                displayDataTypes={false}
-                displayArrayKey={true}
-                name={false}
-                displayObjectSize
-                enableClipboard
-                quotesOnKeys={false}
-              />
+              <NoNativeTitles>
+                <ReactJsonView
+                  src={processed}
+                  theme={isDark() ? "monokai" : "rjv-default"}
+                  displayDataTypes={false}
+                  displayArrayKey={true}
+                  name={false}
+                  displayObjectSize
+                  enableClipboard
+                  quotesOnKeys={false}
+                />
+              </NoNativeTitles>
             </details>
             : null
           }
