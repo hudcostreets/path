@@ -141,6 +141,10 @@
   &.group-active {
     background: rgba(255, 255, 255, 0.06);
   }
+  // A nested group's members, under its checkbox.
+  &.nested {
+    padding-left: 1.8em;
+  }
   &:hover {
     background: #3a3a5a;
     .solo-link { opacity: 1; }

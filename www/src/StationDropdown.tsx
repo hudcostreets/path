@@ -68,6 +68,7 @@ function StationRow({
   onToggle,
   onSolo,
   href,
+  nested,
 }: {
   station: string
   color: string
@@ -76,6 +77,8 @@ function StationRow({
   onSolo: () => void
   /** Per-station page; renders a "↗" link at the end of the row. */
   href?: string
+  /** A member of a nested group, indented under its checkbox. */
+  nested?: boolean
 }) {
   const solo = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -83,7 +86,7 @@ function StationRow({
     onSolo()
   }
   return (
-    <div className="dropdown-row">
+    <div className={`dropdown-row${nested ? ' nested' : ''}`}>
       <label>
         <input
           type="checkbox"
@@ -111,6 +114,7 @@ export function StationDropdown({
   disabled,
   lineGroups,
   regionGroups,
+  nestedGroups,
   label = "Stations",
   lineGroupsLabel = "Lines",
   regionGroupsLabel = "Regions",
@@ -124,6 +128,9 @@ export function StationDropdown({
   disabled?: boolean
   lineGroups?: StationGroup[]
   regionGroups?: StationGroup[]
+  /** Groups shown in the list itself: each one's checkbox where its first member would be, its members indented
+   *  under it (Weekend over Saturday and Sunday). */
+  nestedGroups?: StationGroup[]
   label?: string
   lineGroupsLabel?: string
   regionGroupsLabel?: string
@@ -156,6 +163,21 @@ export function StationDropdown({
       onChange([...selected, station])
     }
   }
+
+  // Items already shown as single-item `lineGroups` are left out.
+  const listed = stations.filter(s => !lineGroups?.some(g => g.stations.length === 1 && g.stations[0] === s))
+  const row = (station: string, nested?: boolean) => (
+    <StationRow
+      key={station}
+      station={displayName(station)}
+      color={colors[station]}
+      checked={selected.includes(station)}
+      onToggle={() => toggleStation(station)}
+      onSolo={() => onChange([station])}
+      href={stationHref?.(station)}
+      nested={nested}
+    />
+  )
 
   useEffect(() => {
     if (!isOpen) return
@@ -210,22 +232,18 @@ export function StationDropdown({
           </div>
         )}
         <div className="group-section">
-          <div className="group-heading">{label}</div>
-          {stations.filter(s => {
-            // Hide items already shown as single-item lineGroups
-            if (!lineGroups) return true
-            return !lineGroups.some(g => g.stations.length === 1 && g.stations[0] === s)
-          }).map(station => (
-            <StationRow
-              key={station}
-              station={displayName(station)}
-              color={colors[station]}
-              checked={selected.includes(station)}
-              onToggle={() => toggleStation(station)}
-              onSolo={() => onChange([station])}
-              href={stationHref?.(station)}
-            />
-          ))}
+          {/* A heading separates the list from the group sections above; alone, it'd repeat the summary. */}
+          {(lineGroups?.length || regionGroups?.length) ? <div className="group-heading">{label}</div> : null}
+          {listed.flatMap(station => {
+            const group = nestedGroups?.find(g => g.stations.includes(station))
+            if (!group) return [row(station)]
+            const members = listed.filter(s => group.stations.includes(s))
+            if (members[0] !== station) return []
+            return [
+              <GroupCheckbox key={`group:${group.label}`} group={group} selected={selected} onChange={onChange} />,
+              ...members.map(m => row(m, true)),
+            ]
+          })}
         </div>
       </div>
     </details>
