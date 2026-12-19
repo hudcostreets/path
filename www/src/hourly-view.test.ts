@@ -95,10 +95,11 @@ describe("hourlyTitle / hourlyModes", () => {
     ])
     expect([
       hourlyModes({ groupBy: "station", week: false }),
+      hourlyModes({ groupBy: "station", week: true }),
       hourlyModes({ groupBy: "daytype", week: true }),
       hourlyModes({ groupBy: "daytype", week: false }),
       hourlyModes({ groupBy: "direction", week: true }),
-    ]).toEqual([["stack", "lines"], ["stack", "lines"], ["group", "lines"], ["group", "stack", "lines"]])
+    ]).toEqual([["stack", "group", "lines"], ["stack", "lines"], ["stack", "lines"], ["group", "lines"], ["group", "stack", "lines"]])
   })
 })
 

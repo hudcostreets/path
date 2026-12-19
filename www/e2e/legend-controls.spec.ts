@@ -33,7 +33,7 @@ test.describe('legend controls', () => {
     const hourly = plot(page, 'hourly')
     expect(await offsetFromLegend(hourly)).toEqual([0, 6])
     const under = hourly.locator('.under-legend')
-    expect(await buttons(under, 'mode-toggle')).toEqual([['Stacked bars', 'true'], ['Lines', 'false']])
+    expect(await buttons(under, 'mode-toggle')).toEqual([['Stacked bars', 'true'], ['Grouped bars', 'false'], ['Lines', 'false']])
     expect(await buttons(under, 'legend-mode-toggle')).toEqual([['Solo', 'true'], ['Highlight', 'false']])
     expect(await hourly.locator('.plot-toggles .mode-toggle, .plot-toggles .legend-mode-toggle').count()).toBe(0)
     await hourly.getByRole('button', { name: 'Highlight', exact: true }).click()
@@ -41,7 +41,7 @@ test.describe('legend controls', () => {
     expect(await buttons(under, 'legend-mode-toggle')).toEqual([['Solo', 'false'], ['Highlight', 'true']])
     await hourly.getByRole('button', { name: 'Lines', exact: true }).click()
     await expect(page).toHaveURL(/[?&]hm=l(&|$)/)
-    expect(await buttons(under, 'mode-toggle')).toEqual([['Stacked bars', 'false'], ['Lines', 'true']])
+    expect(await buttons(under, 'mode-toggle')).toEqual([['Stacked bars', 'false'], ['Grouped bars', 'false'], ['Lines', 'true']])
   })
 
   test('hourly, narrow: in the controls row, none under the legend', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('legend controls', () => {
     const hourly = plot(page, 'hourly')
     await hourly.locator('.legend .bg').waitFor({ timeout: 20_000 })
     const row = hourly.locator('.plot-toggles')
-    expect(await buttons(row, 'mode-toggle')).toEqual([['Stacked bars', 'true'], ['Lines', 'false']])
+    expect(await buttons(row, 'mode-toggle')).toEqual([['Stacked bars', 'true'], ['Grouped bars', 'false'], ['Lines', 'false']])
     expect(await buttons(row, 'legend-mode-toggle')).toEqual([['Solo', 'true'], ['Highlight', 'false']])
     expect(await hourly.locator('.under-legend').count()).toBe(0)
   })

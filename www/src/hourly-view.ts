@@ -162,11 +162,12 @@ export function hourlyX(week: boolean): (string | number)[] {
   return week ? WEEK_HOURS : hours24
 }
 
-/** The modes a view allows, its default first (`specs/plot-modes.md`). Stations stack (13 grouped bars an hour would
- *  be slivers). Day types' averages don't sum, so they group, except on the week axis, where they fill disjoint days
- *  (stacking leaves one bar per hour). Directions group, or stack to the station's total. */
+/** The modes a view allows, its default first (`specs/plot-modes.md`). Stations stack, or group on the 24h axis (13
+ *  bars an hour, legible once a few are picked; the week axis's 72 slots leave slivers). Day types' averages don't sum,
+ *  so they group, except on the week axis, where they fill disjoint days (stacking leaves one bar per hour). Directions
+ *  group, or stack to the station's total. */
 export function hourlyModes({ groupBy, week }: Pick<HourlyView, 'groupBy' | 'week'>): PlotMode[] {
-  if (groupBy === "station") return ["stack", "lines"]
+  if (groupBy === "station") return week ? ["stack", "lines"] : ["stack", "group", "lines"]
   if (groupBy === "daytype") return week ? ["stack", "lines"] : ["group", "lines"]
   return ["group", "stack", "lines"]
 }

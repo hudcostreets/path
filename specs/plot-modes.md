@@ -19,7 +19,7 @@
 | Rides | by station, TOTAL | stack, lines |
 | Rides | by day type, TOTAL | stack, lines |
 | Rides | RECOVERY; by day type, AVG/DAY | lines (sums mean nothing) |
-| Hourly | by station | stack, lines |
+| Hourly | by station | stack, group (24h axis only), lines |
 | Hourly | by day type, 24h | group, lines (day types' averages don't sum) |
 | Hourly | by day type, week | stack (day types fill disjoint days: one bar per hour), lines |
 | Hourly | by direction | group, stack (entries + exits), lines |
