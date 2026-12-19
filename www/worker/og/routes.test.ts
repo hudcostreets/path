@@ -13,66 +13,68 @@ function urls(path: string): [string, string] | null {
 
 describe('pageCard', () => {
     it('cards the hourly section, with its params canonical (defaults dropped, sorted, others ignored)', () => {
-        expect(urls('/?hx=w&hg=d&ym=25-06,26-05&p=hourly&y=2020')).toEqual([
+        expect(urls('/?hx=w&hg=d&ym=25-06,26-05&p=h&y=2020')).toEqual([
             `${O}/og/hourly.png?hg=d&hx=w&ym=25-06,26-05`,
-            `${O}/?hg=d&hx=w&p=hourly&ym=25-06,26-05`,
+            `${O}/?hg=d&hx=w&p=h&ym=25-06,26-05`,
         ])
-        expect(urls('/?hg=s&hd=n&hx=d&p=hourly')).toEqual([`${O}/og/hourly.png`, `${O}/?p=hourly`])
-        expect(urls('/?s=go&d=h&hd=x&p=hourly')).toEqual([
+        expect(urls('/?hg=s&hd=n&hx=d&p=h')).toEqual([`${O}/og/hourly.png`, `${O}/?p=h`])
+        // Older links name the section by id.
+        expect(urls('/?p=hourly')).toEqual([`${O}/og/hourly.png`, `${O}/?p=h`])
+        expect(urls('/?s=go&d=h&hd=x&p=h')).toEqual([
             `${O}/og/hourly.png?d=h&hd=x&s=go`,
-            `${O}/?d=h&hd=x&p=hourly&s=go`,
+            `${O}/?d=h&hd=x&p=h&s=go`,
         ])
     })
 
     it('keeps `hw` (Sat/Sun apart) only where the view can split its weekend: 24h, by day type, weekend selected', () => {
         expect([
-            urls('/?hw&hg=d&p=hourly'),
-            urls('/?hw=&hg=d&d=weh&p=hourly'),
-            urls('/station/grove-street?hw&p=hourly'),
-            urls('/?hw&hg=d&hx=w&p=hourly'),
-            urls('/?hw&hg=r&p=hourly'),
-            urls('/?hw&hg=d&d=wh&p=hourly'),
+            urls('/?hw&hg=d&p=h'),
+            urls('/?hw=&hg=d&d=weh&p=h'),
+            urls('/station/grove-street?hw&p=h'),
+            urls('/?hw&hg=d&hx=w&p=h'),
+            urls('/?hw&hg=r&p=h'),
+            urls('/?hw&hg=d&d=wh&p=h'),
         ]).toEqual([
-            [`${O}/og/hourly.png?hg=d&hw`, `${O}/?hg=d&hw&p=hourly`],
-            [`${O}/og/hourly.png?d=weh&hg=d&hw`, `${O}/?d=weh&hg=d&hw&p=hourly`],
-            [`${O}/og/hourly.png?hw&st=grove-street`, `${O}/station/grove-street?hw&p=hourly`],
-            [`${O}/og/hourly.png?hg=d&hx=w`, `${O}/?hg=d&hx=w&p=hourly`],
-            [`${O}/og/hourly.png?hg=r`, `${O}/?hg=r&p=hourly`],
-            [`${O}/og/hourly.png?d=wh&hg=d`, `${O}/?d=wh&hg=d&p=hourly`],
+            [`${O}/og/hourly.png?hg=d&hw`, `${O}/?hg=d&hw&p=h`],
+            [`${O}/og/hourly.png?d=weh&hg=d&hw`, `${O}/?d=weh&hg=d&hw&p=h`],
+            [`${O}/og/hourly.png?hw&st=grove-street`, `${O}/station/grove-street?hw&p=h`],
+            [`${O}/og/hourly.png?hg=d&hx=w`, `${O}/?hg=d&hx=w&p=h`],
+            [`${O}/og/hourly.png?hg=r`, `${O}/?hg=r&p=h`],
+            [`${O}/og/hourly.png?d=wh&hg=d`, `${O}/?d=wh&hg=d&p=h`],
         ])
     })
 
     it('keeps `hm` (mode) where the view allows it and it isn\'t the default; `ho` (order) where its kind is the view\'s', () => {
         expect([
-            urls('/?hm=l&p=hourly'),
-            urls('/?hm=s&p=hourly'),
-            urls('/?hg=d&hm=s&p=hourly'),
-            urls('/?hg=r&hm=s&p=hourly'),
-            urls('/?ho=s3&p=hourly'),
-            urls('/?hg=d&ho=s3&p=hourly'),
+            urls('/?hm=l&p=h'),
+            urls('/?hm=s&p=h'),
+            urls('/?hg=d&hm=s&p=h'),
+            urls('/?hg=r&hm=s&p=h'),
+            urls('/?ho=s3&p=h'),
+            urls('/?hg=d&ho=s3&p=h'),
         ]).toEqual([
-            [`${O}/og/hourly.png?hm=l`, `${O}/?hm=l&p=hourly`],
-            [`${O}/og/hourly.png`, `${O}/?p=hourly`],
-            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=hourly`],
-            [`${O}/og/hourly.png?hg=r&hm=s`, `${O}/?hg=r&hm=s&p=hourly`],
-            [`${O}/og/hourly.png?ho=s3`, `${O}/?ho=s3&p=hourly`],
-            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=hourly`],
+            [`${O}/og/hourly.png?hm=l`, `${O}/?hm=l&p=h`],
+            [`${O}/og/hourly.png`, `${O}/?p=h`],
+            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=h`],
+            [`${O}/og/hourly.png?hg=r&hm=s`, `${O}/?hg=r&hm=s&p=h`],
+            [`${O}/og/hourly.png?ho=s3`, `${O}/?ho=s3&p=h`],
+            [`${O}/og/hourly.png?hg=d`, `${O}/?hg=d&p=h`],
         ])
     })
 
     it('on a station page: the station from the path, its own `hg` default, no `ym` or `s`', () => {
-        expect(urls('/station/grove-street?p=hourly&ym=25-06,26-05&s=w')).toEqual([
+        expect(urls('/station/grove-street?p=h&ym=25-06,26-05&s=w')).toEqual([
             `${O}/og/hourly.png?st=grove-street`,
-            `${O}/station/grove-street?p=hourly`,
+            `${O}/station/grove-street?p=h`,
         ])
         // BY STATION isn't offered there; the page shows day types.
-        expect(urls('/station/grove-street?hg=s&p=hourly')).toEqual([
+        expect(urls('/station/grove-street?hg=s&p=h')).toEqual([
             `${O}/og/hourly.png?st=grove-street`,
-            `${O}/station/grove-street?p=hourly`,
+            `${O}/station/grove-street?p=h`,
         ])
-        expect(urls('/station/wtc/?hg=r&hx=w&p=hourly')).toEqual([
+        expect(urls('/station/wtc/?hg=r&hx=w&p=h')).toEqual([
             `${O}/og/hourly.png?hg=r&hx=w&st=wtc`,
-            `${O}/station/wtc?hg=r&hx=w&p=hourly`,
+            `${O}/station/wtc?hg=r&hx=w&p=h`,
         ])
     })
 
@@ -80,8 +82,8 @@ describe('pageCard', () => {
         expect([
             urls('/?hx=w'),
             urls('/?p=rides'),
-            urls('/bt?p=hourly'),
-            urls('/station/nowhere?p=hourly'),
+            urls('/bt?p=h'),
+            urls('/station/nowhere?p=h'),
         ]).toEqual([null, null, null, null])
     })
 })

@@ -29,7 +29,7 @@ const buttons = (scope: Locator, group: string) =>
 test.describe('legend controls', () => {
   test('hourly, wide: mode and SOLO / HIGHLIGHT under the legend, left-aligned with it', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/?p=hourly')
+    await page.goto('/?p=h')
     const hourly = plot(page, 'hourly')
     expect(await offsetFromLegend(hourly)).toEqual([0, 6])
     const under = hourly.locator('.under-legend')
@@ -46,7 +46,7 @@ test.describe('legend controls', () => {
 
   test('hourly, narrow: in the controls row, none under the legend', async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 900 })
-    await page.goto('/?p=hourly')
+    await page.goto('/?p=h')
     const hourly = plot(page, 'hourly')
     await hourly.locator('.legend .bg').waitFor({ timeout: 20_000 })
     const row = hourly.locator('.plot-toggles')

@@ -3,7 +3,7 @@
  * gets that section's card; any other page keeps its route's static meta (`src/route-meta.ts`).
  */
 import { ORIGIN, routeMeta } from '../../src/route-meta'
-import { SECTION_KEY, routeSections } from '../../src/sections'
+import { SECTION_KEY, routeSections, sectionCode, sectionId } from '../../src/sections'
 import { type StationInfo, resolveSlug } from '../../src/stations'
 import { type HourlyMeta, type HourlyParams, hourlyCardQuery, hourlyPageQuery, hourlyParams, sortedQuery } from './hourly'
 
@@ -29,7 +29,8 @@ export function stationOfPath(pathname: string): StationInfo | undefined {
 
 /** The card for the section in a page URL's `?p=`, if it has one. */
 export function pageCard(url: URL): PageCard | null {
-    const section = url.searchParams.get(SECTION_KEY)
+    const value = url.searchParams.get(SECTION_KEY)
+    const section = value && sectionId(value)
     if (!section || !routeSections(url.pathname).includes(section)) return null
     if (section !== 'hourly') return null
     const station = stationOfPath(url.pathname)
@@ -46,7 +47,7 @@ export function cardUrl(origin: string, c: PageCard): string {
 /** The page that shows `c`: its route, the params its plot reads (defaults dropped, sorted), and the section. */
 export function cardPageUrl(origin: string, c: PageCard): string {
     const path = c.params.station ? `/station/${c.params.station.slug}` : '/'
-    return `${origin}${path}?${sortedQuery([...hourlyPageQuery(c.params), [SECTION_KEY, c.kind]])}`
+    return `${origin}${path}?${sortedQuery([...hourlyPageQuery(c.params), [SECTION_KEY, sectionCode(c.kind)]])}`
 }
 
 /** `/og/<kind>.png?…` → the card it draws; `null` for an unknown kind or station. */

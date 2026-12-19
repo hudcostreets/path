@@ -33,19 +33,25 @@ test.describe('Section spy', () => {
     expect(await sectionIds(page, BT)).toEqual(BT)
   })
 
-  for (const id of ['hourly', 'eve-bars']) {
-    test(`a \`?p=${id}\` deep link lands on its section`, async ({ page }) => {
-      await page.goto(`/?p=${id}`)
+  for (const [id, code] of [['hourly', 'h'], ['eve-bars', 'b']]) {
+    test(`a \`?p=${code}\` deep link lands on its section (\`#${id}\`)`, async ({ page }) => {
+      await page.goto(`/?p=${code}`)
       await expect.poll(() => headingTop(page, id), { timeout: 20_000 }).toBeGreaterThanOrEqual(PARKED[0])
       await expect.poll(() => headingTop(page, id), { timeout: 20_000 }).toBeLessThanOrEqual(PARKED[1])
       expect(await page.evaluate(() => document.documentElement.style.visibility)).toBe('')
-      expect(pathAndQuery(page)).toBe(`/?p=${id}`)
+      expect(pathAndQuery(page)).toBe(`/?p=${code}`)
     })
   }
 
+  test('an older `?p=<id>` link becomes `?p=<code>`, keeping the view params, and lands', async ({ page }) => {
+    await page.goto('/?hx=w&p=hourly')
+    await expect.poll(() => pathAndQuery(page), { timeout: 20_000 }).toBe('/?hx=w&p=h')
+    await expect.poll(() => headingTop(page, 'hourly'), { timeout: 20_000 }).toBeLessThanOrEqual(PARKED[1])
+  })
+
   test('an older `#id` link moves into `?p=`, keeping the view params, and lands', async ({ page }) => {
     await page.goto('/?hx=w&hg=d#hourly')
-    await expect.poll(() => pathAndQuery(page), { timeout: 20_000 }).toBe('/?hx=w&hg=d&p=hourly')
+    await expect.poll(() => pathAndQuery(page), { timeout: 20_000 }).toBe('/?hx=w&hg=d&p=h')
     await expect.poll(() => headingTop(page, 'hourly'), { timeout: 20_000 }).toBeLessThanOrEqual(PARKED[1])
     await expect(page.locator('#hourly')).toHaveText('Avg hourly entries over the week')
   })
@@ -57,20 +63,20 @@ test.describe('Section spy', () => {
     await page.waitForTimeout(3_000)
     await page.mouse.move(640, 450)
     await page.mouse.wheel(0, await headingTop(page, 'hourly') - 100)
-    await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w&p=hourly')
+    await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w&p=h')
     await page.mouse.wheel(0, -(await page.evaluate(() => scrollY)))
     await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w')
   })
 
-  test('a section heading links to `?p=<id>` with the current view, and clicking it jumps there', async ({ page }) => {
+  test('a section heading links to `?p=<code>` with the current view, and clicking it jumps there', async ({ page }) => {
     await page.goto('/?hx=w&hg=d')
     const link = page.locator('h2#hourly > a')
-    await expect(link).toHaveAttribute('href', '/?hx=w&hg=d&p=hourly', { timeout: 20_000 })
+    await expect(link).toHaveAttribute('href', '/?hx=w&hg=d&p=h', { timeout: 20_000 })
     // A jump scrolls once (unlike a deep link, which pursues its section), so let the plots above it render first.
     await expect.poll(() => page.locator('.js-plotly-plot').count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3)
     await page.waitForTimeout(1_000)
     await link.click()
-    await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w&hg=d&p=hourly')
+    await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w&hg=d&p=h')
     await expect.poll(() => headingTop(page, 'hourly'), { timeout: 5_000 }).toBeLessThanOrEqual(PARKED[1])
   })
 

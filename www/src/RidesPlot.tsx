@@ -12,7 +12,7 @@ import { jumpToSection } from "use-prms/sections"
 import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
-import { SECTION_KEY } from "./sections"
+import { SECTION_KEY, sectionCode } from "./sections"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
@@ -105,7 +105,7 @@ type RawRow = {
 function hourlyByDirectionHref(): string {
   const sp = new URLSearchParams(window.location.search)
   sp.set('hg', 'r')
-  sp.set(SECTION_KEY, 'hourly')
+  sp.set(SECTION_KEY, sectionCode('hourly'))
   return `?${sp}`
 }
 

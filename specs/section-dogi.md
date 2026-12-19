@@ -28,7 +28,7 @@ Same pattern, already shipped; follow them rather than a new design.
   - `/station/:slug`: `recovery`, `rides`, `rank`, `monthly`, `hourly`, `data`
   - `/bt`: `traffic`, `monthly`, `flow-map`
   - `/airports`, `/map`: single-section pages
-- Heading anchors link `?p=<id>` (`SectionLink`).
+- Heading anchors link `?p=<code>` (`SectionLink`): each section has a one-letter code (`SECTION_CODES`: `?p=h` is the hourly plot), unique across routes so one table decodes any page's, in the app (the spy's `encode` / `decode`) and the Worker. Older `?p=<id>` links still decode, and the app rewrites them to the code at startup (`canonicalSectionSearch`).
 - e2e: deep link lands, `#id` is adopted, reader scrolling names the section and clears it at the top, other params survive.
 
 **Done (phase 1).** Deltas from the plan above:

@@ -5,18 +5,18 @@ import { esc } from './svg'
 
 /** Page URLs (path + query) whose cards to show. */
 export const REVIEW_PAGES = [
-    '/?p=hourly',
-    '/?hx=w&p=hourly',
-    '/?hg=d&p=hourly',
-    '/?hg=d&hx=w&p=hourly',
-    '/?hg=d&hx=w&ym=25-06,26-05&p=hourly',
-    '/?hg=r&p=hourly',
-    '/?hg=r&hx=w&p=hourly',
-    '/?d=h&hd=x&hg=d&p=hourly',
-    '/?s=go&hx=w&p=hourly',
-    '/station/grove-street?p=hourly',
-    '/station/grove-street?hx=w&p=hourly',
-    '/station/wtc?hg=r&hx=w&p=hourly',
+    '/?p=h',
+    '/?hx=w&p=h',
+    '/?hg=d&p=h',
+    '/?hg=d&hx=w&p=h',
+    '/?hg=d&hx=w&ym=25-06,26-05&p=h',
+    '/?hg=r&p=h',
+    '/?hg=r&hx=w&p=h',
+    '/?d=h&hd=x&hg=d&p=h',
+    '/?s=go&hx=w&p=h',
+    '/station/grove-street?p=h',
+    '/station/grove-street?hx=w&p=h',
+    '/station/wtc?hg=r&hx=w&p=h',
 ]
 
 export function reviewPage(origin: string, data: HourlyData): Response {

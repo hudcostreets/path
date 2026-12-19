@@ -1,14 +1,15 @@
 import { useEffect } from "react"
-import { SECTION_KEY } from "./sections"
+import { SECTION_KEY, sectionId } from "./sections"
 
-/** `index.html` hides the page while a deep link (`?p=<id>` or `#<id>`) is pending, so the page top doesn't flash
+/** `index.html` hides the page while a deep link (`?p=<code>` or `#<id>`) is pending, so the page top doesn't flash
  *  before the scroll spy lands on the section. Reveal a frame after the section mounts (the spy scrolls to it as it
  *  does), or after 5s if it never does. Ported from crashes (`www/src/lib/useRevealAtSection.ts`). */
 export function useRevealAtSection() {
   useEffect(() => {
     const root = document.documentElement
     if (root.style.visibility !== 'hidden') return
-    const id = new URLSearchParams(window.location.search).get(SECTION_KEY) ?? window.location.hash.slice(1)
+    const param = new URLSearchParams(window.location.search).get(SECTION_KEY)
+    const id = param !== null ? sectionId(param) : window.location.hash.slice(1)
     let done = false
     const reveal = () => {
       if (done) return

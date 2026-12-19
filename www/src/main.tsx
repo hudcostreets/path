@@ -19,7 +19,7 @@ import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
 import { useSectionSpy, type SectionMode } from 'use-prms/sections'
-import { routeSections, SECTION_KEY } from './sections'
+import { canonicalSectionSearch, routeSections, SECTION_KEY, sectionCode, sectionId } from './sections'
 import { useRevealAtSection } from './useRevealAtSection'
 
 const Airports = lazy(() => import('./Airports'))
@@ -56,6 +56,13 @@ if (new URLSearchParams(window.location.search).has('clean')) {
   document.documentElement.classList.add('clean')
 }
 
+// Older links name their section by id (`?p=hourly`): show its code (`?p=h`) before the router reads the URL. Only
+// that value changes, so the other params keep their form (`?hw`, `ym=25-06,26-05`).
+{
+  const search = canonicalSectionSearch(window.location.search)
+  if (search !== window.location.search) history.replaceState(history.state, '', `${window.location.pathname}${search}${window.location.hash}`)
+}
+
 // Synchronously apply persisted/default theme before React's first paint so
 // the page doesn't flash the wrong theme. ThemeProvider re-applies on mount.
 {
@@ -80,9 +87,9 @@ function AppSpeedDial() {
 }
 
 // Module constant: use-prms memoizes on the mode's identity.
-const SECTION_MODE: SectionMode = { kind: 'param', key: SECTION_KEY }
+const SECTION_MODE: SectionMode = { kind: 'param', key: SECTION_KEY, encode: sectionCode, decode: sectionId }
 
-/** Effect-only wrapper: lands a deep link (`?p=hourly`, or an older `#hourly`, which moves into `?p=`) on its
+/** Effect-only wrapper: lands a deep link (`?p=h`, or an older `?p=hourly` / `#hourly`, which become `?p=h`) on its
  *  section, and names the section in view in `?p=` as the reader scrolls (`sections.ts`). */
 function SectionSpy() {
   const location = useLocation()

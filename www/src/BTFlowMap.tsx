@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useUrlState, llzParam, type LLZ } from 'use-prms'
+import { boolParam, useUrlState, llzParam, type LLZ } from 'use-prms'
 import {
   ribbonArrow, offsetPath, pxToHalfDeg, pxToDeg, smoothPath,
   type LatLon,
@@ -484,16 +484,12 @@ const bodyLenParam = {
   encode: (v: number) => v === DEFAULT_BODY_LEN ? undefined : v.toFixed(1),
   decode: (s: string | undefined) => s !== undefined ? parseFloat(s) : DEFAULT_BODY_LEN,
 }
-const editParam = {
-  encode: (v: boolean) => v ? '1' : undefined,
-  decode: (s: string | undefined) => s === '1',
-}
 // Default is `base` (NJ-side arrow starts) — labels stay clear of the arrow
 // bodies and don't fight for the dense NYC tip area. `dst` is opt-in via the
 // Settings checkbox.
 const labelPosParam = {
-  encode: (v: LabelPos) => v === 'base' ? undefined : v,
-  decode: (s: string | undefined): LabelPos => s === 'dst' ? 'dst' : 'base',
+  encode: (v: LabelPos) => v === 'base' ? undefined : 'd',
+  decode: (s: string | undefined): LabelPos => s === 'd' || s === 'dst' ? 'dst' : 'base',
 }
 
 // `ym=YYMM` URL state for the date the map shows. Absent → fall back to the
@@ -667,8 +663,8 @@ export default function BTFlowMap({
   const dark = useDark()
 
   const [widthScale, setWidthScale] = useUrlState<number>('ws', widthScaleParam)
-  const [bodyLen, setBodyLen] = useUrlState<number>('blen', bodyLenParam)
-  const [edit, setEdit] = useUrlState<boolean>('edit', editParam)
+  const [bodyLen, setBodyLen] = useUrlState<number>('bl', bodyLenParam)
+  const [edit, setEdit] = useUrlState<boolean>('e', boolParam)
   const [labelPos, setLabelPos] = useUrlState<LabelPos>('lp', labelPosParam)
   const [llz, setLlz] = useUrlState<LLZ | null>('llz', llzWrapped)
   // Keep the latest setter in a ref so the init-once map effect doesn't need
