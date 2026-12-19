@@ -13,7 +13,8 @@ import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls }
 import { ModeToggle } from "./ModeToggle"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
-import { StationDropdown } from "./StationDropdown"
+import { MultiSelect } from "./MultiSelect"
+import { stationRowLink } from "./StationLinks"
 import type { StationGroup } from "./stations"
 import { DAY_TYPES, dayTypesLabel } from "./dayTypes"
 import { DayTypeDropdown } from "./DayTypeDropdown"
@@ -42,16 +43,17 @@ const HOB_33 = ["Hoboken", "Christopher St.", "9th Street", "14th Street", "23rd
 const HOB_WTC = ["Hoboken", "Newport", "Exchange Place", "WTC"] as const
 
 const LINE_GROUPS: StationGroup[] = [
-  { label: "NWK\u2013WTC", color: "#D93A30", stations: NWK_WTC },
-  { label: "JSQ\u201333", color: "#F0A81C", stations: JSQ_33 },
-  { label: "HOB\u201333", color: "#0082C6", stations: HOB_33 },
-  { label: "HOB\u2013WTC", color: "#00A84F", stations: HOB_WTC },
+  { label: "NWK\u2013WTC", color: "#D93A30", values: NWK_WTC },
+  { label: "JSQ\u201333", color: "#F0A81C", values: JSQ_33 },
+  { label: "HOB\u201333", color: "#0082C6", values: HOB_33 },
+  { label: "HOB\u2013WTC", color: "#00A84F", values: HOB_WTC },
 ]
 
 const REGION_GROUPS: StationGroup[] = [
-  { label: "New York", color: "#aaa", stations: NY_STATIONS },
-  { label: "New Jersey", color: "#aaa", stations: NJ_STATIONS },
+  { label: "New York", color: "#aaa", values: NY_STATIONS },
+  { label: "New Jersey", color: "#aaa", values: NJ_STATIONS },
 ]
+const STATION_GROUP_SECTIONS = [{ heading: "Lines", groups: LINE_GROUPS }, { heading: "Regions", groups: REGION_GROUPS }]
 
 
 // Text-label attributes for grouped bars (BY DAY TYPE / BY DIRECTION, two series). Compact
@@ -413,14 +415,13 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           </ToggleButtonGroup>
         )}
         {!station && <>
-          <StationDropdown
-            stations={[...STATIONS]}
-            colors={STATION_COLORS}
+          <MultiSelect
+            label="Stations"
+            items={STATIONS.map(s => ({ value: s, color: STATION_COLORS[s], href: stationPath(fromShortName(s)) }))}
             selected={selectedStations}
             onChange={stations => setSelectedStations(stations.map(s => s === "Christopher St." ? "Christopher Street" : s))}
-            lineGroups={LINE_GROUPS}
-            regionGroups={REGION_GROUPS}
-            stationHref={s => stationPath(fromShortName(s))}
+            groupSections={STATION_GROUP_SECTIONS}
+            renderLink={stationRowLink}
           />
         </>}
         <DayTypeDropdown selected={pickerDayTypes} onChange={setPickerDayTypes} />

@@ -14,7 +14,8 @@ import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plo
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { SECTION_KEY, sectionCode } from "./sections"
 import { DayTypeDropdown } from "./DayTypeDropdown"
-import { StationDropdown, StationPageLink } from "./StationDropdown"
+import { MultiSelect } from "./MultiSelect"
+import { StationPageLink, stationRowLink } from "./StationLinks"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
@@ -941,14 +942,13 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             </ToggleButtonGroup>
           )}
           <DayTypeDropdown selected={selectedDayTypes} onChange={setSelectedDayTypes} />
-          <StationDropdown
-            stations={[...STATIONS]}
-            colors={STATION_COLORS}
+          <MultiSelect
+            label="Stations"
+            items={STATIONS.map(s => ({ value: s, color: STATION_COLORS[s], href: stationPath(s) }))}
             selected={selectedStations}
             onChange={setSelectedStations}
-            lineGroups={LINE_GROUPS}
-            regionGroups={REGION_GROUPS}
-            stationHref={stationPath}
+            groupSections={[{ heading: "Lines", groups: LINE_GROUPS }, { heading: "Regions", groups: REGION_GROUPS }]}
+            renderLink={stationRowLink}
           />
           <Tooltip content="Show/hide notes on service disruptions (a)">
             <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>

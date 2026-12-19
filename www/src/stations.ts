@@ -80,18 +80,19 @@ export const JSQ_33 = ["Journal Square", "Grove Street", "Newport", "Hoboken", "
 export const HOB_33 = ["Hoboken", "Christopher Street", "9th Street", "14th Street", "23rd Street", "33rd Street"] as const
 export const HOB_WTC = ["Hoboken", "Newport", "Exchange Place", "WTC"] as const
 
-export type StationGroup = { label: string, color: string, stations: readonly string[] }
+/** A named set of stations (a line, a region), as `MultiSelect`'s `Group`. */
+export type StationGroup = { label: string, color: string, values: readonly string[] }
 
 export const LINE_GROUPS: StationGroup[] = [
-  { label: "NWK–WTC", color: "#D93A30", stations: NWK_WTC },
-  { label: "JSQ–33", color: "#F0A81C", stations: JSQ_33 },
-  { label: "HOB–33", color: "#0082C6", stations: HOB_33 },
-  { label: "HOB–WTC", color: "#00A84F", stations: HOB_WTC },
+  { label: "NWK–WTC", color: "#D93A30", values: NWK_WTC },
+  { label: "JSQ–33", color: "#F0A81C", values: JSQ_33 },
+  { label: "HOB–33", color: "#0082C6", values: HOB_33 },
+  { label: "HOB–WTC", color: "#00A84F", values: HOB_WTC },
 ]
 
 export const REGION_GROUPS: StationGroup[] = [
-  { label: "New York", color: "#aaa", stations: NY_STATIONS },
-  { label: "New Jersey", color: "#aaa", stations: NJ_STATIONS },
+  { label: "New York", color: "#aaa", values: NY_STATIONS },
+  { label: "New Jersey", color: "#aaa", values: NJ_STATIONS },
 ]
 
 /** Ordered weekday stop sequences per PATH line (west/north → east/south),

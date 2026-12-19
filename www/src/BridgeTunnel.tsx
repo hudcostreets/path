@@ -10,7 +10,7 @@ import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
 import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
-import { StationDropdown } from "./StationDropdown"
+import { MultiSelect } from "./MultiSelect"
 import type { StationGroup } from "./stations"
 import BTFlowMap from "./BTFlowMap"
 
@@ -52,8 +52,8 @@ const HUDSON_CROSSINGS = ["Holland Tunnel", "Lincoln Tunnel", "George Washington
 const SI_CROSSINGS = ["Bayonne Bridge", "Outerbridge Crossing", "Goethals Bridge"] as const
 
 const REGION_GROUPS: StationGroup[] = [
-  { label: "Hudson River", color: "#aaa", stations: [...HUDSON_CROSSINGS] },
-  { label: "Staten Island", color: "#aaa", stations: [...SI_CROSSINGS] },
+  { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },
+  { label: "Staten Island", color: "#aaa", values: [...SI_CROSSINGS] },
 ]
 
 // Ordered smallest → largest for stacking
@@ -755,21 +755,19 @@ function TrafficPlot({
           </ToggleButtonGroup>
         )}
         {legendControls.inRow}
-        <StationDropdown
-          stations={[...CROSSINGS]}
-          colors={CROSSING_COLORS}
+        <MultiSelect
+          label="Crossings"
+          items={CROSSINGS.map(c => ({ value: c, color: CROSSING_COLORS[c] }))}
           selected={activeCrossings}
           onChange={setSelectedCrossings}
-          regionGroups={REGION_GROUPS}
-          label="Crossings"
+          groupSections={[{ heading: "Regions", groups: REGION_GROUPS }]}
         />
         {!isEZPass && (
-          <StationDropdown
-            stations={[...VEHICLE_TYPES]}
-            colors={VEHICLE_TYPE_COLORS}
+          <MultiSelect
+            label="Vehicle Types"
+            items={VEHICLE_TYPES.map(t => ({ value: t, color: VEHICLE_TYPE_COLORS[t] }))}
             selected={activeTypes}
             onChange={setSelectedTypes}
-            label="Vehicle Types"
           />
         )}
       </div>
