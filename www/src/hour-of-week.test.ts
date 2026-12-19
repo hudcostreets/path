@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WEEK_DIVIDERS, WEEK_HOURS, WEEK_TICKS, hourlyMeans, weekValues } from './hour-of-week'
+import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_HOURS, hourTicks, hourlyMeans, weekTicks, weekValues } from './hour-of-week'
 
 const hours = <T,>(f: (h: number) => T): T[] => Array.from({ length: 24 }, (_, h) => f(h))
 
@@ -12,18 +12,36 @@ describe('WEEK_HOURS', () => {
   })
 })
 
-describe('WEEK_TICKS', () => {
-  it('labels segments at midnight and hours every 6h between', () => {
-    expect(WEEK_TICKS.tickvals).toEqual([
-      'Sun 12a', 'Sun 6a', 'Sun 12p', 'Sun 6p',
-      'Mon–Fri 12a', 'Mon–Fri 6a', 'Mon–Fri 12p', 'Mon–Fri 6p',
-      'Sat 12a', 'Sat 6a', 'Sat 12p', 'Sat 6p',
-    ])
-    expect(WEEK_TICKS.ticktext).toEqual([
-      'Sun', '6a', '12p', '6p',
-      'Mon–Fri', '6a', '12p', '6p',
-      'Sat', '6a', '12p', '6p',
-    ])
+describe('hourTicks', () => {
+  const at = (width: number) => { const { idxs, text } = hourTicks(width); return idxs.map((h, j) => `${h}:${text[j]}`).join(' ') }
+  it('labels every hour when wide (1052px: the 1480px-window plot)', () => {
+    expect(at(1052)).toBe(hours(h => `${h}:${HOUR_LABELS[h]}`).join(' '))
+  })
+  it('drops "a" / "p" (but not at 12) before dropping ticks', () => {
+    expect(at(640)).toBe('0:12a 1:1 2:2 3:3 4:4 5:5 6:6 7:7 8:8 9:9 10:10 11:11 12:12p 13:1 14:2 15:3 16:4 17:5 18:6 19:7 20:8 21:9 22:10 23:11')
+  })
+  it('thins to every 2nd, 3rd, 6th hour as the plot narrows', () => {
+    expect(at(400)).toBe('0:12a 2:2a 4:4a 6:6a 8:8a 10:10a 12:12p 14:2p 16:4p 18:6p 20:8p 22:10p')
+    expect(at(300)).toBe('0:12a 3:3a 6:6a 9:9a 12:12p 15:3p 18:6p 21:9p')
+    expect(at(150)).toBe('0:12a 6:6a 12:12p 18:6p')
+  })
+  it('falls back to the sparsest, shortest ticks', () => {
+    expect(at(100)).toBe('0:12a 6:6 12:12p 18:6')
+  })
+})
+
+describe('weekTicks', () => {
+  const at = (width: number) => { const { idxs, text } = weekTicks(width); return idxs.map((i, j) => `${WEEK_HOURS[i]}:${text[j]}`).join(', ') }
+  it('labels segments at midnight and hours every 6h between, when wide', () => {
+    expect(at(1052)).toBe([
+      'Sun 12a:Sun', 'Sun 6a:6a', 'Sun 12p:12p', 'Sun 6p:6p',
+      'Mon–Fri 12a:Mon–Fri', 'Mon–Fri 6a:6a', 'Mon–Fri 12p:12p', 'Mon–Fri 6p:6p',
+      'Sat 12a:Sat', 'Sat 6a:6a', 'Sat 12p:12p', 'Sat 6p:6p',
+    ].join(', '))
+  })
+  it('thins to noons, then segments only, as the plot narrows', () => {
+    expect(at(300)).toBe('Sun 12a:Sun, Sun 12p:12p, Mon–Fri 12a:Mon–Fri, Mon–Fri 12p:12p, Sat 12a:Sat, Sat 12p:12p')
+    expect(at(150)).toBe('Sun 12a:Sun, Mon–Fri 12a:Mon–Fri, Sat 12a:Sat')
   })
 })
 

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { compressors } from "./parquet-compressors"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useEntriesVsExits, dayCountsInRange } from "./entries-vs-exits-data"
 import { Data, Legend } from "plotly.js"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
@@ -22,12 +22,13 @@ import {
   type DayType as PickerDayType,
 } from "./dayTypes"
 import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName } from "./stations"
-import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_TICKS } from "./hour-of-week"
+import { WEEK_DIVIDERS, WEEK_HOURS, hourTicks, weekTicks } from "./hour-of-week"
+import { usePlotAreaWidth } from "./usePlotAreaWidth"
 import { si } from "./si"
 import {
   PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
   hourlyOrderParam, hourlyRows,
-  hourlySeries, hourlyTitle, hourlyX, hours24, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
+  hourlySeries, hourlyTitle, hourlyX, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
   weekendSplittable, xAxisParam, type DayType, type Direction, type GroupBy, type XAxis,
 } from "./hourly-view"
 
@@ -67,6 +68,12 @@ const GROUPED_BAR_LABELS = {
   textfont: { size: 9 },
   textangle: 0,
 }
+
+// A slot's share of its width that its bars fill (Plotly's default `bargap`: 0.2).
+const BAR_SHARE = 0.8
+// Bars narrower than this don't get a label each: "1.6k" at `GROUPED_BAR_LABELS`' 9px is 20px wide, and Plotly shrinks
+// a label to its bar's width.
+const EVERY_BAR_MIN_PX = 16
 
 // Elsewhere (stacked bars, three or more grouped series, the week axis's 72 slots) only each day's peaks and trough
 // get a label (`hourlyMarks`, as the OG card), in the `text` of the trace that carries it, so it hides with its trace.
@@ -192,8 +199,13 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
     !station && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={mode} />,
   ])
-  // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
-  const everyBar = !week && mode === "group" && (series?.length ?? 0) <= 2
+  // The plot area's width sets the tick density, and whether every bar gets a value label.
+  const container = useRef<HTMLDivElement>(null)
+  const plotWidth = usePlotAreaWidth(container)
+  // A value over every bar of two grouped series on the day axis, when the bars are wide enough to carry them (a desktop
+  // plot's are; a phone's aren't); else each day's peaks and trough.
+  const nSeries = series?.length ?? 0
+  const everyBar = !week && mode === "group" && nSeries <= 2 && plotWidth / 24 * BAR_SHARE / nSeries >= EVERY_BAR_MIN_PX
 
   const plotData = useMemo(() => {
     if (!drawn) return null
@@ -345,13 +357,14 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     return (STATIONS as readonly string[]).includes(mapped) ? mapped : undefined
   }, [externalActiveStation, groupBy])
 
+  const ticks = useMemo(() => week ? weekTicks(plotWidth) : hourTicks(plotWidth), [week, plotWidth])
   const layout = useMemo(() => ({
     // The view's modes and their defaults: `hourlyModes`. Lines ignore `barmode`.
     barmode: mode === "stack" ? "stack" as const : "group" as const,
     xaxis: week
       // Segment dividers (`shapes`) replace the vertical gridlines, which would sit every 6h.
-      ? { type: "category" as const, tickmode: "array" as const, ...WEEK_TICKS, tickangle: -45, showgrid: false, automargin: true }
-      : { tickmode: "array" as const, tickvals: hours24, ticktext: HOUR_LABELS, tickangle: -45 },
+      ? { type: "category" as const, tickmode: "array" as const, tickvals: ticks.idxs.map(i => WEEK_HOURS[i]), ticktext: ticks.text, tickangle: 0, showgrid: false, automargin: true }
+      : { tickmode: "array" as const, tickvals: ticks.idxs, ticktext: ticks.text, tickangle: 0 },
     shapes: week
       ? WEEK_DIVIDERS.map(x => ({
           type: "line" as const, xref: "x" as const, yref: "paper" as const,
@@ -363,10 +376,10 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     // narrow-viewport left margin.
     yaxis: { tickformat: "~s" },
     legend: { traceorder: drawn?.legend ?? "reversed" } as Partial<Legend>,
-  }), [week, mode, drawn?.legend])
+  }), [week, ticks, mode, drawn?.legend])
 
   return (
-    <div className="plot-container">
+    <div className="plot-container" ref={container}>
       <Plot
         id="hourly"
         title={titleText}

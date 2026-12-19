@@ -4,6 +4,8 @@
  *  24-hour segments: Sun, Mon–Fri, Sat. Every boundary is a real night: Sun → Mon–Fri is Sunday night, Mon–Fri → Sat
  *  is Friday night, and Sat → (wrapping) Sun is Saturday night. */
 
+import { type TickOption, type Ticks, fitTicks } from "./ticks"
+
 export type WeekDayType = "weekday" | "saturday" | "sunday"
 
 export const HOUR_LABELS = [
@@ -21,10 +23,25 @@ export const WEEK_SEGMENTS: { label: string, dayType: WeekDayType }[] = [
 /** Category labels for the week axis's 72 hours: "Sun 12a" … "Mon–Fri 12a" … "Sat 11p". */
 export const WEEK_HOURS = WEEK_SEGMENTS.flatMap(({ label }) => HOUR_LABELS.map(h => `${label} ${h}`))
 
-/** Ticks every 6 hours: the segment's name at midnight, the hour otherwise. */
-export const WEEK_TICKS = {
-  tickvals: WEEK_HOURS.filter((_, i) => i % 6 === 0),
-  ticktext: WEEK_HOURS.flatMap((_, i) => i % 6 !== 0 ? [] : [i % 24 === 0 ? WEEK_SEGMENTS[i / 24].label : HOUR_LABELS[i % 24]]),
+/** Hour `h`'s tick label: "1a" … "11p", or (`short`) "1" … "11". Midnight and noon keep their suffix either way, so a
+ *  short axis still reads AM / PM. */
+export function hourLabel(h: number, short = false): string {
+  return short && h % 12 ? String(h % 12) : HOUR_LABELS[h]
+}
+
+/** Each step with full labels, then short ones: fewer ticks before shorter labels. */
+const ladder = (steps: number[], label: (i: number, short: boolean) => string): TickOption[] =>
+  steps.flatMap(step => [false, true].map(short => ({ step, label: (i: number) => label(i, short) })))
+
+/** The 24h axis's ticks, across `width` px of plot: every hour on wide plots, every 2nd, 3rd … on narrower ones,
+ *  dropping "a" / "p" where that fits more. */
+export function hourTicks(width: number): Ticks {
+  return fitTicks(24, width, ladder([1, 2, 3, 4, 6], hourLabel))
+}
+
+/** The week axis's ticks (`WEEK_HOURS` slots): the segment's name at its midnight, hours (every 6, 12 …) between. */
+export function weekTicks(width: number): Ticks {
+  return fitTicks(72, width, ladder([6, 12, 24], (i, short) => i % 24 ? hourLabel(i % 24, short) : WEEK_SEGMENTS[i / 24].label))
 }
 
 /** Category-axis positions between segments, for divider lines. */
