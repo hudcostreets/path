@@ -190,7 +190,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   // Mode and (home only) SOLO / HIGHLIGHT icons, under the legend.
   const legendControls = useLegendControls([
     modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
-    !station && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} />,
+    !station && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={mode} />,
   ])
   // A value over every bar of two grouped series on the day axis (48 bars have room); else each day's peaks and trough.
   const everyBar = !week && mode === "group" && (series?.length ?? 0) <= 2

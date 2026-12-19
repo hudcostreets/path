@@ -2,49 +2,31 @@ import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react"
 import { codeParam } from "use-prms"
 import { useNarrow } from "./plot-utils"
+import { SeriesIcon } from "./SeriesIcon"
+import type { PlotMode } from "./series-order"
 import { Tooltip } from "./Tooltip"
 
 /** What clicking a legend item does to the other series: hide them (SOLO), or fade them (HIGHLIGHT). */
 export type LegendMode = "solo" | "highlight"
 export const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
-const SVG = { width: 18, height: 14, viewBox: "0 0 18 14", "aria-hidden": true } as const
-
-/** Legend rows (a swatch and its label), at y; `dim` ones faded. */
-function Rows({ rows }: { rows: { y: number, opacity: number }[] }) {
-  return (
-    <g stroke="currentColor" strokeLinecap="round">
-      {rows.map(({ y, opacity }) => (
-        <g key={y} opacity={opacity}>
-          <line x1={1.5} y1={y} x2={5.5} y2={y} strokeWidth={2.6} />
-          <line x1={8.5} y1={y} x2={16.5} y2={y} strokeWidth={1.4} />
-        </g>
-      ))}
-    </g>
-  )
-}
-
-/** One legend row left; the others gone. */
-export function SoloIcon() {
-  return <svg {...SVG}><Rows rows={[{ y: 7, opacity: 1 }]} /></svg>
-}
-
-/** One legend row bright; the others faded. */
-export function HighlightIcon() {
-  return <svg {...SVG}><Rows rows={[{ y: 2.5, opacity: 0.3 }, { y: 7, opacity: 1 }, { y: 11.5, opacity: 0.3 }]} /></svg>
-}
-
-const MODES: { mode: LegendMode, label: string, tip: string, Icon: () => JSX.Element }[] = [
-  { mode: "solo", label: "Solo", tip: "Solo: clicking a legend item hides the others", Icon: SoloIcon },
-  { mode: "highlight", label: "Highlight", tip: "Highlight: clicking a legend item fades the others", Icon: HighlightIcon },
+const MODES: { mode: LegendMode, label: string, tip: string }[] = [
+  { mode: "solo", label: "Solo", tip: "Solo: clicking a legend item hides the others" },
+  { mode: "highlight", label: "Highlight", tip: "Highlight: clicking a legend item fades the others" },
 ]
 
-export function LegendModeToggle({ value, onChange }: { value: LegendMode, onChange: (mode: LegendMode) => void }) {
+/** SOLO / HIGHLIGHT, each icon drawn in the plot's current mode (`plotMode`): the clicked series alone, or with the
+ *  others faded. */
+export function LegendModeToggle({ value, onChange, plotMode }: {
+  value: LegendMode
+  onChange: (mode: LegendMode) => void
+  plotMode: PlotMode
+}) {
   return (
     <ToggleButtonGroup size="small" exclusive value={value} onChange={(_, v: LegendMode | null) => v && onChange(v)} className="legend-mode-toggle">
-      {MODES.map(({ mode, label, tip, Icon }) => (
+      {MODES.map(({ mode, label, tip }) => (
         <Tooltip key={mode} content={tip}>
-          <ToggleButton value={mode} aria-label={label}><Icon /></ToggleButton>
+          <ToggleButton value={mode} aria-label={label}><SeriesIcon mode={plotMode} show={mode} /></ToggleButton>
         </Tooltip>
       ))}
     </ToggleButtonGroup>

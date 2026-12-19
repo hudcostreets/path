@@ -444,7 +444,7 @@ function TrafficPlot({
   // SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on narrow screens) in
   // the controls.
   const legendControls = useLegendControls([
-    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} />,
+    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={isTraffic ? "stack" : "lines"} />,
   ])
 
   // Unified legend: click → URL state, hover → transient highlight
