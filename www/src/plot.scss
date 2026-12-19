@@ -882,8 +882,3 @@ html.clean {
     padding: 3px 6px;
   }
 }
-
-// Plot icons (`SeriesIcon`) are drawn in series colors, so the selected one stands out by its button alone; dim the rest.
-.MuiToggleButton-root:not(.Mui-selected) .series-icon {
-  opacity: 0.75;
-}

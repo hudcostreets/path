@@ -16,7 +16,7 @@ export type Shape =
 export const ICON_W = 20
 export const ICON_H = 16
 /** Faded series' opacity (HIGHLIGHT). */
-export const FADED = 0.3
+export const FADED = 0.5
 /** Series colors: Plotly's first three, as the plots draw stations. */
 export const ICON_COLORS: Record<IconSeries, string> = { a: "#636efa", b: "#EF553B", c: "#00cc96" }
 

@@ -233,6 +233,10 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+  // The `button` rule above outranks MUI's selected tint; restore one (the light counterpart of dark mode's below).
+  .MuiToggleButtonGroup-root .MuiToggleButton-root.Mui-selected {
+    background-color: #e2e4f3;
+  }
   .loading {
     background-color: #eee;
   }
