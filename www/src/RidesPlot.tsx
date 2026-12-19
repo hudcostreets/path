@@ -948,7 +948,6 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         id="rides"
         title={title}
         subtitle={subtitle}
-        fadeOpacity={0.4}
         onActiveTraceChange={setActiveTraceName}
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}

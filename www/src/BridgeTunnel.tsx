@@ -712,7 +712,6 @@ function TrafficPlot({
         title={title}
         subtitle={subtitleNode}
         soloMode={legendMode === "solo" ? "hide" : "fade"}
-        fadeOpacity={0.4}
         linkedTraces={buildLinkedTraces}
         soloTrace={soloTrace}
         onSoloTraceChange={handleSoloTraceChange}

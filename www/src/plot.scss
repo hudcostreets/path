@@ -7,7 +7,10 @@
 }
 .plot-subtitle {
   font-size: 0.85rem;
-  color: #999;
+  color: #bbb;
+  :root[data-theme="light"] & {
+    color: #555;
+  }
   margin-top: -0.5em;
   margin-bottom: 0.3em;
   // Reserve space for a `.filter-badge` (padding + 1px border top/bottom)

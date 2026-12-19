@@ -90,6 +90,9 @@ const MARK_LABELS = {
 }
 
 // Lines carry the same peak/trough labels, above their points.
+/** The hovered / pinned line draws bolder (and over the faded others), as the HIGHLIGHT icon shows it. */
+const activeLine = (trace: Data) => (trace as { type?: string }).type === "scatter" ? { line: { width: 3.5 }, zorder: 2 } : null
+
 const LINE_MARK_LABELS = {
   textposition: "top center" as const,
   texttemplate: "%{text}",
@@ -212,6 +215,8 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     const x = hourlyX(week)
     const marks = everyBar ? [] : hourlyMarks(drawn.traces, { week, mode: drawn.mode })
     const grouped = drawn.mode === "group"
+    // A pinned station (a one-station filter) in HIGHLIGHT mode fades the others (pltly's `soloTrace`), so they draw.
+    const fadePinned = legendMode === "highlight" && activeStations.length === 1
     return drawn.traces.map(({ name, color, y, active }, k) => {
       const text = x.map(() => "")
       for (const m of marks) if (m.s === k) text[m.i] = si(m.y)
@@ -225,10 +230,10 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         name, x, y, hovertemplate, ...marked,
         ...(trough ? { zorder: 1 } : {}),
         // BY STATION: non-active stations stay in the legend (matches pltly's solo behavior).
-        ...(groupBy === "station" ? { visible: active ? true : 'legendonly' as any } : {}),
+        ...(groupBy === "station" ? { visible: active || fadePinned ? true : 'legendonly' as any } : {}),
       } as Data
     })
-  }, [drawn, everyBar, groupBy, week])
+  }, [drawn, everyBar, groupBy, week, legendMode, activeStations.length])
 
   const titleText = hourlyTitle({ groupBy, direction, week })
 
@@ -386,7 +391,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         subtitle={subtitle}
         data={plotData ?? undefined}
         soloMode={legendMode === "solo" ? "hide" : "fade"}
-        fadeOpacity={0.15}
+        activeStyle={activeLine}
         onActiveTraceChange={handleActiveTrace}
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}

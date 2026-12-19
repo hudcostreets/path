@@ -109,6 +109,10 @@ export function useNarrow(threshold = 600): boolean {
   return narrow
 }
 
+/** Highlighted plots' other traces' opacity (pltly's `fadeOpacity`): faint enough that the highlighted one stands
+ *  out, but still readable as series. */
+export const FADE_OPACITY = 0.4
+
 export function Plot(
   { id, title, level = 2, subtitle, extraMarginLeft = 0, ...props }: PlotOwnProps & Partial<Omit<PltlyPlotProps, 'style'>> & { layout?: Partial<Layout> }
 ) {
@@ -159,6 +163,7 @@ export function Plot(
     <PltlyPlot
       data={data}
       soloMode={soloMode}
+      fadeOpacity={FADE_OPACITY}
       {...plotProps}
       style={{ width: '100%', height: `${height}px` }}
       layout={mergedLayout}
