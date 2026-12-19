@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyRouteMeta, routeHtmlPath } from '../vite-route-meta'
-import { HOME, ROUTE_METAS, routeMeta } from './route-meta'
+import { FILES, HOME, ROUTE_METAS, routeMeta } from './route-meta'
 import { STATION_INFO } from './stations'
 
 const FIXTURE = `<head>
@@ -42,6 +42,21 @@ describe('routeMeta()', () => {
     expect(routeMeta('/banner')).toBe(HOME)
     expect(routeMeta('/nope/x')).toBe(HOME)
   })
+  it('names `/files/*` pages for the file or directory they show', () => {
+    expect(routeMeta('/files')).toBe(FILES)
+    expect(routeMeta('/files/')).toBe(FILES)
+    const pdf = routeMeta('/files/data/2024-PATH-Monthly-Ridership-Report.pdf')
+    expect(pdf).toEqual({
+      path: '/files/data/2024-PATH-Monthly-Ridership-Report.pdf',
+      title: '2024-PATH-Monthly-Ridership-Report.pdf – PATH Data Files – Hudson County Complete Streets',
+      description: `data/2024-PATH-Monthly-Ridership-Report.pdf · ${FILES.description}`,
+      ogTitle: '2024-PATH-Monthly-Ridership-Report.pdf – PATH Data Files',
+      ogImage: HOME.ogImage,
+    })
+    expect(routeMeta('/files/data/bt/').title).toBe('bt – PATH Data Files – Hudson County Complete Streets')
+    expect(routeMeta('/files/data/a%20b.pqt').path).toBe('/files/data/a b.pqt')
+    expect(routeMeta('/files/data/%E0.pqt').path).toBe('/files/data/%E0.pqt')
+  })
 })
 
 describe('ROUTE_METAS', () => {
@@ -53,6 +68,7 @@ describe('ROUTE_METAS', () => {
       '/airports',
       '/station',
       ...STATION_INFO.map(i => `/station/${i.slug}`),
+      '/files',
     ])
   })
   it('non-home routes are emitted as `<route>.html`', () => {
@@ -62,6 +78,7 @@ describe('ROUTE_METAS', () => {
       'airports.html',
       'station.html',
       ...STATION_INFO.map(i => `station/${i.slug}.html`),
+      'files.html',
     ])
   })
   it('station slugs are lowercase-kebab', () => {

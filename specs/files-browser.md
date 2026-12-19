@@ -17,6 +17,23 @@ So list from those, and read from R2:
 
 Directory listings come from the manifest, so a missing md5 can't show up until someone opens the file. Have the script, or a test run before deploys, check that every md5 exists in the bucket.
 
+## As built (2026-12-19)
+
+- **Manifest:** `www/scripts/files-manifest.mjs` reads the `.dvc`s under `data/` and `www/public/` (`git ls-files`), so the site's own datasets (`all.pqt`, `hourly.pqt`, …) are listed too: 120 files. It writes `www/worker/files.json` (gitignored in `www/worker/.gitignore`), and runs first in `pnpm build` and, via `[build] command` in `wrangler.toml`, before each `wrangler dev` / `deploy`. Stage-only `.dvc`s (no outs) are skipped; several outs or a directory out throw. `-c` checks each md5 on R2 and exits nonzero naming the missing ones.
+- **Store:** `DvxStore(files, { url, describe, fetch })` in `www/worker/files.ts`, generic over where an md5's bytes live, so it can move to `@rdub/file-tree` as `stores/dvx` unchanged. Lists one level from the manifest (directories first; a 404 for a directory that isn't there); reads by md5 with range reads clamped to the file's size; content types by extension (the objects carry none, and the PDF viewer's `<iframe>` needs `application/pdf`). A listed file whose md5 isn't uploaded is a 500 naming the md5, not a 404.
+- **Reads go through the public URL, not an R2 binding.** The bucket is already public at `data.pa.hccs.dev`, and the Worker's cards read it that way (`worker/og/dvc.ts`, now with `md5Url`). A binding would add a bucket permission to deploys and, under `wrangler dev`, a remote binding with credentials; the fetch needs neither. Swapping one in is a different `url`/`fetch` pair.
+- **Worker:** `createHandlers(…, { basePath: '/api/files', corsOrigin: null })`; other `/api/*` paths are a JSON 404. `run_worker_first` adds `/files`, `/files/*`, `/api/*`.
+- **Page:** `www/src/FilesPage.tsx` (lazy, route `/files/*`) with `ParquetViewer`, the breadcrumb rooted at "PATH / files", and a short `data/` / `www/public/` key. `route-meta.ts`'s `FILES` / `filesMeta` name each page for its file or directory (tab title, and the Worker's OG tags); `/files` is a `ROUTE_METAS` entry (`dist/files.html`). Linked from the home page's footer ("Data from PANYNJ (files)"), the omnibar's pages and the 404 page.
+- **Dependency:** `@rdub/file-tree` at its dist commit `9bf3795` (source `f578127`). Its peers aren't marked optional, and `@rdub/treemap` isn't on npm, so `package.json` marks them optional with `pnpm.packageExtensions`, as hbt and njt do. That belongs in file-tree's own `peerDependenciesMeta`.
+- **JS budget** (`e2e/budgets.json`) 2048 → 2176 KB: it totals every chunk, and the lazy `FilesPage` chunk is 84 KB. The main chunk grew 2 KB.
+- **Tests:** `worker/files.test.ts` (store), `scripts/files-manifest.test.mjs` (`.dvc` parsing), `src/route-meta.test.ts` (titles), `e2e/files.spec.ts` (listing and titles over a stubbed API, since `vite preview` has no Worker).
+- **Checked** on `wrangler dev` (port 8859) in Chrome: root and `data/` listings, a parquet preview from a deep link, an image preview, tab titles, light and dark, and a 390 px viewport.
+
+## Remaining
+
+- **The PDFs aren't on R2.** `files-manifest.mjs -c` finds all 38 `data/*.pdf` md5s missing (the 82 other files are there). The workspace PDFs match their `.dvc`s but aren't in the local DVX cache either, so they need committing to the cache and `dvx push`ing. Until then a PDF page shows the Worker's error.
+- **Production is still on Pages**, which has no `/api/files`, so the footer and omnibar links shouldn't ship to `pa.hccs.dev` before the cutover (`specs/section-dogi.md`, phase 3).
+
 ## Models to copy
 
 - hbt: `www/worker/index.ts`, `www/src/FilesPage.tsx`, `specs/workers-assets-r2-files.md`

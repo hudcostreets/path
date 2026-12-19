@@ -1,0 +1,27 @@
+// `/files/*`: `@rdub/file-tree` ships no CSS; it inherits text color and `color-scheme` (`ThemeContext.tsx`).
+.files-page {
+  padding: 1em 0;
+
+  h1 {
+    font-size: 2em;
+    margin: 0.2em 0 0.4em;
+  }
+}
+
+.files-intro {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3em 1em;
+  margin: 0 0 1.2em;
+  opacity: 0.8;
+
+  dd { margin: 0; }
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+    dd { margin: 0 0 0.5em; }
+  }
+}
+
+.files-footer {
+  margin-top: 2em;
+}

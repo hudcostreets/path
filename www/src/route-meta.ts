@@ -44,6 +44,35 @@ export function stationMeta({ slug, title }: StationInfo): RouteMeta {
   }
 }
 
+export const FILES: RouteMeta = {
+  path: '/files',
+  title: `PATH Data Files${SITE_SUFFIX}`,
+  description: "PANYNJ's PATH ridership and bridge & tunnel reports (PDFs), and the data this site extracts from them: browse, preview, download.",
+  ogTitle: 'PATH Data Files',
+  ogImage: HOME.ogImage,
+}
+
+/** A `/files/<path>` page's metadata, named for the file or directory it shows. */
+export function filesMeta(path: string): RouteMeta {
+  const name = path.replace(/\/+$/, '').split('/').pop()
+  return {
+    ...FILES,
+    path: `/files/${path}`,
+    title: `${name} – ${FILES.title}`,
+    description: `${path} · ${FILES.description}`,
+    ogTitle: `${name} – ${FILES.ogTitle}`,
+  }
+}
+
+/** A URL path's decoded form, or the path itself if it isn't validly encoded. */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+
 export const ROUTE_METAS: RouteMeta[] = [
   HOME,
   {
@@ -81,13 +110,16 @@ export const ROUTE_METAS: RouteMeta[] = [
     ogImage: HOME.ogImage,
   },
   ...STATION_INFO.map(stationMeta),
+  FILES,
 ]
 
 const BY_PATH = new Map(ROUTE_METAS.map(m => [m.path, m]))
 
 /** Metadata for a pathname (trailing slash ignored); unknown paths (incl.
- *  `/banner`) get the homepage's. */
+ *  `/banner`) get the homepage's. `/files/<path>` pages are named for theirs. */
 export function routeMeta(pathname: string): RouteMeta {
+  const file = /^\/files\/(.+)$/.exec(pathname)
+  if (file) return filesMeta(decodePath(file[1]))
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   return BY_PATH.get(path) ?? HOME
 }

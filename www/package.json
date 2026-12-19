@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev-s3": "VITE_PLUGIN_DVC_DEV=s3 vite",
     "ds": "VITE_PLUGIN_DVC_DEV=s3 vite",
-    "build": "tsc -b && tsc -p worker && vite build && node scripts/strip-dvc-artifacts.mjs && rm -f dist/.gitignore",
+    "build": "node scripts/files-manifest.mjs && tsc -b && tsc -p worker && vite build && node scripts/strip-dvc-artifacts.mjs && rm -f dist/.gitignore",
     "clean": "rm -rf dist node_modules/.vite",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -25,6 +25,7 @@
     "@microlink/react-json-view": "^1.23.4",
     "@mui/material": "^6.1.9",
     "@rdub/base": "0.7.1",
+    "@rdub/file-tree": "github:runsascoded/file-tree#9bf3795a119b141b7e4757abcdefc27bb8388188",
     "@rdub/icons": "0.1.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@tanstack/react-query": "^5.60.5",
@@ -76,6 +77,42 @@
       "protocol-buffers-schema": ">=3.6.1",
       "rollup": ">=4.22.4",
       "vite": "^5.4.21"
+    },
+    "packageExtensions": {
+      "@rdub/file-tree": {
+        "peerDependenciesMeta": {
+          "@rdub/treemap": {
+            "optional": true
+          },
+          "highlight.js": {
+            "optional": true
+          },
+          "hyparquet": {
+            "optional": true
+          },
+          "jq-web": {
+            "optional": true
+          },
+          "react-markdown": {
+            "optional": true
+          },
+          "remark-gfm": {
+            "optional": true
+          },
+          "use-kbd": {
+            "optional": true
+          },
+          "use-prms": {
+            "optional": true
+          },
+          "wa-sqlite": {
+            "optional": true
+          },
+          "yaml": {
+            "optional": true
+          }
+        }
+      }
     }
   }
 }

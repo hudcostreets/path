@@ -18,8 +18,9 @@ directory = "./dist"
 binding = "ASSETS"
 # Unknown paths get `index.html` with a 200 (the SPA's `NotFound` route renders them).
 not_found_handling = "single-page-application"
-# Page routes (for their OG meta) and the cards run the Worker; assets go straight to the asset server, and the data
-# is on R2 (data.pa.hccs.dev). Unknown paths get the SPA shell, with the home page's meta, from the asset server.
+# Page routes (for their OG meta), the cards and the files API run the Worker; assets go straight to the asset server,
+# and the data is on R2 (data.pa.hccs.dev). Unknown paths get the SPA shell, with the home page's meta, from the asset
+# server.
 run_worker_first = [
     "/",
     "/bt",
@@ -27,8 +28,15 @@ run_worker_first = [
     "/airports",
     "/station",
     "/station/*",
+    "/files",
+    "/files/*",
     "/og/*",
+    "/api/*",
 ]
+
+# `worker/files.json`, the `/files` listing, is written from the `.dvc`s before each `wrangler dev` / `deploy`.
+[build]
+command = "node scripts/files-manifest.mjs"
 
 # The cards read `hourly.pqt` at the md5 in its `.dvc` (`worker/og/data.ts`), baked in at deploy.
 [[rules]]

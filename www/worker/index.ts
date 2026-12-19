@@ -1,14 +1,22 @@
 /**
  * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`, stamps OG meta into HTML responses per page
- * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/section-dogi.md`).
+ * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/section-dogi.md`). Also serves
+ * `/api/files/*`: `@rdub/file-tree`'s list / get over the DVX-tracked files, behind the `/files` browser (`files.ts`).
  *
- * `run_worker_first` (`wrangler.toml`) sends only page routes and `/og/*` here; assets and data skip the Worker.
+ * `run_worker_first` (`wrangler.toml`) sends only page routes, `/og/*` and `/api/*` here; assets and data skip the Worker.
  */
+import { createHandlers } from '@rdub/file-tree/server'
+import { DvxStore } from './files'
+import FILES from './files.json'
 import { loadHourly } from './og/data'
+import { md5Url } from './og/dvc'
 import { hourlyCard } from './og/hourly'
 import { reviewPage } from './og/review'
 import { type OgMeta, cardOgMeta, pageCard, routeOgMeta } from './og/routes'
 import { type OgEnv, serveCard } from './og/serve'
+
+const FILES_API = '/api/files'
+const files = createHandlers(DvxStore(FILES, { url: md5Url }), { basePath: FILES_API, corsOrigin: null })
 
 async function resolveOgMeta(url: URL): Promise<OgMeta> {
     const c = pageCard(url)
@@ -29,6 +37,10 @@ export default {
         }
         if (url.pathname === '/og/review') {
             return reviewPage(url.origin, await loadHourly())
+        }
+        if (url.pathname.startsWith('/api/')) {
+            const res = url.pathname.startsWith(`${FILES_API}/`) ? await files.handle(request) : null
+            return res ?? Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }
 
         const response = await env.ASSETS.fetch(request)

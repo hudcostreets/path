@@ -28,6 +28,7 @@ const BannerPage = lazy(() => import('./ABPBanner').then(m => ({ default: m.Bann
 const StationsMap = lazy(() => import('./StationsMap'))
 const StationPage = lazy(() => import('./StationPage'))
 const StationsIndexPage = lazy(() => import('./StationPage').then(m => ({ default: m.StationsIndexPage })))
+const FilesPage = lazy(() => import('./FilesPage'))
 
 const components = {
   a: A,
@@ -116,7 +117,7 @@ function NotFound() {
         <code>{typeof window === 'undefined' ? '' : window.location.pathname}</code>{' '}
         isn't a page here.
       </p>
-      <p><a href="/">← PATH ridership</a> · <a href="/bt">Bridge & Tunnel</a> · <a href="/map">Pie map</a> · <a href="/airports">Airports</a> · <a href="/station">Stations</a></p>
+      <p><a href="/">← PATH ridership</a> · <a href="/bt">Bridge & Tunnel</a> · <a href="/map">Pie map</a> · <a href="/airports">Airports</a> · <a href="/station">Stations</a> · <a href="/files">Data files</a></p>
     </div>
   )
 }
@@ -162,6 +163,11 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="/station/:slug" element={
                     <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
                       <StationPage />
+                    </Suspense>
+                  } />
+                  <Route path="/files/*" element={
+                    <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                      <FilesPage />
                     </Suspense>
                   } />
                   <Route index element={

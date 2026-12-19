@@ -26,6 +26,7 @@ const PAGES: { path: string, label: string, keywords: string[] }[] = [
   { path: "/map", label: "Pie map", keywords: ["map", "pie", "entries", "exits"] },
   { path: "/bt", label: "Bridge & Tunnel traffic", keywords: ["bridges", "tunnels", "b&t", "vehicles"] },
   { path: "/airports", label: "Airports", keywords: ["airports", "ewr", "jfk", "lga", "flights"] },
+  { path: "/files", label: "Data files", keywords: ["files", "data", "download", "pdf", "parquet", "reports"] },
 ]
 
 const LINKS: { key: string, label: string, href: string, keywords: string[] }[] = [
