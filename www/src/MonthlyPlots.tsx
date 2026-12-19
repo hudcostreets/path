@@ -3,21 +3,12 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useEffect, useMemo, useState } from "react"
 import { Data, Legend } from "plotly.js"
+import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, colName, dayCols, monthlyPqtCol, type MetricDayTypeCol } from "./dayTypes"
 import { Plot, hovertemplate, isDark, url, useDark, yearColor } from "./plot-utils"
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-type MonthlyRow = {
-  station: string
-  year: number
-  cal_month: number
-  avg_weekday: number
-  avg_weekend: number
-  avg_holiday: number
-  total_weekday: number
-  total_weekend: number
-  total_holiday: number
-}
+type MonthlyRow = { station: string, year: number, cal_month: number } & Record<MetricDayTypeCol, number>
 
 // Active-bar styling — applied by pltly via grouped `Plotly.restyle` (no
 // `Plotly.react` round-trip), so width/text/zorder change in the same frame
@@ -53,7 +44,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       const raw: Record<string, unknown>[] = []
       await parquetRead({
         file,
-        columns: ['month', 'station', 'avg weekday', 'avg weekend', 'avg holiday', 'total weekday', 'total weekend', 'total holiday'],
+        columns: ['month', 'station', ...MONTHLY_COLS.map(monthlyPqtCol)],
         rowFormat: 'object',
         onComplete: data => raw.push(...data),
       })
@@ -63,12 +54,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
           station: r['station'] as string,
           year: parseInt(month.substring(0, 4)),
           cal_month: parseInt(month.substring(5, 7)),
-          avg_weekday: (r['avg weekday'] as number) || 0,
-          avg_weekend: (r['avg weekend'] as number) || 0,
-          avg_holiday: (r['avg holiday'] as number) || 0,
-          total_weekday: (r['total weekday'] as number) || 0,
-          total_weekend: (r['total weekend'] as number) || 0,
-          total_holiday: (r['total holiday'] as number) || 0,
+          ...Object.fromEntries(MONTHLY_COLS.map(c => [c, (r[monthlyPqtCol(c)] as number) || 0])) as Record<MetricDayTypeCol, number>,
         }
       })
     },
@@ -85,8 +71,8 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
     for (const r of filtered) {
       const key = `${r.year}-${r.cal_month}`
       let val = 0
-      for (const dt of dayTypes) {
-        val += r[`${metric}_${dt}` as keyof MonthlyRow] as number
+      for (const c of dayCols(dayTypes)) {
+        val += r[colName(metric, c)]
       }
       sums.set(key, (sums.get(key) ?? 0) + val)
     }
@@ -118,14 +104,13 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
     onActiveYearChange?.(activeYear)
   }, [activeYear, onActiveYearChange])
 
-  const DAY_TYPE_NAMES: Record<string, string> = { weekday: "Weekday", weekend: "Weekend", holiday: "Holiday" }
-  const allDayTypes = dayTypes.length >= 3
-  const excluded = ["weekday", "weekend", "holiday"].filter(dt => !dayTypes.includes(dt))
-  const included = dayTypes.map(dt => DAY_TYPE_NAMES[dt] ?? dt).join(" + ")
-  const dayTypeSubtitle = allDayTypes
+  // "Weekday + Weekend (excl. holiday)": what's summed, and what isn't, when that's one column.
+  const excluded = dayCols(DAY_TYPES.filter(d => !dayTypes.includes(d)))
+  const included = dayCols(dayTypes).map(c => DAY_TYPE_LABELS[c]).join(" + ")
+  const dayTypeSubtitle = excluded.length === 0
     ? ""
     : excluded.length === 1
-      ? `${included} (excl. ${(DAY_TYPE_NAMES[excluded[0]] ?? excluded[0]).toLowerCase()})`
+      ? `${included} (excl. ${DAY_TYPE_LABELS[excluded[0]].toLowerCase()})`
       : included
   const titleText = metric === "avg" ? "Avg daily rides by month" : "Rides by month"
 

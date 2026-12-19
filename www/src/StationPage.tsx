@@ -2,9 +2,9 @@ import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { Data, Layout } from "plotly.js"
 import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
-import { codeParam, useUrlState } from "use-prms"
-import { dayTypeColors } from "./day-type-colors"
-import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam } from "./dayTypes"
+import { boolParam, codeParam, useUrlState } from "use-prms"
+import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, WEEKEND, dayCols, dayTypesParam } from "./dayTypes"
+import { DayTypeDropdown } from "./DayTypeDropdown"
 import HourlyPlot from "./HourlyPlot"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
@@ -20,7 +20,6 @@ import {
 } from "./RidesPlot"
 import { ridesModes, ridesOrderParam } from "./rides-modes"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
-import { StationDropdown } from "./StationDropdown"
 import { StationIndex } from "./StationIndex"
 import {
   STATIONS,
@@ -196,7 +195,7 @@ function buildRank(processed: ProcessedData, station: string, dayTypes: string[]
 function downloadCsv(processed: ProcessedData, info: StationInfo) {
   const sd = processed.stations.get(info.station)
   if (!sd) return
-  const cols = ["avg_weekday", "avg_weekend", "avg_holiday", "total_weekday", "total_weekend", "total_holiday"] as const
+  const cols = MONTHLY_COLS
   const lines = [
     ["month", ...cols].join(","),
     ...sd.months.map((m, i) => [
@@ -230,6 +229,10 @@ function StationView({ info }: { info: StationInfo }) {
   // The rides plot's mode and series order, as on the home page (`specs/plot-modes.md`).
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
   const [order] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
+  // The day-type plots draw Saturday and Sunday as Weekend, or apart (`?rw`, as on the home page).
+  const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("rw", boolParam)
+  const splittable = WEEKEND.every(d => dayTypes.includes(d))
+  const splitWeekend = splittable && splitWeekendRaw
   const modes = useMemo(() => ridesModes("daytype", metric), [metric])
   const setMode = useCallback(
     (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
@@ -260,12 +263,12 @@ function StationView({ info }: { info: StationInfo }) {
   )
   const recovery = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
-    const { data, layout } = buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null)
+    const { data, layout } = buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null, { splitWeekend })
     return { data, layout: withNotes(layout, recentNotes) }
-  }, [processed, baselines, dayTypes, stations, recentNotes, dark])
+  }, [processed, baselines, dayTypes, stations, recentNotes, splitWeekend, dark])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
-    const { data, layout: layout0, mode } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order })
+    const { data, layout: layout0, mode } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order, splitWeekend })
     const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes)
     return {
       mode,
@@ -279,7 +282,7 @@ function StationView({ info }: { info: StationInfo }) {
         ...(mode === "lines" ? { legend: { ...layout.legend, x: 0.01, xanchor: "left" as const } } : {}),
       },
     }
-  }, [processed, baselines, dayTypes, stations, metric, timeRange, modeReq, order, notes, recentNotes, dark])
+  }, [processed, baselines, dayTypes, stations, metric, timeRange, modeReq, order, splitWeekend, notes, recentNotes, dark])
   const ridesMode = rides?.mode ?? resolveMode(modeReq, modes)
   const legendControls = useLegendControls([
     modes.length > 1 && <ModeToggle key="mode" modes={modes} value={ridesMode} onChange={setMode} />,
@@ -293,7 +296,7 @@ function StationView({ info }: { info: StationInfo }) {
   const lines = stationLines(station)
   const dayTypeText = dayTypes.length === DAY_TYPES.length
     ? "all days"
-    : dayTypes.map(dt => DAY_TYPE_LABELS[dt] ?? dt).join(" + ")
+    : dayCols(dayTypes).map(c => DAY_TYPE_LABELS[c]).join(" + ")
   const noop = useMemo(() => () => {}, [])
 
   return (
@@ -327,14 +330,13 @@ function StationView({ info }: { info: StationInfo }) {
           : <div className="loading station-stats-loading">Loading...</div>}
       </div>
       <div className="plot-toggles station-controls">
-        <StationDropdown
-          stations={[...DAY_TYPES] as string[]}
-          colors={dayTypeColors(dark)}
-          selected={dayTypes}
-          onChange={setDayTypes}
-          label="Day Types"
-          nameMap={DAY_TYPE_LABELS}
-        />
+        <DayTypeDropdown selected={dayTypes} onChange={setDayTypes} />
+        {splittable && (
+          <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
+            <ToggleButton value="merge">Weekend</ToggleButton>
+            <ToggleButton value="split">Sat · Sun</ToggleButton>
+          </ToggleButtonGroup>
+        )}
         <Tooltip content="Show/hide notes on service disruptions (a)">
           <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
         </Tooltip>
@@ -404,7 +406,7 @@ function StationView({ info }: { info: StationInfo }) {
           <button type="button" disabled={!processed} onClick={() => processed && downloadCsv(processed, info)}>
             Download {title} monthly CSV
           </button>
-          {' '}(avg + total rides per weekday / weekend / holiday, {processed ? `${fmtMonth(processed.aggregate.months[0])}–${fmtMonth(processed.aggregate.months[processed.aggregate.months.length - 1])}` : '…'}).
+          {' '}(avg + total rides per weekday / weekend / Saturday / Sunday / holiday, {processed ? `${fmtMonth(processed.aggregate.months[0])}–${fmtMonth(processed.aggregate.months[processed.aggregate.months.length - 1])}` : '…'}).
           {' '}All stations: <a href={allPqtUrl}><code>all.pqt</code></a> (Parquet), from <a href="https://www.panynj.gov/path/en/about/stats.html" target="_blank" rel="noopener">PANYNJ monthly reports</a>.
         </p>
       </section>

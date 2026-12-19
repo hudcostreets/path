@@ -7,12 +7,13 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { Data, Layout, Legend } from "plotly.js"
 import { useActions } from "use-kbd"
-import { Param, useUrlState, codeParam } from "use-prms"
+import { Param, boolParam, useUrlState, codeParam } from "use-prms"
 import { jumpToSection } from "use-prms/sections"
 import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { SECTION_KEY, sectionCode } from "./sections"
+import { DayTypeDropdown } from "./DayTypeDropdown"
 import { StationDropdown, StationPageLink } from "./StationDropdown"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
@@ -26,9 +27,17 @@ import {
   DAY_TYPES,
   DAY_TYPE_LABELS,
   DAY_TYPE_FROM_LABEL,
+  MONTHLY_COLS,
+  colName,
+  monthlyPqtCol,
+  dayCols,
+  dayTypesLabel,
   dayTypesParam,
-  type DayType,
+  WEEKEND,
+  type MetricDayTypeCol,
 } from "./dayTypes"
+
+export { colName, type MetricDayTypeCol }
 import {
   HOB_33,
   HOB_WTC,
@@ -71,15 +80,7 @@ const baselineYearsParam: Param<number> = {
   },
 }
 
-export type StationData = {
-  months: Date[]
-  avg_weekday: number[]
-  avg_weekend: number[]
-  avg_holiday: number[]
-  total_weekday: number[]
-  total_weekend: number[]
-  total_holiday: number[]
-}
+export type StationData = { months: Date[] } & Record<MetricDayTypeCol, number[]>
 
 // Per-station baselines: baselines[col][calMonth] = average value over baseline years
 export type StationBaseline = Record<MetricDayTypeCol, number[]>
@@ -90,16 +91,7 @@ export type ProcessedData = {
   firstPostBaselineIdx: number
 }
 
-type RawRow = {
-  month: string
-  station: string
-  avg_weekday: number
-  avg_weekend: number
-  avg_holiday: number
-  total_weekday: number
-  total_weekend: number
-  total_holiday: number
-}
+type RawRow = { month: string, station: string } & Record<MetricDayTypeCol, number>
 
 /** The hourly plot, by direction (`?hg=r`), keeping the rest of the current view. */
 function hourlyByDirectionHref(): string {
@@ -109,88 +101,43 @@ function hourlyByDirectionHref(): string {
   return `?${sp}`
 }
 
+const emptyCols = (): Record<MetricDayTypeCol, number[]> =>
+  Object.fromEntries(MONTHLY_COLS.map(c => [c, []])) as unknown as Record<MetricDayTypeCol, number[]>
+
 function processData(rows: RawRow[]): ProcessedData {
-  const stationMap = new Map<string, {
-    months: string[]
-    avg_weekday: number[], avg_weekend: number[], avg_holiday: number[]
-    total_weekday: number[], total_weekend: number[], total_holiday: number[]
-  }>()
-  for (const row of rows) {
-    let entry = stationMap.get(row.station)
-    if (!entry) {
-      entry = {
-        months: [],
-        avg_weekday: [], avg_weekend: [], avg_holiday: [],
-        total_weekday: [], total_weekend: [], total_holiday: [],
-      }
-      stationMap.set(row.station, entry)
-    }
-    entry.months.push(row.month)
-    entry.avg_weekday.push(row.avg_weekday)
-    entry.avg_weekend.push(row.avg_weekend)
-    entry.avg_holiday.push(row.avg_holiday)
-    entry.total_weekday.push(row.total_weekday)
-    entry.total_weekend.push(row.total_weekend)
-    entry.total_holiday.push(row.total_holiday)
-  }
-
-  // Build aggregate by summing across stations per month
-  const monthOrder: string[] = []
-  const monthSums = new Map<string, {
-    avg_weekday: number, avg_weekend: number, avg_holiday: number,
-    total_weekday: number, total_weekend: number, total_holiday: number,
-  }>()
-  for (const row of rows) {
-    let sums = monthSums.get(row.month)
-    if (!sums) {
-      sums = {
-        avg_weekday: 0, avg_weekend: 0, avg_holiday: 0,
-        total_weekday: 0, total_weekend: 0, total_holiday: 0,
-      }
-      monthSums.set(row.month, sums)
-      monthOrder.push(row.month)
-    }
-    sums.avg_weekday += row.avg_weekday
-    sums.avg_weekend += row.avg_weekend
-    sums.avg_holiday += row.avg_holiday
-    sums.total_weekday += row.total_weekday
-    sums.total_weekend += row.total_weekend
-    sums.total_holiday += row.total_holiday
-  }
-
-  const aggData: Omit<StationData, 'months'> & { months: Date[] } = {
-    months: [],
-    avg_weekday: [], avg_weekend: [], avg_holiday: [],
-    total_weekday: [], total_weekend: [], total_holiday: [],
-  }
-
   const parseMonth = (m: string): Date => {
     const [yr, mo] = /^(\d{4})-(\d{2})$/.exec(m)!.slice(1, 3).map(i => parseInt(i))
     return new Date(yr, mo - 1, 1)
   }
 
+  const stationMap = new Map<string, { months: string[], cols: Record<MetricDayTypeCol, number[]> }>()
+  // The aggregate sums across stations per month.
+  const monthOrder: string[] = []
+  const monthSums = new Map<string, Record<MetricDayTypeCol, number>>()
+  for (const row of rows) {
+    let entry = stationMap.get(row.station)
+    if (!entry) stationMap.set(row.station, entry = { months: [], cols: emptyCols() })
+    entry.months.push(row.month)
+    let sums = monthSums.get(row.month)
+    if (!sums) {
+      monthSums.set(row.month, sums = Object.fromEntries(MONTHLY_COLS.map(c => [c, 0])) as Record<MetricDayTypeCol, number>)
+      monthOrder.push(row.month)
+    }
+    for (const c of MONTHLY_COLS) {
+      entry.cols[c].push(row[c])
+      sums[c] += row[c]
+    }
+  }
+
+  const aggData: StationData = { months: monthOrder.map(parseMonth), ...emptyCols() }
   for (const m of monthOrder) {
     const sums = monthSums.get(m)!
-    aggData.months.push(parseMonth(m))
-    aggData.avg_weekday.push(sums.avg_weekday)
-    aggData.avg_weekend.push(sums.avg_weekend)
-    aggData.avg_holiday.push(sums.avg_holiday)
-    aggData.total_weekday.push(sums.total_weekday)
-    aggData.total_weekend.push(sums.total_weekend)
-    aggData.total_holiday.push(sums.total_holiday)
+    for (const c of MONTHLY_COLS) aggData[c].push(sums[c])
   }
 
   const stations = new Map<string, StationData>()
-  for (const [name, data] of stationMap) {
-    stations.set(name, {
-      months: data.months.map(parseMonth),
-      avg_weekday: data.avg_weekday,
-      avg_weekend: data.avg_weekend,
-      avg_holiday: data.avg_holiday,
-      total_weekday: data.total_weekday,
-      total_weekend: data.total_weekend,
-      total_holiday: data.total_holiday,
-    })
+  for (const [name, { months, cols }] of stationMap) {
+    stations.set(name, { months: months.map(parseMonth), ...cols })
   }
 
   // Find first post-baseline month index (Jan 2020)
@@ -222,29 +169,26 @@ export function stationSubtitle(stations: string[]): string {
   return stations.map(s => STATION_ABBREVS[s] ?? s).join(", ")
 }
 
-export type MetricDayTypeCol = `${"avg" | "total"}_${DayType}`
-
-export function colName(metric: "avg" | "total", dayType: string): MetricDayTypeCol {
-  return `${metric}_${dayType}` as MetricDayTypeCol
-}
-
+/** `metric` summed over the columns a day-type selection reads (`dayCols`: Saturday and Sunday together as `weekend`). */
 export function sumAcrossDayTypes(
   sd: StationData,
   metric: "avg" | "total",
-  dayTypes: string[],
+  dayTypes: readonly string[],
   idx: number,
 ): number {
   let sum = 0
-  for (const dt of dayTypes) {
-    sum += sd[colName(metric, dt)][idx]
+  for (const c of dayCols(dayTypes)) {
+    sum += sd[colName(metric, c)][idx]
   }
   return sum
 }
 
-/** `?rm` and `?ro`, as the page holds them. */
+/** `?rm`, `?ro`, and `?rw`, as the page holds them. */
 export interface RidesView {
   mode?: PlotMode | null
   order?: SeriesOrder | null
+  /** By day type: Saturday and Sunday as their own series, not Weekend's. */
+  splitWeekend?: boolean
 }
 
 /** A built plot: its traces and layout, and the mode and legend order they resolved to. */
@@ -396,7 +340,7 @@ function buildByStation(
       const y = vs2019Months.map((m, i) => {
         const cur = sumAcrossDayTypes(sd, "total", dayTypes, firstPostBaselineIdx + i)
         let base = 0
-        for (const dt of dayTypes) base += bl[colName("total", dt)][m.getMonth()]
+        for (const c of dayCols(dayTypes)) base += bl[colName("total", c)][m.getMonth()]
         return base > 0 ? cur / base : null
       })
       return [{ name: displayName(station), color: STATION_COLORS[station], x: vs2019Months, y, visible: activeSet.has(station) }]
@@ -488,6 +432,8 @@ export function buildByDayType(
   const baseMetric: "avg" | "total" = metric === "pct2019" ? "avg" : metric
   const modes = ridesModes("daytype", metric)
   const colors = dayTypeColors(isDark())
+  // One series per column: Saturday and Sunday as Weekend, unless split.
+  const cols = dayCols(dayTypes, view.splitWeekend)
 
   // Aggregate across selected stations for each day type
   function sumForDayType(dayType: string, idx: number): number {
@@ -517,7 +463,7 @@ export function buildByDayType(
 
   if (metric === "pct2019") {
     const vs2019Months = months.slice(firstPostBaselineIdx)
-    const series: RidesSeries[] = dayTypes.map(dt => ({
+    const series: RidesSeries[] = cols.map(dt => ({
       name: DAY_TYPE_LABELS[dt],
       color: colors[dt],
       x: vs2019Months,
@@ -560,7 +506,7 @@ export function buildByDayType(
   }
 
   // Avg/day or total, per day type.
-  const series: RidesSeries[] = dayTypes.map(dt => ({
+  const series: RidesSeries[] = cols.map(dt => ({
     name: DAY_TYPE_LABELS[dt],
     color: colors[dt],
     x: months,
@@ -585,7 +531,7 @@ export function buildByDayType(
 
   if (sl.mode === "stack") {
     const data = seriesTraces(sl.traces, sl.mode, { hovertemplate, yearNum: activeYear ? parseInt(activeYear) : null })
-    data.push(avgTrace(months, months.map((_, i) => dayTypes.reduce((sum, dt) => sum + sumForDayType(dt, i), 0))))
+    data.push(avgTrace(months, months.map((_, i) => cols.reduce((sum, dt) => sum + sumForDayType(dt, i), 0))))
     return {
       mode: sl.mode,
       display: sl.display,
@@ -630,7 +576,7 @@ export function useRidesData() {
       const raw: Record<string, unknown>[] = []
       await parquetRead({
         file,
-        columns: ['month', 'station', 'avg weekday', 'avg weekend', 'avg holiday', 'total weekday', 'total weekend', 'total holiday'],
+        columns: ['month', 'station', ...MONTHLY_COLS.map(monthlyPqtCol)],
         rowFormat: 'object',
         onComplete: data => raw.push(...data),
       })
@@ -638,12 +584,7 @@ export function useRidesData() {
         .map(r => ({
           month: r['month'] as string,
           station: r['station'] as string,
-          avg_weekday: (r['avg weekday'] as number) || 0,
-          avg_weekend: (r['avg weekend'] as number) || 0,
-          avg_holiday: (r['avg holiday'] as number) || 0,
-          total_weekday: (r['total weekday'] as number) || 0,
-          total_weekend: (r['total weekend'] as number) || 0,
-          total_holiday: (r['total holiday'] as number) || 0,
+          ...Object.fromEntries(MONTHLY_COLS.map(c => [c, (r[monthlyPqtCol(c)] as number) || 0])) as Record<MetricDayTypeCol, number>,
         }))
         .sort((a, b) => a.month.localeCompare(b.month) || a.station.localeCompare(b.station))
       return processData(rows)
@@ -675,6 +616,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   // Mode (stacked / lines) and series order (`specs/plot-modes.md`).
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
   const [order, setOrder] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
+  const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("rw", boolParam)
   const modes = useMemo(() => ridesModes(groupBy, metric), [groupBy, metric])
   // The view's default mode is stored as absent; a mode the view doesn't allow is ignored.
   const setMode = useCallback(
@@ -686,6 +628,9 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   // filter"). Same for day-types.
   const selectedStations = activeStations.length > 0 ? activeStations : [...STATIONS] as string[]
   const selectedDayTypes = activeDayTypes
+  // By day type, with both weekend days selected: draw them as Weekend, or apart (`?rw`).
+  const splittable = groupBy === "daytype" && WEEKEND.every(d => selectedDayTypes.includes(d))
+  const splitWeekend = splittable && splitWeekendRaw
   const setSelectedStations = onActiveStationsChange
   const setSelectedDayTypes = onActiveDayTypesChange
   const [baselineYears, setBaselineYears] = useUrlState<number>("b", baselineYearsParam)
@@ -710,6 +655,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     'rides:lines': { label: 'Lines', group: 'Controls', keywords: ['mode', 'rides'], defaultBindings: ['r l'], handler: () => setMode("lines") },
     'rides:stack': { label: 'Stacked bars', group: 'Controls', keywords: ['mode', 'rides'], defaultBindings: ['r k'], handler: () => setMode("stack") },
     'rides:order-reset': { label: 'Default series order', group: 'Controls', keywords: ['legend', 'sort', 'reorder', 'rides'], handler: () => setOrder(null) },
+    'rides:split-weekend': { label: 'Split weekend into Sat / Sun (by day type)', group: 'Controls', keywords: ['saturday', 'sunday', 'weekend', 'rides'], defaultBindings: ['r e'], handler: () => setSplitWeekend(!splitWeekendRaw) },
     'stations:all': {
       label: 'All stations',
       group: 'Stations',
@@ -851,10 +797,9 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
       )
     }
     if (selectedDayTypes.length < DAY_TYPES.length && selectedDayTypes.length > 0) {
-      const dtText = selectedDayTypes.map(dt => DAY_TYPE_LABELS[dt] ?? dt).join(", ")
       badges.push(
         <span key="daytypes" className="filter-badge">
-          {dtText}
+          {dayTypesLabel(selectedDayTypes)}
           <span className="clear-filter" onClick={() => setSelectedDayTypes([...DAY_TYPES] as string[])}>&times;</span>
         </span>
       )
@@ -886,11 +831,11 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
 
   const built = useMemo(() => {
     if (!processed) return null
-    const view = { mode: modeReq, order }
+    const view = { mode: modeReq, order, splitWeekend }
     return groupBy === "station"
       ? buildByStation(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null, view)
       : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null, view)
-  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, modeReq, order, dark])
+  }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, modeReq, order, splitWeekend, dark])
   const plotProps = useMemo(
     () => built ? { data: built.data, layout: withNotes(built.layout, notes) } : {},
     [built, notes],
@@ -989,14 +934,13 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             </ToggleButtonGroup>
           )}
 
-          <StationDropdown
-            stations={[...DAY_TYPES] as string[]}
-            colors={dayTypeColors(dark)}
-            selected={selectedDayTypes}
-            onChange={setSelectedDayTypes}
-            label="Day Types"
-            nameMap={DAY_TYPE_LABELS}
-          />
+          {splittable && (
+            <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
+              <ToggleButton value="merge">Weekend</ToggleButton>
+              <ToggleButton value="split">Sat · Sun</ToggleButton>
+            </ToggleButtonGroup>
+          )}
+          <DayTypeDropdown selected={selectedDayTypes} onChange={setSelectedDayTypes} />
           <StationDropdown
             stations={[...STATIONS]}
             colors={STATION_COLORS}

@@ -47,13 +47,13 @@ async function clickLI(page: Page, n: number, name: string) {
 
 /** Count station/crossing filter badges (ignoring day-type badges) */
 async function stationBadgeCount(page: Page, n: number): Promise<number> {
-  // Station badges contain station names/abbrevs, not "Weekday"/"Weekend"/"Holiday"
+  // Station badges contain station names/abbrevs, not day types
   const badges = pc(page, n).locator('.filter-badge')
   const count = await badges.count()
   let stationCount = 0
   for (let i = 0; i < count; i++) {
     const text = await badges.nth(i).textContent()
-    if (text && !text.match(/Weekday|Weekend|Holiday/i)) stationCount++
+    if (text && !text.match(/Weekday|Weekend|Saturday|Sunday|Holiday/i)) stationCount++
   }
   return stationCount
 }

@@ -8,7 +8,7 @@ Cleaned + plotted [PANYNJ][PA data] PATH faregate + hourly ridership.
 
 ## Data
 
-- [`data/all.pqt`] — per (month, station): total + avg-per-day for weekday / weekend / holiday
+- [`data/all.pqt`] — per (month, station): total + avg-per-day for weekday / Sat / Sun / weekend (Sat + Sun) / holiday
 - [`data/all.xlsx`] — Excel copy of the above
 - [Google Sheet]
 - `data/YYYY-hourly.pqt` — per (station, hour, month), avg per weekday / Sat / Sun / holiday

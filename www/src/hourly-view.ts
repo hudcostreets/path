@@ -28,19 +28,12 @@ export const STATION_COLORS: Record<string, string> = {
   "Hoboken": "#00cc96",
 }
 
-export type DayType = "weekday" | "saturday" | "sunday" | "holiday"
+import { DAY_TYPE_LABELS, type DayType } from "./dayTypes"
+export type { DayType }
 export type GroupBy = "station" | "daytype" | "direction"
 export type Direction = "entry" | "exit"
 /** X axis: the 24 hours of an average day, or a week's three day types in sequence (Sun, Mon–Fri, Sat). */
 export type XAxis = "day" | "week"
-
-// The picker is 3-value (Weekday/Weekend/Holiday), shared via `?d=` with RidesPlot + EntriesVsExitsBars; "weekend"
-// expands to saturday + sunday for aggregation.
-export const PICKER_TO_RAW: Record<string, DayType[]> = {
-  weekday: ["weekday"],
-  weekend: ["saturday", "sunday"],
-  holiday: ["holiday"],
-}
 
 export const groupByParam = codeParam<GroupBy>("station", { station: "s", daytype: "d", direction: "r" })
 // Single-station mode (per-station pages) has no BY STATION view.
@@ -57,11 +50,6 @@ export const DIRECTION_COLORS: Record<Direction, string> = {
 export const DIRECTION_LABELS: Record<Direction, string> = {
   entry: "Entries",
   exit: "Exits",
-}
-
-export const DAY_TYPE_LABELS: Record<string, string> = {
-  weekday: "Weekday", saturday: "Saturday", sunday: "Sunday", holiday: "Holiday",
-  weekend: "Weekend",
 }
 
 export type HourlyRow = {
@@ -138,7 +126,7 @@ export interface HourlyView {
   week: boolean
   /** Stations the chart aggregates over (short names, e.g. "Christopher St."). */
   stations: string[]
-  /** Raw day types (the picker's "weekend" expanded to saturday + sunday). */
+  /** The picker's day types (`?d=`). */
   dayTypes: DayType[]
   dateRange?: YmRange
   /** 24h BY DAY TYPE: Saturday and Sunday as their own series, not merged into "Weekend" (`?hw`). */

@@ -5,15 +5,22 @@ import { test, expect, Page } from '@playwright/test'
  * `EntriesVsExitsBars` (bottom of page) via the URL param `?d=`. Clicking
  * a chip in either updates the other; URL drives both as source of truth.
  *
- * Encoding (see `www/src/dayTypes.ts#dayTypesParam`):
- *   ["weekday", "weekend"]              ↔  no param (default)
- *   ["weekday", "weekend", "holiday"]   ↔  ?d=weh
- *   ["holiday"]                         ↔  ?d=h
- *   []                                  ↔  ?d=
+ * Encoding (see `www/src/dayTypes.ts#dayTypesParam`; `e` is Saturday + Sunday):
+ *   ["weekday", "saturday", "sunday"]              ↔  no param (default)
+ *   ["weekday", "saturday", "sunday", "holiday"]   ↔  ?d=weh
+ *   ["weekday", "saturday"]                        ↔  ?d=ws
+ *   ["holiday"]                                    ↔  ?d=h
+ *   []                                             ↔  ?d=
  */
 
-const PICKER_ITEMS = ['Weekday', 'Weekend', 'Holiday'] as const
+const PICKER_ITEMS = ['Weekday', 'Saturday', 'Sunday', 'Holiday'] as const
 type PickerItem = typeof PICKER_ITEMS[number]
+
+/** Which EvE chips are on, in order. */
+async function eveActives(page: Page): Promise<Record<PickerItem, boolean>> {
+  const entries = await Promise.all(PICKER_ITEMS.map(async name => [name, await eveActive(page, name)] as const))
+  return Object.fromEntries(entries) as Record<PickerItem, boolean>
+}
 
 /** EvE chips are <button> with `aria-pressed`. Scoped to the EvE chips container
  *  (class `eve-day-chips`) so we don't collide with same-named legend entries. */
@@ -26,42 +33,48 @@ async function eveActive(page: Page, name: PickerItem): Promise<boolean> {
 }
 
 /** A plot's day-type filter pill (RidesPlot, HourlyPlot, etc.) — present when
- *  fewer than all 3 day-types are selected, hidden when all are on. */
+ *  fewer than all 4 day-types are selected, hidden when all are on. */
 function dayTypeFilterPill(page: Page, plotId: 'rides' | 'hourly') {
   return page.locator(`xpath=(//*[@id='${plotId}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
     .locator('.filter-badge')
-    .filter({ hasText: /Weekday|Weekend|Holiday/ })
+    .filter({ hasText: /Weekday|Weekend|Saturday|Sunday|Holiday/ })
 }
 
 test.describe('day-type filter sync across plots', () => {
-  test('default URL → EvE chips show [Weekday, Weekend] active, Holiday inactive', async ({ page }) => {
+  test('default URL → EvE chips show Weekday, Saturday, Sunday active, Holiday inactive', async ({ page }) => {
     await page.goto('/')
     // Wait for EvE controls to mount.
     await eveChip(page, 'Weekday').waitFor({ timeout: 10_000 })
-    expect(await eveActive(page, 'Weekday')).toBe(true)
-    expect(await eveActive(page, 'Weekend')).toBe(true)
-    expect(await eveActive(page, 'Holiday')).toBe(false)
+    expect(await eveActives(page)).toEqual({ Weekday: true, Saturday: true, Sunday: true, Holiday: false })
   })
 
-  test('URL ?d=weh → EvE chips show all 3 active', async ({ page }) => {
+  test('URL ?d=weh (an older link\'s Weekday, Weekend, Holiday) → EvE chips show all 4 active', async ({ page }) => {
     await page.goto('/?d=weh')
     await eveChip(page, 'Weekday').waitFor({ timeout: 10_000 })
-    expect(await eveActive(page, 'Weekday')).toBe(true)
-    expect(await eveActive(page, 'Weekend')).toBe(true)
-    expect(await eveActive(page, 'Holiday')).toBe(true)
+    expect(await eveActives(page)).toEqual({ Weekday: true, Saturday: true, Sunday: true, Holiday: true })
   })
 
   test('URL ?d=h → only Holiday active', async ({ page }) => {
     await page.goto('/?d=h')
     await eveChip(page, 'Holiday').waitFor({ timeout: 10_000 })
-    expect(await eveActive(page, 'Weekday')).toBe(false)
-    expect(await eveActive(page, 'Weekend')).toBe(false)
-    expect(await eveActive(page, 'Holiday')).toBe(true)
+    expect(await eveActives(page)).toEqual({ Weekday: false, Saturday: false, Sunday: false, Holiday: true })
+  })
+
+  test('clicking EvE Sunday off writes ?d=ws, and the RidesPlot pill reads "Weekday, Saturday"', async ({ page }) => {
+    await page.goto('/')
+    await expect.poll(async () => (await dayTypeFilterPill(page, 'rides').first().textContent({ timeout: 1000 }).catch(() => ''))?.replace('×', '').trim(), { timeout: 10_000 })
+      .toBe('Weekday, Weekend')
+
+    await eveChip(page, 'Sunday').click()
+
+    await expect.poll(() => new URL(page.url()).searchParams.get('d'), { timeout: 5_000 }).toBe('ws')
+    await expect.poll(async () => (await dayTypeFilterPill(page, 'rides').first().textContent())?.replace('×', '').trim(), { timeout: 5_000 })
+      .toBe('Weekday, Saturday')
   })
 
   test('clicking EvE Holiday writes ?d=weh and clears RidesPlot filter pill', async ({ page }) => {
     await page.goto('/')
-    // Default has 2 of 3 selected → RidesPlot shows a "Weekday, Weekend" pill.
+    // Default has 3 of 4 selected → RidesPlot shows a "Weekday, Weekend" pill.
     await dayTypeFilterPill(page, 'rides').first().waitFor({ timeout: 10_000 })
     expect(await dayTypeFilterPill(page, 'rides').count()).toBe(1)
 
@@ -69,7 +82,7 @@ test.describe('day-type filter sync across plots', () => {
 
     // URL update + ride-plot reaction take a couple frames + the EvE→URL
     // write is synchronous but RidesPlot's URL→state sync runs in useEffect.
-    await expect.poll(() => page.url(), { timeout: 5_000 }).toContain('d=weh')
+    await expect.poll(() => new URL(page.url()).searchParams.get('d'), { timeout: 5_000 }).toBe('weh')
     await expect.poll(async () => await dayTypeFilterPill(page, 'rides').count(), { timeout: 5_000 }).toBe(0)
   })
 

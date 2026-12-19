@@ -11,6 +11,7 @@
 import type { Annotations, Layout, Shape } from "plotly.js"
 import { Param, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
+import { DAY_TYPES, WEEKEND, type DayType } from "./dayTypes"
 import { STATIONS, HOB_33 } from "./stations"
 import { isDark } from "./ThemeContext"
 import { noteExclusions } from "./baselines"
@@ -24,7 +25,8 @@ export type PlotNote = {
   end: string
   title: string
   body: string
-  dayTypes: string[]
+  /** The day types the disruption affected. */
+  dayTypes: DayType[]
   stations: readonly string[]
   refs: { label: string, url: string }[]
 }
@@ -39,7 +41,7 @@ export const PLOT_NOTES: PlotNote[] = [
     end: "2013-02",
     title: "Hurricane Sandy",
     body: "Sandy flooded PATH's Hudson River tunnels and several stations (Oct 29, 2012). Service was restored in stages; Hoboken, Exchange Place, and WTC were the slowest to return, and WTC and Exchange Place were also closed on some weekends into early 2013.",
-    dayTypes: ["weekday", "weekend", "holiday"],
+    dayTypes: [...DAY_TYPES],
     stations: STATIONS,
     refs: [],
   },
@@ -50,7 +52,7 @@ export const PLOT_NOTES: PlotNote[] = [
     end: "2014-12",
     title: "WTC, Exchange Place closed most weekends",
     body: "WTC and Exchange Place were closed on most weekends in 2014, for Sandy repairs and Positive Train Control installation. Weekend service resumed Dec 20, 2014.",
-    dayTypes: ["weekend"],
+    dayTypes: [...WEEKEND],
     stations: ["WTC", "Exchange Place"],
     refs: [{ label: "CBS", url: "https://www.cbsnews.com/newyork/news/weekend-path-service-resumes-at-exchange-place-world-trade-center" }],
   },
@@ -61,7 +63,7 @@ export const PLOT_NOTES: PlotNote[] = [
     end: "2016-12",
     title: "33rd St line closed weekends",
     body: "Weekend service on the 33rd St line was suspended (Aug–Dec 2016) for signal upgrades. PATH ran Hoboken–WTC trains plus shuttle buses from WTC, so WTC weekend ridership roughly doubled (Exchange Place's rose ~40%), while Hoboken's and Newport's fell. Full weekend service resumed Dec 24.",
-    dayTypes: ["weekend"],
+    dayTypes: [...WEEKEND],
     stations: [...UPTOWN, "Hoboken", "Newport", "Exchange Place", "WTC"],
     refs: [{ label: "CBS", url: "https://www.cbsnews.com/newyork/news/weekend-path-service-suspended" }],
   },
@@ -72,7 +74,7 @@ export const PLOT_NOTES: PlotNote[] = [
     end: "2018-10",
     title: "33rd St line closed weekends (PTC)",
     body: "Weekend service on the 33rd St line was mostly suspended (Jul–Oct 2018) for Positive Train Control work, and Hoboken–WTC trains didn't run on weekends. WTC and Exchange Place absorbed many of those riders.",
-    dayTypes: ["weekend"],
+    dayTypes: [...WEEKEND],
     stations: [...UPTOWN, "Hoboken", "Newport", "Exchange Place", "WTC"],
     refs: [{ label: "Wikipedia", url: "https://en.wikipedia.org/wiki/Journal_Square%E2%80%9333rd_Street_(via_Hoboken)" }],
   },
@@ -83,7 +85,7 @@ export const PLOT_NOTES: PlotNote[] = [
     end: "2020-12",
     title: "WTC closed most weekends",
     body: "WTC was closed on weekends (except major holiday weekends) from Jan 5, 2019 through Dec 2020, for Sandy tunnel repairs; Newark–WTC trains ended at Exchange Place.",
-    dayTypes: ["weekend"],
+    dayTypes: [...WEEKEND],
     stations: ["WTC", "Exchange Place"],
     refs: [{ label: "Mass Transit", url: "https://www.masstransitmag.com/rail/infrastructure/article/21039277/sandy-storm-repairs-remove-paths-wtc-station-from-service-during-weekends-in-2019-and-2020" }],
   },

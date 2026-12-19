@@ -1,53 +1,57 @@
 import { describe, expect, it } from 'vitest'
 import type { PlotNote } from './annotations'
 import { computeBaselines, noteExclusions } from './baselines'
+import { MONTHLY_COLS, type MetricDayTypeCol } from './dayTypes'
 import type { StationData } from './RidesPlot'
 
 describe('noteExclusions', () => {
   it('expands notes into station × month × day-type cells (across a year boundary)', () => {
     const note: PlotNote = {
       id: 'x', code: 'x', start: '2018-11', end: '2019-01', title: '', body: '', refs: [],
-      stations: ['WTC', 'Exchange Place'], dayTypes: ['weekend', 'holiday'],
+      stations: ['WTC', 'Exchange Place'], dayTypes: ['sunday', 'holiday'],
     }
     const cells = noteExclusions([note]).map(({ station, month, dayType }) => `${station}|${month}|${dayType}`)
     expect(cells).toEqual([
-      'WTC|2018-11|weekend', 'WTC|2018-11|holiday', 'Exchange Place|2018-11|weekend', 'Exchange Place|2018-11|holiday',
-      'WTC|2018-12|weekend', 'WTC|2018-12|holiday', 'Exchange Place|2018-12|weekend', 'Exchange Place|2018-12|holiday',
-      'WTC|2019-01|weekend', 'WTC|2019-01|holiday', 'Exchange Place|2019-01|weekend', 'Exchange Place|2019-01|holiday',
+      'WTC|2018-11|sunday', 'WTC|2018-11|holiday', 'Exchange Place|2018-11|sunday', 'Exchange Place|2018-11|holiday',
+      'WTC|2018-12|sunday', 'WTC|2018-12|holiday', 'Exchange Place|2018-12|sunday', 'Exchange Place|2018-12|holiday',
+      'WTC|2019-01|sunday', 'WTC|2019-01|holiday', 'Exchange Place|2019-01|sunday', 'Exchange Place|2019-01|holiday',
     ])
   })
 })
 
-/** WTC, Jan of each year 2016–2019, with the given weekend avgs (weekday constant). */
+/** WTC, Jan of each year 2016–2019, with the given weekend avgs (Saturday's and Sunday's the same; weekday
+ *  constant). */
 function station(weekends: number[]): Map<string, StationData> {
   const years = [2016, 2017, 2018, 2019]
+  const zeros = Object.fromEntries(MONTHLY_COLS.map(c => [c, [0, 0, 0, 0]])) as Record<MetricDayTypeCol, number[]>
   return new Map([['WTC', {
+    ...zeros,
     months: years.map(y => new Date(y, 0, 1)),
     avg_weekday: [100, 100, 100, 100],
     avg_weekend: weekends,
-    avg_holiday: [0, 0, 0, 0],
-    total_weekday: [0, 0, 0, 0],
-    total_weekend: [0, 0, 0, 0],
-    total_holiday: [0, 0, 0, 0],
+    avg_saturday: weekends,
+    avg_sunday: weekends,
   }]])
 }
 
+/** Jan's baselines, with WTC's Saturdays excluded in `months`. */
 const jan = (stations: Map<string, StationData>, nYears: number, months: string[]) => {
-  const bl = computeBaselines(stations, nYears, months.map(month => ({ station: 'WTC', month, dayType: 'weekend' })))
-  const { avg_weekday, avg_weekend } = bl.get('WTC')!
-  return { weekday: avg_weekday[0], weekend: avg_weekend[0] }
+  const bl = computeBaselines(stations, nYears, months.map(month => ({ station: 'WTC', month, dayType: 'saturday' })))
+  const { avg_weekday, avg_weekend, avg_saturday, avg_sunday } = bl.get('WTC')!
+  return { weekday: avg_weekday[0], weekend: avg_weekend[0], saturday: avg_saturday[0], sunday: avg_sunday[0] }
 }
 
 describe('computeBaselines', () => {
   const stations = station([10, 20, 30, 3])
+  const window = (20 + 30 + 3) / 3
   it('averages the window when nothing is excluded', () => {
-    expect(jan(stations, 3, [])).toEqual({ weekday: 100, weekend: (20 + 30 + 3) / 3 })
+    expect(jan(stations, 3, [])).toEqual({ weekday: 100, weekend: window, saturday: window, sunday: window })
   })
-  it('skips excluded cells, only for their day type', () => {
-    expect(jan(stations, 3, ['2019-01'])).toEqual({ weekday: 100, weekend: 25 })
+  it('skips excluded cells, for the columns covering their day type (a Saturday: Saturday\'s and the weekend\'s)', () => {
+    expect(jan(stations, 3, ['2019-01'])).toEqual({ weekday: 100, weekend: 25, saturday: 25, sunday: window })
   })
   it('falls back to the latest non-excluded pre-window year', () => {
-    expect(jan(stations, 1, ['2019-01'])).toEqual({ weekday: 100, weekend: 30 })
-    expect(jan(stations, 1, ['2019-01', '2018-01'])).toEqual({ weekday: 100, weekend: 20 })
+    expect(jan(stations, 1, ['2019-01'])).toEqual({ weekday: 100, weekend: 30, saturday: 30, sunday: 3 })
+    expect(jan(stations, 1, ['2019-01', '2018-01'])).toEqual({ weekday: 100, weekend: 20, saturday: 20, sunday: 3 })
   })
 })

@@ -9,13 +9,6 @@ import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam, type DayType } from "./dayTy
 import { useEntriesVsExits, type RawDayType } from "./entries-vs-exits-data"
 import { Tooltip } from "./Tooltip"
 
-// Map a picker day-type to the underlying raw types it covers.
-const PICKER_TO_RAW: Record<DayType, RawDayType[]> = {
-  weekday: ['weekday'],
-  weekend: ['saturday', 'sunday'],
-  holiday: ['holiday'],
-}
-
 const ENTRY_GREEN = '#2e7d32'
 const EXIT_ORANGE = '#ef6c00'
 const RATIO_YELLOW = '#fbc02d'
@@ -91,8 +84,7 @@ export default function EntriesVsExitsBars({
 
   const agg = useMemo(() => {
     if (!data || !fromYm || !toYm) return null
-    // Expand picker day-types to underlying raw day-types.
-    const rawTypes: RawDayType[] = (activeDayTypes as DayType[]).flatMap(t => PICKER_TO_RAW[t] ?? [])
+    const rawTypes = activeDayTypes as RawDayType[]
     const totalsByStation = new Map<string, { entries: number, exits: number }>()
     const totalDays: Record<RawDayType, number> = { weekday: 0, saturday: 0, sunday: 0, holiday: 0 }
     const selectedYms = data.all_yms.filter(ym => ym >= fromYm && ym <= toYm)

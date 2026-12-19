@@ -1,7 +1,8 @@
 /** Pre-COVID "Recovery" baselines (per station × day type × calendar month),
  *  minus station-months affected by known service disruptions. */
 import type { PlotNote } from "./annotations"
-import type { MetricDayTypeCol, StationBaseline, StationData } from "./RidesPlot"
+import { DAY_COL_DAYS, MONTHLY_COLS, type DayCol } from "./dayTypes"
+import type { StationBaseline, StationData } from "./RidesPlot"
 
 const { floor } = Math
 
@@ -26,8 +27,6 @@ export function noteExclusions(notes: PlotNote[]): Exclusion[] {
   return exclusions
 }
 
-const BASELINE_COLS: MetricDayTypeCol[] = ["avg_weekday", "avg_weekend", "avg_holiday", "total_weekday", "total_weekend", "total_holiday"]
-
 /** Per-station, per-calendar-month means over `nYears` pre-COVID years (ending
  *  2019), skipping `exclusions`. A calendar month whose baseline-year values
  *  are all excluded falls back to the latest non-excluded value before the
@@ -42,8 +41,9 @@ export function computeBaselines(
   const baselines = new Map<string, StationBaseline>()
   for (const [name, sd] of stations) {
     const bl = {} as StationBaseline
-    for (const col of BASELINE_COLS) {
-      const dayType = col.slice(col.indexOf('_') + 1)
+    for (const col of MONTHLY_COLS) {
+      // A column is excluded where any of its days is (`weekend` where Saturday's or Sunday's is).
+      const days = DAY_COL_DAYS[col.slice(col.indexOf('_') + 1) as DayCol]
       const sums = new Array(12).fill(0)
       const counts = new Array(12).fill(0)
       const fallbacks: ({ yr: number, v: number } | undefined)[] = new Array(12).fill(undefined)
@@ -53,7 +53,7 @@ export function computeBaselines(
         if (yr > 2019) continue
         const mo = m.getMonth()
         const mm = String(mo + 1).padStart(2, '0')
-        if (excludeSet.has(`${name}|${yr}-${mm}|${dayType}`)) continue
+        if (days.some(d => excludeSet.has(`${name}|${yr}-${mm}|${d}`))) continue
         const v = sd[col][i]
         if (yr < startYear) {
           const fb = fallbacks[mo]

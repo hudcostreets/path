@@ -4,11 +4,11 @@
  * its canonical query, its meta (title, description), and its SVG. The series come from `src/hourly-view.ts`, which
  * `HourlyPlot` draws too.
  */
-import { DAY_TYPES as PICKER_DAY_TYPES, dayTypesParam } from '../../src/dayTypes'
+import { dayCols, dayTypesParam, type DayType } from '../../src/dayTypes'
 import { HOUR_LABELS, WEEK_SEGMENTS } from '../../src/hour-of-week'
 import {
     type Direction, type GroupBy, type HourlyRow, type HourlySeries, type HourlyView, type YmRange,
-    PICKER_TO_RAW, barOffset, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes, hourlyOrderKind,
+    barOffset, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes, hourlyOrderKind,
     hourlyOrderParam, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
     weekendSplittable, xAxisParam,
 } from '../../src/hourly-view'
@@ -27,7 +27,7 @@ export interface HourlyParams {
     week: boolean
     /** Canonical names (`?s=`, home only); every station when unfiltered. */
     stations: string[]
-    /** The picker's day types (`?d=`): weekday / weekend / holiday. */
+    /** The picker's day types (`?d=`): weekday / Saturday / Sunday / holiday. */
     dayTypes: string[]
     /** `?hw`, where the view can split its weekend (`weekendSplittable`); else `false`. */
     splitWeekend: boolean
@@ -68,7 +68,7 @@ export function hourlyParams(sp: URLSearchParams, station?: StationInfo): Hourly
         stations: station ? [station.station] : stationsParam.decode(get(sp, 's')),
         dayTypes,
         splitWeekend: splitWeekendParam.decode(get(sp, 'hw'))
-            && weekendSplittable({ groupBy, week, dayTypes: dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []) }),
+            && weekendSplittable({ groupBy, week, dayTypes: dayTypes as DayType[] }),
         ym: ym && { from: ym[0], to: ym[1] },
         mode: mode && mode !== modes[0] && modes.includes(mode) ? mode : null,
         order: order?.kind === hourlyOrderKind(groupBy) ? order : null,
@@ -122,7 +122,7 @@ export function hourlyView(p: HourlyParams, data: HourlyData): HourlyView {
         week: p.week,
         // An empty filter means every station, as on the page.
         stations: (p.stations.length ? p.stations : [...STATIONS]).map(s => toShortName(s)!),
-        dayTypes: p.dayTypes.flatMap(d => PICKER_TO_RAW[d] ?? []),
+        dayTypes: p.dayTypes as DayType[],
         dateRange,
         splitWeekend: p.splitWeekend,
         mode: p.mode,
@@ -146,12 +146,14 @@ export function scopeLabel(p: HourlyParams): string {
     return `${p.stations.length} stations`
 }
 
-const DAY_TYPE_PLURALS: Record<string, string> = { weekday: 'Weekdays', weekend: 'Weekends', holiday: 'Holidays' }
+const DAY_TYPE_PLURALS: Record<string, string> = {
+    weekday: 'Weekdays', saturday: 'Saturdays', sunday: 'Sundays', weekend: 'Weekends', holiday: 'Holidays',
+}
 
-/** The picker's day types, in picker order; the week axis leaves holidays out. */
+/** The picker's day types, in picker order (Saturday and Sunday together as Weekends); the week axis leaves holidays
+ *  out. */
 export function dayTypesLabel(p: HourlyParams): string {
-    const shown = PICKER_DAY_TYPES.filter(d => p.dayTypes.includes(d) && !(p.week && d === 'holiday'))
-    return shown.map(d => DAY_TYPE_PLURALS[d]).join(' + ')
+    return dayCols(p.dayTypes).filter(d => !(p.week && d === 'holiday')).map(d => DAY_TYPE_PLURALS[d]).join(' + ')
 }
 
 export function rangeLabel(r: YmRange | undefined): string {

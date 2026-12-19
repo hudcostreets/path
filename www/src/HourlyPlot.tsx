@@ -9,24 +9,20 @@ import { Data, Legend } from "plotly.js"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
-import { dayTypeColors } from "./day-type-colors"
 import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { StationDropdown } from "./StationDropdown"
 import type { StationGroup } from "./stations"
-import {
-  DAY_TYPES as PICKER_DAY_TYPES,
-  DAY_TYPE_LABELS as PICKER_DAY_TYPE_LABELS,
-  type DayType as PickerDayType,
-} from "./dayTypes"
+import { DAY_TYPES, dayTypesLabel } from "./dayTypes"
+import { DayTypeDropdown } from "./DayTypeDropdown"
 import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName } from "./stations"
 import { WEEK_DIVIDERS, WEEK_HOURS, hourTicks, weekTicks } from "./hour-of-week"
 import { usePlotAreaWidth } from "./usePlotAreaWidth"
 import { si } from "./si"
 import {
-  PICKER_TO_RAW, STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
+  STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
   hourlyOrderParam, hourlyRows,
   hourlySeries, hourlyTitle, hourlyX, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
   weekendSplittable, xAxisParam, type DayType, type Direction, type GroupBy, type XAxis,
@@ -140,12 +136,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const setSelectedStations = onActiveStationsChange
   const pickerDayTypes = activeDayTypes
   const setPickerDayTypes = onActiveDayTypesChange
-  // Derived 4-value list (weekend expanded to sat+sun) for the existing data
-  // aggregation code that operates on raw day-types.
-  const selectedDayTypes = useMemo<DayType[]>(
-    () => (pickerDayTypes as PickerDayType[]).flatMap(d => PICKER_TO_RAW[d] ?? []),
-    [pickerDayTypes],
-  )
+  const selectedDayTypes = pickerDayTypes as DayType[]
 
   const splittable = weekendSplittable({ groupBy, week, dayTypes: selectedDayTypes })
   const splitWeekend = splittable && splitWeekendRaw
@@ -316,12 +307,11 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         </span>
       )
     }
-    if (pickerDayTypes.length < PICKER_DAY_TYPES.length) {
-      const parts = pickerDayTypes.map(dt => PICKER_DAY_TYPE_LABELS[dt] ?? dt)
+    if (pickerDayTypes.length < DAY_TYPES.length) {
       badges.push(
         <span key="daytypes" className="filter-badge">
-          {parts.join(", ")}
-          <span className="clear-filter" onClick={() => setPickerDayTypes([...PICKER_DAY_TYPES])}>&times;</span>
+          {dayTypesLabel(pickerDayTypes)}
+          <span className="clear-filter" onClick={() => setPickerDayTypes([...DAY_TYPES])}>&times;</span>
         </span>
       )
     }
@@ -433,14 +423,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
             stationHref={s => stationPath(fromShortName(s))}
           />
         </>}
-        <StationDropdown
-          label="Day Types"
-          stations={[...PICKER_DAY_TYPES]}
-          colors={dayTypeColors(dark)}
-          selected={pickerDayTypes}
-          nameMap={PICKER_DAY_TYPE_LABELS}
-          onChange={v => setPickerDayTypes(v)}
-        />
+        <DayTypeDropdown selected={pickerDayTypes} onChange={setPickerDayTypes} />
       </div>
     </div>
   )

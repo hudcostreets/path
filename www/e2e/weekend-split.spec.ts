@@ -1,26 +1,29 @@
 import { test, expect, Page, Locator } from '@playwright/test'
 
 /**
- * The hourly plot's WEEKEND | SAT · SUN toggle (`?hw`): in 24h BY DAY TYPE, draws Saturday and Sunday as their own
- * series instead of one "Weekend". The week axis always splits them; other views average the day types together, so
- * the toggle shows only where it changes something.
+ * The WEEKEND | SAT · SUN toggles, by day type: draw Saturday and Sunday as their own series instead of one "Weekend".
+ * - Hourly (`?hw`), in 24h: the week axis always splits them; other views average the day types together, so the toggle
+ *   shows only where it changes something.
+ * - Rides (`?rw`), by day type (`?g=d`).
+ * Either shows only with both weekend days selected in the shared Day Types picker (`?d=`).
  */
 
-/** The hourly plot's container (its H2 id sits on an inner `<span>`). */
-function hourly(page: Page): Locator {
-  return page.locator(`xpath=(//*[@id='hourly']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+/** A plot's container (its H2 id sits on an inner `<span>`). */
+function plot(page: Page, id: 'hourly' | 'rides'): Locator {
+  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
 }
 
-async function legend(page: Page): Promise<string[]> {
-  const names = hourly(page).locator('.legend .traces .legendtext')
+async function legend(page: Page, id: 'hourly' | 'rides' = 'hourly'): Promise<string[]> {
+  const names = plot(page, id).locator('.legend .traces .legendtext')
   await names.first().waitFor({ timeout: 20_000 })
   return (await names.allTextContents()).map(n => n.trim())
 }
 
-const toggle = (page: Page, name: 'Weekend' | 'Sat · Sun') =>
-  hourly(page).getByRole('button', { name, exact: true })
+const toggle = (page: Page, name: 'Weekend' | 'Sat · Sun', id: 'hourly' | 'rides' = 'hourly') =>
+  plot(page, id).getByRole('button', { name, exact: true })
 
 const HW = /[?&]hw(&|$)/
+const RW = /[?&]rw(&|$)/
 
 test.describe('hourly weekend split (`?hw`)', () => {
   test('24h by day type: SAT · SUN splits Weekend into Saturday and Sunday; WEEKEND merges them back', async ({ page }) => {
@@ -46,5 +49,26 @@ test.describe('hourly weekend split (`?hw`)', () => {
     expect(counts).toEqual({ '/?hg=d&hx=w&hw': 0, '/?hg=r&hw': 0, '/?hg=d&d=wh&hw': 0 })
     // `?hw` without the weekend selected (`d=wh`: weekday + holiday) draws the plain view.
     expect(await legend(page)).toEqual(['Weekday', 'Holiday'])
+  })
+})
+
+test.describe('rides weekend split (`?rw`)', () => {
+  test('by day type: SAT · SUN splits Weekend into Saturday and Sunday; WEEKEND merges them back', async ({ page }) => {
+    await page.goto('/?g=d')
+    expect(await legend(page, 'rides')).toEqual(['Weekday', 'Weekend'])
+
+    await toggle(page, 'Sat · Sun', 'rides').click()
+    await expect(page).toHaveURL(RW)
+    await expect.poll(() => legend(page, 'rides')).toEqual(['Weekday', 'Saturday', 'Sunday'])
+
+    await toggle(page, 'Weekend', 'rides').click()
+    await expect(page).not.toHaveURL(RW)
+    await expect.poll(() => legend(page, 'rides')).toEqual(['Weekday', 'Weekend'])
+  })
+
+  test('one weekend day picked (`?d=ws`): no toggle, and its own series', async ({ page }) => {
+    await page.goto('/?g=d&d=ws&rw')
+    expect(await legend(page, 'rides')).toEqual(['Weekday', 'Saturday'])
+    expect(await toggle(page, 'Sat · Sun', 'rides').count()).toBe(0)
   })
 })
