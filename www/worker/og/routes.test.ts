@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { DAY_TYPE_ORDER } from '../../src/hourly-view'
+import { ridesOrderParam } from '../../src/rides-modes'
 import { hourlyParams } from './hourly'
 import { cardPageUrl, cardQuery, cardUrl, pageCard, parseCardUrl, routeOgMeta } from './routes'
 
 const O = 'http://localhost:8859'
+/** `?ro`: day types bottom to top. */
+const RO_D = ridesOrderParam.encode({ kind: 'd', order: [...DAY_TYPE_ORDER].reverse() })!
+/** `?ro`: stations in reverse. */
+const RO_S = ridesOrderParam.encode({ kind: 's', order: [...ridesOrderParam.decode('s0')!.order].reverse() })!
 const page = (path: string) => new URL(path, O)
 
 /** A page URL's card and page URLs, or `null` without a card. */
@@ -109,16 +115,63 @@ describe('pageCard', () => {
         ])
     })
 
+    it('cards the rides plot: `m`, `g`, `t`, `s`, `d`; `rm`, `ro`, `rw` where the view takes them; recovery\'s `b`, `x`', () => {
+        expect([
+            urls('/?p=r'),
+            urls('/?p=rides&m=t&g=d&t=p&rm=l&s=go&hx=w'),
+            urls('/?m=p&t=p&b=1&x=w&rm=l&p=r'),
+            urls('/?b=1&x=w&rm=s&p=r'),
+            urls('/?m=t&rm=s&p=r'),
+            urls('/?g=d&rw&p=r'),
+            urls('/?rw&d=wh&g=d&p=r'),
+            urls('/?rw&p=r'),
+            urls(`/?g=d&ro=${RO_D}&p=r`),
+            urls(`/?ro=${RO_D}&p=r`),
+            urls(`/?ro=${RO_S}&p=r`),
+        ]).toEqual([
+            [`${O}/og/rides.png`, `${O}/?p=r`],
+            [`${O}/og/rides.png?g=d&m=t&rm=l&s=go&t=p`, `${O}/?g=d&m=t&p=r&rm=l&s=go&t=p`],
+            [`${O}/og/rides.png?b=1&m=p&x=w`, `${O}/?b=1&m=p&p=r&x=w`],
+            [`${O}/og/rides.png?rm=s`, `${O}/?p=r&rm=s`],
+            [`${O}/og/rides.png?m=t`, `${O}/?m=t&p=r`],
+            [`${O}/og/rides.png?g=d&rw`, `${O}/?g=d&p=r&rw`],
+            [`${O}/og/rides.png?d=wh&g=d`, `${O}/?d=wh&g=d&p=r`],
+            [`${O}/og/rides.png`, `${O}/?p=r`],
+            [`${O}/og/rides.png?g=d&ro=${RO_D}`, `${O}/?g=d&p=r&ro=${RO_D}`],
+            [`${O}/og/rides.png`, `${O}/?p=r`],
+            [`${O}/og/rides.png?ro=${RO_S}`, `${O}/?p=r&ro=${RO_S}`],
+        ])
+    })
+
+    it("a station page's rides, recovery and rank plots: by day type, the station from the path", () => {
+        expect([
+            urls('/station/grove-street?p=r&m=p&g=s&s=go&b=1&rm=s'),
+            urls('/station/grove-street?p=r&m=t&rm=l&t=p&rw'),
+            urls(`/station/grove-street?p=r&ro=${RO_D}`),
+            urls('/station/wtc?d=wsuh&rw&m=t&t=p&p=c'),
+            urls('/station/wtc?p=recovery'),
+            urls('/station/harrison?d=w&rw&m=t&p=k'),
+        ]).toEqual([
+            [`${O}/og/rides.png?st=grove-street`, `${O}/station/grove-street?p=r`],
+            [`${O}/og/rides.png?m=t&rm=l&rw&st=grove-street&t=p`, `${O}/station/grove-street?m=t&p=r&rm=l&rw&t=p`],
+            [`${O}/og/rides.png?ro=${RO_D}&st=grove-street`, `${O}/station/grove-street?p=r&ro=${RO_D}`],
+            [`${O}/og/recovery.png?d=weh&rw&st=wtc`, `${O}/station/wtc?d=weh&p=c&rw`],
+            [`${O}/og/recovery.png?st=wtc`, `${O}/station/wtc?p=c`],
+            [`${O}/og/rank.png?d=w&st=harrison`, `${O}/station/harrison?d=w&p=k`],
+        ])
+    })
+
     it('no card: no section, an uncarded or foreign section, an unknown station', () => {
         expect([
             urls('/?hx=w'),
-            urls('/?p=rides'),
             urls('/?p=e'),
+            urls('/?p=c'),
+            urls('/?p=k'),
             urls('/bt?p=h'),
             urls('/bt?p=m'),
             urls('/station/nowhere?p=h'),
             urls('/station/grove-street?p=b'),
-        ]).toEqual([null, null, null, null, null, null, null])
+        ]).toEqual([null, null, null, null, null, null, null, null])
     })
 })
 
@@ -128,6 +181,9 @@ describe('parseCardUrl', () => {
             hourly: ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', ''],
             monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc'],
             'eve-bars': ['', 'd=e&s=-3w&ym=25-01,25-12'],
+            rides: ['', 'g=d&m=t&rm=l&s=go&t=p', 'b=1&m=p&x=w', 'm=t&st=wtc', 'g=d&rw', `ro=${RO_S}`],
+            recovery: ['st=wtc', 'd=weh&rw&st=grove-street'],
+            rank: ['st=harrison', 'd=w&st=harrison'],
         }
         for (const [kind, qs] of Object.entries(cards)) {
             const parsed = qs.map(q => {
@@ -140,11 +196,13 @@ describe('parseCardUrl', () => {
 
     it('rejects an unknown kind or station, or a station page\'s card it lacks', () => {
         expect([
-            parseCardUrl(new URL('/og/rides.png', O)),
+            parseCardUrl(new URL('/og/flow-map.png', O)),
             parseCardUrl(new URL('/og/hourly.png?st=nowhere', O)),
             parseCardUrl(new URL('/og/eve-bars.png?st=wtc', O)),
+            parseCardUrl(new URL('/og/recovery.png', O)),
+            parseCardUrl(new URL('/og/rank.png', O)),
             parseCardUrl(new URL('/og/eve-bars.svg', O)),
-        ]).toEqual([null, null, null, null])
+        ]).toEqual([null, null, null, null, null, null])
     })
 })
 

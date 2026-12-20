@@ -123,21 +123,31 @@ export interface Axis {
     svg: string
 }
 
-/** A left value axis with gridlines, for a chart in the box `(x, y, w, h)` whose values reach `max`; the bottom
- * `xLabelH` px are left for x labels. About `n` ticks (`ticks`). */
-export function yAxis(max: number, x: number, y: number, w: number, h: number, labelSize: number, xLabelH: number, n?: number): Axis {
-    const ts = ticks(Math.max(max, 1), n)
-    const top = ts[ts.length - 1]
-    const axisW = Math.max(...ts.map(t => textWidth(si(t), labelSize))) + 12
+/** A labelled axis value. */
+export interface Tick {
+    v: number
+    label: string
+}
+
+/** A left value axis with labelled gridlines at `ts`, for a chart in the box `(x, y, w, h)`; `lo` at the bottom, `hi`
+ * at the top (`hi < lo` turns it over: a rank's #1 on top). The bottom `xLabelH` px are left for x labels. */
+export function valueAxis(ts: Tick[], lo: number, hi: number, x: number, y: number, w: number, h: number, labelSize: number, xLabelH: number): Axis {
+    const axisW = Math.max(...ts.map(t => textWidth(t.label, labelSize))) + 12
     const plotX = x + axisW
     const plotW = w - axisW
     const plotH = h - xLabelH
-    const yOf = (v: number) => y + plotH - (v / top) * plotH
+    const yOf = (v: number) => y + plotH - (v - lo) / (hi - lo) * plotH
     const svg = ts.map(t =>
-        rect(plotX, yOf(t), plotW, 1, GRID)
-        + text(plotX - 10, yOf(t) + labelSize * 0.35, si(t), labelSize, { fill: MUTED, anchor: 'end' }),
+        rect(plotX, yOf(t.v), plotW, 1, GRID)
+        + text(plotX - 10, yOf(t.v) + labelSize * 0.35, t.label, labelSize, { fill: MUTED, anchor: 'end' }),
     ).join('')
     return { plotX, plotW, baseY: y + plotH, yOf, svg }
+}
+
+/** A value axis from 0 past `max`, SI-labelled: about `n` round ticks (`ticks`). */
+export function yAxis(max: number, x: number, y: number, w: number, h: number, labelSize: number, xLabelH: number, n?: number): Axis {
+    const ts = ticks(Math.max(max, 1), n)
+    return valueAxis(ts.map(v => ({ v, label: si(v) })), 0, ts[ts.length - 1], x, y, w, h, labelSize, xLabelH)
 }
 
 export interface LegendItem {

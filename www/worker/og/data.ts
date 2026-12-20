@@ -1,5 +1,6 @@
 /** The cards' data, read from R2 at the md5s this deploy's `.dvc`s name, once per isolate: `hourly.pqt`,
- *  `entries_vs_exits.pqt` (whose months also set the home page's default range), and `all.pqt` (the monthly plot's). */
+ *  `entries_vs_exits.pqt` (whose months also set the home page's default range), and `all.pqt` (the monthly, rides,
+ *  recovery and rank plots'). */
 import { parquetRead } from 'hyparquet'
 import ALL_DVC from '../../public/all.pqt.dvc'
 import EVE_DVC from '../../public/entries_vs_exits.pqt.dvc'
@@ -8,6 +9,7 @@ import { type EvePayload, evePayload } from '../../src/eve-view'
 import { hourlyRows } from '../../src/hourly-view'
 import { MONTHLY_PQT_COLUMNS, type MonthlyRow, monthlyRows } from '../../src/monthly-view'
 import { compressors } from '../../src/parquet-compressors'
+import { type ProcessedData, processRides, ridesRows } from '../../src/rides-view'
 import { dvcUrl } from './dvc'
 import type { HourlyData } from './hourly'
 
@@ -51,4 +53,8 @@ export const loadHourly = once(async (): Promise<HourlyData> => {
     return { rows: hourlyRows(raw), homeMonths: { from: yms[0], to: yms[yms.length - 1] } }
 })
 
-export const loadMonthly = once(async (): Promise<MonthlyRow[]> => monthlyRows(await readParquet(ALL_URL, MONTHLY_PQT_COLUMNS)))
+const loadAll = once(() => readParquet(ALL_URL, MONTHLY_PQT_COLUMNS))
+
+export const loadMonthly = once(async (): Promise<MonthlyRow[]> => monthlyRows(await loadAll()))
+
+export const loadRides = once(async (): Promise<ProcessedData> => processRides(ridesRows(await loadAll())))

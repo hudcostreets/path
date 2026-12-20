@@ -9,6 +9,8 @@ import { type CardMeta, sortedQuery } from './common'
 import { type EveParams, eveParams, evePageQuery } from './eve'
 import { type HourlyParams, hourlyPageQuery, hourlyParams } from './hourly'
 import { type MonthlyParams, monthlyPageQuery, monthlyParams } from './monthly'
+import { type RidesParams, ridesPageQuery, ridesParams } from './rides'
+import { type RankParams, type RecoveryParams, rankPageQuery, rankParams, recoveryPageQuery, recoveryParams } from './station'
 
 export interface OgMeta {
     title: string
@@ -18,11 +20,15 @@ export interface OgMeta {
 }
 
 /** A section's card, as the page URL shows it; its kind is the section's id (`/og/<kind>.png`). The home page cards
- *  its hourly, monthly and entries-vs-exits bars; a station page its hourly and monthly. */
+ *  its rides, monthly and hourly plots and entries-vs-exits bars; a station page its recovery, rides, rank, monthly
+ *  and hourly plots. */
 export type PageCard =
     | { kind: 'hourly', params: HourlyParams }
     | { kind: 'monthly', params: MonthlyParams }
     | { kind: 'eve-bars', params: EveParams }
+    | { kind: 'rides', params: RidesParams }
+    | { kind: 'recovery', params: RecoveryParams }
+    | { kind: 'rank', params: RankParams }
 
 const STATION_PATH = /^\/station\/([^/]+)\/?$/
 
@@ -38,6 +44,9 @@ function cardOf(kind: string, sp: URLSearchParams, station?: StationInfo): PageC
         case 'hourly': return { kind, params: hourlyParams(sp, station) }
         case 'monthly': return { kind, params: monthlyParams(sp, station) }
         case 'eve-bars': return station ? null : { kind, params: eveParams(sp) }
+        case 'rides': return { kind, params: ridesParams(sp, station) }
+        case 'recovery': return station ? { kind, params: recoveryParams(sp, station) } : null
+        case 'rank': return station ? { kind, params: rankParams(sp, station) } : null
         default: return null
     }
 }
@@ -58,6 +67,9 @@ function pageQuery(c: PageCard): [string, string][] {
         case 'hourly': return hourlyPageQuery(c.params)
         case 'monthly': return monthlyPageQuery(c.params)
         case 'eve-bars': return evePageQuery(c.params)
+        case 'rides': return ridesPageQuery(c.params)
+        case 'recovery': return recoveryPageQuery(c.params)
+        case 'rank': return rankPageQuery(c.params)
     }
 }
 

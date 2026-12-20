@@ -1,15 +1,17 @@
 /**
  * `GET /og/<kind>.png?…`: the card for a view (`routes.ts`), drawn from the deploy's data (`data.ts`; `hourly.ts`,
- * `monthly.ts`, `eve.ts`), rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a
+ * `monthly.ts`, `eve.ts`, `rides.ts`, `station.ts`), rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a
  * new version, so a card never outlives its data). Any failure redirects to the site's static card: an unfurl never
  * shows a broken image.
  */
 import RESVG from '@resvg/resvg-wasm/index_bg.wasm'
 import type { DrawnCard } from './common'
-import { loadEve, loadHourly, loadMonthly } from './data'
+import { loadEve, loadHourly, loadMonthly, loadRides } from './data'
 import { eveCard } from './eve'
 import { hourlyCard } from './hourly'
 import { monthlyCard } from './monthly'
+import { ridesCard } from './rides'
+import { rankCard, recoveryCard } from './station'
 import { ensureWasm, FONT_FILES, svgToPng } from './render'
 import { type PageCard, parseCardUrl } from './routes'
 
@@ -46,6 +48,9 @@ export async function drawCard(c: PageCard): Promise<DrawnCard> {
         case 'hourly': return hourlyCard(c.params, await loadHourly())
         case 'monthly': return monthlyCard(c.params, await loadMonthly())
         case 'eve-bars': return eveCard(c.params, await loadEve())
+        case 'rides': return ridesCard(c.params, await loadRides())
+        case 'recovery': return recoveryCard(c.params, await loadRides())
+        case 'rank': return rankCard(c.params, await loadRides())
     }
 }
 
