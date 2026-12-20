@@ -33,6 +33,7 @@ Directory listings come from the manifest, so a missing md5 can't show up until 
 
 - **The PDFs aren't on R2.** `files-manifest.mjs -c` finds all 38 `data/*.pdf` md5s missing (the 82 other files are there). The workspace PDFs match their `.dvc`s but aren't in the local DVX cache either, so they need committing to the cache and `dvx push`ing. Until then a PDF page shows the Worker's error.
 - **Production is still on Pages**, which has no `/api/files`, so the footer and omnibar links shouldn't ship to `pa.hccs.dev` before the cutover (`specs/section-dogi.md`, phase 3).
+- **Table display** is file-tree's: rows labeled from 0, midnight timestamps as `2013-01-01 00:00Z`, no digit grouping, and pandas' index columns (`month`, `station` in the per-year files) last. Spec'd upstream as `$c/js/file-tree/specs/parquet-display-defaults.md`, along with the listing's phone-width fixes that `FilesPage.{tsx,scss}` works around for now (sizes on one line, `<wbr>`s in names, the empty "modified" column hidden).
 
 ## Models to copy
 
