@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type DvxManifest, DvxStore, dvxInfo } from './files'
+import { type DvxManifest, DvxStore, cacheControl, dvxInfo } from './files'
 
 const md5 = (n: number) => n.toString(16).padStart(32, '0')
 const DVC = 'outs:\n- md5: …\n'
@@ -192,5 +192,27 @@ describe('dvxInfo', () => {
             versions: [{ ...M.commits[1], md5: md5(30), size: 3 }],
         })
         expect(dvxInfo(M, 'data/nope.pqt')).toBe(null)
+    })
+})
+
+describe('cacheControl', () => {
+    it("caches a commit's tree for good, and the deployed one until the next deploy, roughly", () => {
+        expect([
+            '@1234567/data/2024.pqt',
+            `@${SHA[1]}/data/`,
+            '@1234567',
+            'data/2024.pqt',
+            'data/',
+            '',
+            '@nothex/data/2024.pqt',
+        ].map(cacheControl)).toEqual([
+            'public, max-age=31536000, immutable',
+            'public, max-age=31536000, immutable',
+            'public, max-age=31536000, immutable',
+            'public, max-age=300',
+            'public, max-age=300',
+            'public, max-age=300',
+            'public, max-age=300',
+        ])
     })
 })

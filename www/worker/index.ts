@@ -7,7 +7,7 @@
  * `run_worker_first` (`wrangler.toml`) sends only page routes, `/og/*` and `/api/*` here; assets and data skip the Worker.
  */
 import { createHandlers } from '@rdub/file-tree/server'
-import { type DvxManifest, DvxStore, dvxInfo } from './files'
+import { type DvxManifest, DvxStore, cacheControl, dvxInfo } from './files'
 import FILES from './files.json'
 import { loadHourly } from './og/data'
 import { md5Url } from './og/dvc'
@@ -18,10 +18,21 @@ import { type OgEnv, serveCard } from './og/serve'
 
 const MANIFEST = FILES as DvxManifest
 const FILES_API = '/api/files'
+const YEAR = 365 * 24 * 60 * 60
 const files = createHandlers(DvxStore(MANIFEST, {
     // Imports committed to git (the PANYNJ PDFs) aren't in the DVX cache; GitHub serves them, with `Range`, by commit.
     url: o => o.git ? `https://raw.githubusercontent.com/${MANIFEST.repo}/${o.sha}/${o.path}` : md5Url(o.md5),
+    // Each URL is an md5 or a commit's file, so its bytes never change. Only those bytes are cached, though: a 404 is an
+    // md5 not pushed yet, or not at all, and a later push fixes it.
+    fetch: (url, init) => fetch(url, { ...init, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': YEAR, '300-599': -1 } } }),
 }), { basePath: FILES_API, corsOrigin: null })
+
+function withCaching(res: Response, url: URL): Response {
+    if (res.status !== 200 && res.status !== 206) return res
+    const out = new Response(res.body, res)
+    out.headers.set('Cache-Control', cacheControl(url.searchParams.get('path') ?? url.searchParams.get('prefix') ?? ''))
+    return out
+}
 
 function dvxResponse(url: URL): Response {
     const path = url.searchParams.get('path') ?? ''
@@ -50,9 +61,9 @@ export default {
             return reviewPage(url.origin, await loadHourly())
         }
         if (url.pathname.startsWith('/api/')) {
-            if (url.pathname === '/api/dvx') return dvxResponse(url)
+            if (url.pathname === '/api/dvx') return withCaching(dvxResponse(url), url)
             const res = url.pathname.startsWith(`${FILES_API}/`) ? await files.handle(request) : null
-            return res ?? Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
+            return res ? withCaching(res, url) : Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }
 
         const response = await env.ASSETS.fetch(request)

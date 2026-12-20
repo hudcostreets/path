@@ -110,6 +110,11 @@ export function dvxInfo(m: DvxManifest, path: string): DvxInfo | null {
     }
 }
 
+/** `Cache-Control` for a key's listing or bytes: `@<commit>/…` is a commit's tree, which never changes; the rest is the deployed manifest's, which changes with the next deploy. */
+export function cacheControl(key: string): string {
+    return AT.test(key) ? 'public, max-age=31536000, immutable' : 'public, max-age=300'
+}
+
 export function DvxStore(m: DvxManifest, opts: DvxStoreOptions): Store {
     const byPath = new Map(m.files.map(f => [f.path, f]))
     const get = opts.fetch ?? ((url, init) => fetch(url, init))
