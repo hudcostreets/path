@@ -130,11 +130,16 @@ test("a file previews in place, and parquet reads as pandas prints it: index fir
   await expect(preview.getByText(/^rows /)).toHaveText('rows 1–3 / 3')
 })
 
-test("a file's `.dvc` page shows its spec and versions, each linking to the file as of its commit, or marked unavailable", async ({ page }) => {
-  await page.route('**/api/dvx?*', route =>
+/** Answers `/api/dvx` for `DVX.path` with `info`. */
+function routeDvx(page: Page, info: typeof DVX = DVX) {
+  return page.route('**/api/dvx?*', route =>
     new URL(route.request().url()).searchParams.get('path') === DVX.path
-      ? route.fulfill({ json: DVX })
+      ? route.fulfill({ json: info })
       : route.fulfill({ status: 404, json: { error: 'not DVX-tracked here' } }))
+}
+
+test("a file's `.dvc` page shows its spec and versions, each linking to the file as of its commit, or marked unavailable", async ({ page }) => {
+  await routeDvx(page)
   await page.goto('/files/data/2024.pqt.dvc')
   await expect(page).toHaveTitle('2024.pqt.dvc – PATH Data Files – Hudson County Complete Streets')
   await expect(page.locator('.dvc-summary')).toHaveText('2024.pqt · 13.0 KB · in the DVX cache · on GitHub')
@@ -157,6 +162,18 @@ test("a file's `.dvc` page shows its spec and versions, each linking to the file
   ])
   await page.locator('.dvc-unavailable').hover()
   await expect(page.getByRole('tooltip')).toHaveText("This version's bytes were never pushed to the DVX cache, so it can't be opened.")
+})
+
+test("at phone width, a `.dvc` page's versions fit the screen, even with a long `snake_case` word in a subject", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await routeDvx(page, { ...DVX, versions: [{ ...DVX.versions[0], subject: 'Run avg_weekday_month_grouped' }, ...DVX.versions.slice(1)] })
+  await page.goto('/files/data/2024.pqt.dvc')
+  await expect(page.locator('.dvc-versions tbody tr')).toHaveCount(3)
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement
+    return { scrollWidth, clientWidth }
+  })
+  expect(scrollWidth).toBe(clientWidth)
 })
 
 test('the home page links to it', async ({ page }) => {

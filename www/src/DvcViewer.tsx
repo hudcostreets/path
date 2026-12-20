@@ -1,5 +1,6 @@
 import { fmtSize, type ViewerProps } from "@rdub/file-tree/react"
 import { useQuery } from "@tanstack/react-query"
+import { Fragment } from "react"
 import { Link } from "react-router-dom"
 import { currentPath, type DvxInfo } from "./dvx"
 import { Tooltip } from "./Tooltip"
@@ -9,6 +10,11 @@ async function fetchInfo(path: string): Promise<DvxInfo> {
   if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${res.status}`)
   return res.json()
 }
+
+/** A `<wbr>` after each `_`, where browsers don't break lines: a subject naming `avg_weekday_month_grouped` would otherwise
+ *  widen the versions table past a phone's screen. (Not after `.`, which would split versions like `2024.11.0`.) */
+const breakable = (text: string) =>
+  text.split(/(?<=_)(?=.)/).map((s, i) => <Fragment key={i}>{i > 0 && <wbr />}{s}</Fragment>)
 
 /** `/files/<path>.dvc`: how a DVX-tracked file is made (its `.dvc`), and its versions, each openable as of its commit. */
 export default function DvcViewer({ path }: ViewerProps) {
@@ -59,7 +65,7 @@ export default function DvcViewer({ path }: ViewerProps) {
                   )}
                 </td>
                 <td className="dvc-commit">
-                  <a href={`${gh}/commit/${v.sha}`}><code>{sha}</code></a> <span className="dvc-subject">{v.subject}</span>
+                  <a href={`${gh}/commit/${v.sha}`}><code>{sha}</code></a> <span className="dvc-subject">{breakable(v.subject)}</span>
                 </td>
                 <td className="dvc-num">{fmtSize(v.size)}</td>
                 <td className="dvc-md5"><code>{v.md5.slice(0, 8)}</code></td>

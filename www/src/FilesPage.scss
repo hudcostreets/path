@@ -85,5 +85,7 @@
   .dvc-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   @media (max-width: 600px) {
     .dvc-md5 { display: none; }
+    // Under the date, so the column is a date wide.
+    .dvc-latest, .dvc-unavailable { display: block; margin-left: 0; }
   }
 }
