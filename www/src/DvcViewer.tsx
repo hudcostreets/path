@@ -2,6 +2,7 @@ import { fmtSize, type ViewerProps } from "@rdub/file-tree/react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { currentPath, type DvxInfo } from "./dvx"
+import { Tooltip } from "./Tooltip"
 
 async function fetchInfo(path: string): Promise<DvxInfo> {
   const res = await fetch(`/api/dvx?path=${encodeURIComponent(path)}`)
@@ -45,10 +46,17 @@ export default function DvcViewer({ path }: ViewerProps) {
             const sha = v.sha.slice(0, 7)
             const latest = i === 0 && !data.uncommitted
             return (
-              <tr key={v.sha}>
+              <tr key={v.sha} className={v.missing ? "dvc-missing" : undefined}>
                 <td className="dvc-date">
-                  <Link to={latest ? `/files/${file}` : `/files/@${sha}/${file}`}>{v.date.slice(0, 10)}</Link>
+                  {v.missing
+                    ? v.date.slice(0, 10)
+                    : <Link to={latest ? `/files/${file}` : `/files/@${sha}/${file}`}>{v.date.slice(0, 10)}</Link>}
                   {latest && <span className="dvc-latest">latest</span>}
+                  {v.missing && (
+                    <Tooltip content="This version's bytes were never pushed to the DVX cache, so it can't be opened.">
+                      <span className="dvc-unavailable" tabIndex={0}>unavailable</span>
+                    </Tooltip>
+                  )}
                 </td>
                 <td className="dvc-commit">
                   <a href={`${gh}/commit/${v.sha}`}><code>{sha}</code></a> <span className="dvc-subject">{v.subject}</span>

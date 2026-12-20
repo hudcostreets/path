@@ -22,7 +22,7 @@ const M: DvxManifest = {
         { path: 'data/2024.pqt', md5: md5(10), size: 10, dvc: DVC, versions: [
             { md5: md5(10), size: 10 },
             { c: 0, md5: md5(11), size: 9 },
-            { c: 1, md5: md5(12), size: 8 },
+            { c: 1, md5: md5(12), size: 8, missing: true },
             { c: 2, md5: md5(13), size: 7 },
         ] },
         { path: 'data/bt/traffic.pqt', md5: md5(30), size: 3, dvc: DVC, versions: [{ c: 1, md5: md5(30), size: 3 }] },
@@ -169,7 +169,7 @@ describe('DvxStore.get', () => {
 })
 
 describe('dvxInfo', () => {
-    it("is a file's `.dvc` and committed versions, newest first, and its uncommitted change", () => {
+    it("is a file's `.dvc` and committed versions, newest first (flagging those not in the cache), and its uncommitted change", () => {
         expect(dvxInfo(M, 'data/2024.pqt')).toEqual({
             path: 'data/2024.pqt',
             size: 10,
@@ -178,7 +178,7 @@ describe('dvxInfo', () => {
             dvc: DVC,
             versions: [
                 { ...M.commits[0], md5: md5(11), size: 9 },
-                { ...M.commits[1], md5: md5(12), size: 8 },
+                { ...M.commits[1], md5: md5(12), size: 8, missing: true },
                 { ...M.commits[2], md5: md5(13), size: 7 },
             ],
             uncommitted: { md5: md5(10), size: 10 },

@@ -16,8 +16,9 @@ export interface DvxInfo {
   repo: string
   /** The `.dvc`'s text. */
   dvc: string
-  /** Newest first: the commits that changed its bytes, each with the bytes it introduced. */
-  versions: (DvxCommit & { md5: string, size: number })[]
+  /** Newest first: the commits that changed its bytes, each with the bytes it introduced; `missing` when those bytes
+   *  aren't in the DVX cache (never pushed), so the version can't be opened. */
+  versions: (DvxCommit & { md5: string, size: number, missing?: true })[]
   /** Set when the `.dvc` has an uncommitted change: the version it describes, which no commit holds yet. */
   uncommitted?: { md5: string, size: number }
 }

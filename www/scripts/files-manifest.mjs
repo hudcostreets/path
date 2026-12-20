@@ -10,6 +10,9 @@
 //
 // History needs a full clone: a shallow one gives each file one version.
 //
+// Versions whose md5 isn't on R2 (a stage's output that was never pushed) get `missing: true`, which the `.dvc` page
+// shows as unavailable; this checks every DVX-cache md5 (a few seconds), so the build needs the network.
+//
 // `-c`: also check that each file's current bytes are where the Worker will look (R2 by md5, or GitHub at a commit),
 // at the size its `.dvc` says. `-a`: every version's. Exits nonzero naming the ones that aren't.
 import { execFileSync } from 'node:child_process'
@@ -137,36 +140,67 @@ function objectUrl(manifest, f, v) {
   return v.c === undefined ? null : rawUrl(manifest.commits[v.c].sha, f.path)
 }
 
+/** Runs `fn` on each of `items`, `n` at a time. */
+async function pool(items, n, fn) {
+  const queue = [...items]
+  await Promise.all(Array.from({ length: n }, async () => {
+    for (let x; (x = queue.shift());) await fn(x)
+  }))
+}
+
+/** A 1-byte `GET` of `url`: its status, and the object's total size if it's there. */
+async function probe(url, fetchFn) {
+  const res = await fetchFn(url, { headers: { Range: 'bytes=0-0' } })
+  await res.arrayBuffer()
+  const total = res.status === 206 ? Number(/\/(\d+)$/.exec(res.headers.get('content-range') ?? '')?.[1]) : Number(res.headers.get('content-length'))
+  return { status: res.status, ok: res.ok, total }
+}
+
+/** Sets `missing: true` on each DVX-cache version whose md5 isn't on R2. Git-tracked imports are read from GitHub, so
+ *  aren't checked. Throws on any other answer: an error status, or an object of another size than its `.dvc` says. */
+export async function markMissing(manifest, fetchFn = fetch) {
+  const versions = manifest.files.filter(f => !f.git).flatMap(f => f.versions)
+  const sizes = new Map(versions.map(v => [v.md5, v.size]))
+  const missing = new Set()
+  const errors = []
+  await pool([...sizes.keys()], 8, async md5 => {
+    const url = cacheUrl(md5)
+    const { status, ok, total } = await probe(url, fetchFn)
+    if (status === 404) missing.add(md5)
+    else if (!ok) errors.push(`HTTP ${status}: ${url}`)
+    else if (total !== sizes.get(md5)) errors.push(`${total} bytes, .dvc says ${sizes.get(md5)}: ${url}`)
+  })
+  if (errors.length) throw new Error(errors.sort().join('\n'))
+  for (const v of versions) if (missing.has(v.md5)) v.missing = true
+}
+
 /** `[{ path, md5, url, problem }]` for each checked version that isn't at its URL at its `.dvc`'s size. */
 async function check(manifest, all) {
   const targets = manifest.files.flatMap(f => (all ? f.versions : f.versions.slice(0, 1)).map(v => ({ f, v })))
   const out = []
-  const queue = [...targets]
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    for (let t; (t = queue.shift());) {
-      const { f, v } = t
-      const url = objectUrl(manifest, f, v)
-      const at = v.c === undefined ? 'uncommitted' : manifest.commits[v.c].sha.slice(0, 7)
-      const bad = problem => out.push({ path: f.path, at, md5: v.md5, problem })
-      if (!url) { bad('git-tracked and uncommitted'); continue }
-      const res = await fetch(url, { headers: { Range: 'bytes=0-0' } })
-      await res.arrayBuffer()
-      if (res.status === 404) { bad(`missing: ${url}`); continue }
-      if (!res.ok) { bad(`HTTP ${res.status}: ${url}`); continue }
-      const total = res.status === 206 ? Number(/\/(\d+)$/.exec(res.headers.get('content-range') ?? '')?.[1]) : Number(res.headers.get('content-length'))
-      if (total !== v.size) bad(`${total} bytes, .dvc says ${v.size}: ${url}`)
-    }
-  }))
+  await pool(targets, 8, async ({ f, v }) => {
+    const url = objectUrl(manifest, f, v)
+    const at = v.c === undefined ? 'uncommitted' : manifest.commits[v.c].sha.slice(0, 7)
+    const bad = problem => out.push({ path: f.path, at, md5: v.md5, problem })
+    if (!url) return bad('git-tracked and uncommitted')
+    const { status, ok, total } = await probe(url, fetch)
+    if (status === 404) return bad(`missing: ${url}`)
+    if (!ok) return bad(`HTTP ${status}: ${url}`)
+    if (total !== v.size) bad(`${total} bytes, .dvc says ${v.size}: ${url}`)
+  })
   return out.sort((a, b) => a.path.localeCompare(b.path) || a.at.localeCompare(b.at))
 }
 
 async function main() {
   const manifest = buildManifest()
+  await markMissing(manifest)
   const json = JSON.stringify(manifest) + '\n'
   // Unchanged → untouched, so `wrangler dev`'s watcher doesn't rebuild for nothing.
   if (!existsSync(OUT) || readFileSync(OUT, 'utf8') !== json) writeFileSync(OUT, json)
-  const nv = manifest.files.reduce((n, f) => n + f.versions.length, 0)
-  console.error(`${OUT}: ${manifest.files.length} files, ${nv} versions, ${manifest.commits.length} commits, ${(json.length / 1024).toFixed(0)} KB`)
+  const versions = manifest.files.flatMap(f => f.versions)
+  const nv = versions.length
+  const nm = versions.filter(v => v.missing).length
+  console.error(`${OUT}: ${manifest.files.length} files, ${nv} versions (${nm} not in the DVX cache), ${manifest.commits.length} commits, ${(json.length / 1024).toFixed(0)} KB`)
 
   const all = process.argv.includes('-a')
   if (all || process.argv.includes('-c')) {

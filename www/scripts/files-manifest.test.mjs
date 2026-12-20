@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collapseVersions, parseDvc } from './files-manifest.mjs'
+import { cacheUrl, collapseVersions, markMissing, parseDvc } from './files-manifest.mjs'
 
 describe('parseDvc', () => {
     it("is the output's repo path, md5 and size", () => {
@@ -48,5 +48,46 @@ describe('collapseVersions', () => {
             { c: 9, md5: 'a', size: 3 },
         ])
         expect(collapseVersions([])).toEqual([])
+    })
+})
+
+describe('markMissing', () => {
+    const md5 = n => n.toString(16).padStart(32, '0')
+    /** A manifest whose `.pqt`s share md5s, and an import committed to git. */
+    const manifest = () => ({ repo: 'o/r', commits: [], files: [
+        { path: 'data/a.pdf', git: true, versions: [{ c: 0, md5: md5(1), size: 1 }] },
+        { path: 'data/a.pqt', versions: [{ c: 0, md5: md5(2), size: 2 }, { c: 1, md5: md5(3), size: 3 }, { c: 2, md5: md5(2), size: 2 }] },
+        { path: 'www/public/a.pqt', versions: [{ c: 1, md5: md5(3), size: 3 }] },
+    ] })
+    /** Answers a 1-byte `GET` of each URL in `objects` (URL → total size) with a 206, others with `status`. */
+    const server = (objects, status = 404) => {
+        const urls = []
+        const fetch = async url => {
+            urls.push(url)
+            return url in objects
+                ? new Response('x', { status: 206, headers: { 'Content-Range': `bytes 0-0/${objects[url]}` } })
+                : new Response('', { status })
+        }
+        return { fetch, urls }
+    }
+
+    it("flags each DVX-cache version whose md5 isn't on R2, probing each md5 once, and not git-tracked imports", async () => {
+        const m = manifest()
+        const { fetch, urls } = server({ [cacheUrl(md5(2))]: 2 })
+        await markMissing(m, fetch)
+        expect(urls.sort()).toEqual([cacheUrl(md5(2)), cacheUrl(md5(3))])
+        expect(m.files.map(f => f.versions)).toEqual([
+            [{ c: 0, md5: md5(1), size: 1 }],
+            [{ c: 0, md5: md5(2), size: 2 }, { c: 1, md5: md5(3), size: 3, missing: true }, { c: 2, md5: md5(2), size: 2 }],
+            [{ c: 1, md5: md5(3), size: 3, missing: true }],
+        ])
+    })
+
+    it("throws on an error status, or an object of another size than its `.dvc` says, and flags nothing", async () => {
+        const m = manifest()
+        await expect(markMissing(m, server({ [cacheUrl(md5(2))]: 5 }, 503).fetch)).rejects.toThrow(
+            `5 bytes, .dvc says 2: ${cacheUrl(md5(2))}\nHTTP 503: ${cacheUrl(md5(3))}`
+        )
+        expect(m).toEqual(manifest())
     })
 })

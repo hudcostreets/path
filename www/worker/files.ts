@@ -20,6 +20,8 @@ export interface DvxVersion {
     c?: number
     md5: string
     size: number
+    /** Its md5 isn't in the DVX cache on R2 (never pushed), so it can't be read. */
+    missing?: true
 }
 
 export interface DvxFile {
@@ -105,7 +107,7 @@ export function dvxInfo(m: DvxManifest, path: string): DvxInfo | null {
         git: !!f.git,
         repo: m.repo,
         dvc: f.dvc,
-        versions: f.versions.flatMap(v => v.c === undefined ? [] : [{ ...m.commits[v.c], md5: v.md5, size: v.size }]),
+        versions: f.versions.flatMap(v => v.c === undefined ? [] : [{ ...m.commits[v.c], md5: v.md5, size: v.size, ...(v.missing ? { missing: true as const } : {}) }]),
         ...(head.c === undefined ? { uncommitted: { md5: head.md5, size: head.size } } : {}),
     }
 }

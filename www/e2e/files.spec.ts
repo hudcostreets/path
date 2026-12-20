@@ -32,6 +32,7 @@ const DVX = {
   dvc: 'outs:\n- md5: 33333333333333333333333333333333\n  size: 13270\n  path: 2024.pqt\n',
   versions: [
     { sha: '3'.repeat(40), date: '2026-03-01T12:00:00-05:00', subject: 'Update PATH ridership data', md5: '3'.repeat(32), size: 13270 },
+    { sha: '2'.repeat(40), date: '2026-02-01T12:00:00-05:00', subject: 'Regenerate parquets', md5: '2'.repeat(32), size: 13300, missing: true },
     { sha: '1'.repeat(40), date: '2026-01-01T12:00:00-05:00', subject: 'Track derived data with DVX', md5: '1'.repeat(32), size: 20378 },
   ],
 }
@@ -69,7 +70,7 @@ test('lists directories from the files API, each page titled for its directory',
   ])
 })
 
-test("a file's `.dvc` page shows its spec and versions, each linking to the file as of its commit", async ({ page }) => {
+test("a file's `.dvc` page shows its spec and versions, each linking to the file as of its commit, or marked unavailable", async ({ page }) => {
   await page.route('**/api/dvx?*', route =>
     new URL(route.request().url()).searchParams.get('path') === DVX.path
       ? route.fulfill({ json: DVX })
@@ -78,12 +79,12 @@ test("a file's `.dvc` page shows its spec and versions, each linking to the file
   await expect(page).toHaveTitle('2024.pqt.dvc – PATH Data Files – Hudson County Complete Streets')
   await expect(page.locator('.dvc-summary')).toHaveText('2024.pqt · 13.0 KB · in the DVX cache · on GitHub')
   await expect(page.locator('.dvc-spec')).toHaveText(DVX.dvc)
-  await expect(page.locator('.dvc-versions-heading')).toHaveText('2 versions')
+  await expect(page.locator('.dvc-versions-heading')).toHaveText('3 versions')
   const versions = await page.locator('.dvc-versions tbody tr').evaluateAll(trs => trs.map(tr => {
     const [date, commit, size] = [...tr.querySelectorAll('td')]
     return [
       (date as HTMLElement).innerText.trim(),
-      date.querySelector('a')!.getAttribute('href'),
+      date.querySelector('a')?.getAttribute('href') ?? '',
       (commit as HTMLElement).innerText.trim(),
       commit.querySelector('a')!.getAttribute('href'),
       (size as HTMLElement).innerText.trim(),
@@ -91,8 +92,11 @@ test("a file's `.dvc` page shows its spec and versions, each linking to the file
   }))
   expect(versions).toEqual([
     ['2026-03-01latest', '/files/data/2024.pqt', '3333333 Update PATH ridership data', `https://github.com/hudcostreets/path/commit/${'3'.repeat(40)}`, '13.0 KB'],
+    ['2026-02-01unavailable', '', '2222222 Regenerate parquets', `https://github.com/hudcostreets/path/commit/${'2'.repeat(40)}`, '13.0 KB'],
     ['2026-01-01', '/files/@1111111/data/2024.pqt', '1111111 Track derived data with DVX', `https://github.com/hudcostreets/path/commit/${'1'.repeat(40)}`, '19.9 KB'],
   ])
+  await page.locator('.dvc-unavailable').hover()
+  await expect(page.getByRole('tooltip')).toHaveText("This version's bytes were never pushed to the DVX cache, so it can't be opened.")
 })
 
 test('the home page links to it', async ({ page }) => {
