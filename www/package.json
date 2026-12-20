@@ -25,7 +25,7 @@
     "@microlink/react-json-view": "^1.23.4",
     "@mui/material": "^6.1.9",
     "@rdub/base": "0.7.1",
-    "@rdub/file-tree": "github:runsascoded/file-tree#9bf3795a119b141b7e4757abcdefc27bb8388188",
+    "@rdub/file-tree": "github:runsascoded/file-tree#e3bd406b374cb0ccc0c145c99c0e7f075aedfcab",
     "@rdub/icons": "0.1.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@tanstack/react-query": "^5.60.5",
@@ -34,6 +34,7 @@
     "geo-sankey": "https://github.com/runsascoded/geo-sankey#3af38f772fd03a5455a24f222d90a66e52f93f52",
     "hyparquet": "^1.25.1",
     "leaflet": "^1.9.4",
+    "pdfjs-dist": "^6.5.438",
     "plotly.js": "https://github.com/runsascoded/plotly.js#cf90c76e0398a19b429a573fac5fabcec44d0606",
     "plotly.js-dist-min": "^3.4.0",
     "pltly": "https://gitlab.com/runsascoded/js/pltly/-/archive/6a9ea2e8bbe96c1937c3cfe45d4336e3384e6bc4/pltly-6a9ea2e8bbe96c1937c3cfe45d4336e3384e6bc4.tar.gz",
@@ -78,42 +79,6 @@
       "protocol-buffers-schema": ">=3.6.1",
       "rollup": ">=4.22.4",
       "vite": "^5.4.21"
-    },
-    "packageExtensions": {
-      "@rdub/file-tree": {
-        "peerDependenciesMeta": {
-          "@rdub/treemap": {
-            "optional": true
-          },
-          "highlight.js": {
-            "optional": true
-          },
-          "hyparquet": {
-            "optional": true
-          },
-          "jq-web": {
-            "optional": true
-          },
-          "react-markdown": {
-            "optional": true
-          },
-          "remark-gfm": {
-            "optional": true
-          },
-          "use-kbd": {
-            "optional": true
-          },
-          "use-prms": {
-            "optional": true
-          },
-          "wa-sqlite": {
-            "optional": true
-          },
-          "yaml": {
-            "optional": true
-          }
-        }
-      }
     }
   }
 }

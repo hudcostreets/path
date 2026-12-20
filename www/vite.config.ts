@@ -39,6 +39,8 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['plotly.js/basic'],
+    // `/files`' PDF viewer imports it when the first PDF opens; prebundling would discover it then, and reload the page.
+    exclude: ['pdfjs-dist'],
   },
   build: {
     commonjsOptions: {

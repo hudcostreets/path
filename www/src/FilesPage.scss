@@ -26,15 +26,6 @@
   margin-top: 2em;
 }
 
-.files-size {
-  white-space: nowrap;
-}
-
-// The directory listing (marked by `.files-size`, from `renderCell`). The Worker's store has no modification times, so the "modified" column is always empty; at phone width it's what pushes sizes off-screen.
-.files-page table:has(.files-size) > * > tr > :nth-child(3) {
-  display: none;
-}
-
 // Links a file to its `.dvc` page; also the legend's key in `.files-intro`.
 .dvx-badge {
   display: inline-block;
