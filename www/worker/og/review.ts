@@ -1,6 +1,6 @@
 /** `GET /og/review`: every card kind in several views, each with the meta its page gets, for eyeballing a deploy. */
-import { type HourlyData, hourlyCard } from './hourly'
 import { cardOgMeta, pageCard } from './routes'
+import { drawCard } from './serve'
 import { esc } from './svg'
 
 /** Page URLs (path + query) whose cards to show. */
@@ -17,14 +17,22 @@ export const REVIEW_PAGES = [
     '/station/grove-street?p=h',
     '/station/grove-street?hx=w&p=h',
     '/station/wtc?hg=r&hx=w&p=h',
+    '/?p=m',
+    '/?m=t&p=m',
+    '/?d=wh&s=go&p=m',
+    '/station/grove-street?p=m',
+    '/?p=b',
+    '/?ym=25-01,25-12&p=b',
+    '/?d=su&s=-3w&p=b',
+    '/?s=go&p=b',
 ]
 
-export function reviewPage(origin: string, data: HourlyData): Response {
-    const items = REVIEW_PAGES.map(page => {
+export async function reviewPage(origin: string): Promise<Response> {
+    const items = await Promise.all(REVIEW_PAGES.map(async page => {
         const url = new URL(page, origin)
         const c = pageCard(url)
         if (!c) return `<li><code>${esc(page)}</code>: no card</li>`
-        const og = cardOgMeta(url, c, hourlyCard(c.params, data).meta)
+        const og = cardOgMeta(url, c, (await drawCard(c)).meta)
         return [
             '<li>',
             `<a href="${esc(og.url)}"><code>${esc(page)}</code></a>`,
@@ -32,7 +40,7 @@ export function reviewPage(origin: string, data: HourlyData): Response {
             `<a href="${esc(og.image)}"><img src="${esc(og.image)}" width="600" height="315" loading="lazy"></a>`,
             '</li>',
         ].join('')
-    })
+    }))
     const html = [
         '<!doctype html><meta charset="utf-8"><title>OG cards</title>',
         '<style>body{font:14px system-ui;background:#0d1117;color:#e6edf3;margin:2em}a{color:#58a6ff}',

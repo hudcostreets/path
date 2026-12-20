@@ -5,7 +5,10 @@
 import { ORIGIN, routeMeta } from '../../src/route-meta'
 import { SECTION_KEY, routeSections, sectionCode, sectionId } from '../../src/sections'
 import { type StationInfo, resolveSlug } from '../../src/stations'
-import { type HourlyMeta, type HourlyParams, hourlyCardQuery, hourlyPageQuery, hourlyParams, sortedQuery } from './hourly'
+import { type CardMeta, sortedQuery } from './common'
+import { type EveParams, eveParams, evePageQuery } from './eve'
+import { type HourlyParams, hourlyPageQuery, hourlyParams } from './hourly'
+import { type MonthlyParams, monthlyPageQuery, monthlyParams } from './monthly'
 
 export interface OgMeta {
     title: string
@@ -14,11 +17,12 @@ export interface OgMeta {
     url: string
 }
 
-/** A section's card, as the page URL shows it. Only the hourly plot has one so far. */
-export interface PageCard {
-    kind: 'hourly'
-    params: HourlyParams
-}
+/** A section's card, as the page URL shows it; its kind is the section's id (`/og/<kind>.png`). The home page cards
+ *  its hourly, monthly and entries-vs-exits bars; a station page its hourly and monthly. */
+export type PageCard =
+    | { kind: 'hourly', params: HourlyParams }
+    | { kind: 'monthly', params: MonthlyParams }
+    | { kind: 'eve-bars', params: EveParams }
 
 const STATION_PATH = /^\/station\/([^/]+)\/?$/
 
@@ -27,36 +31,71 @@ export function stationOfPath(pathname: string): StationInfo | undefined {
     return m ? resolveSlug(m[1]).info : undefined
 }
 
+/** Section `kind`'s card for a query, on a station's page or (without `station`) the home page; `null` if it has
+ *  none there. */
+function cardOf(kind: string, sp: URLSearchParams, station?: StationInfo): PageCard | null {
+    switch (kind) {
+        case 'hourly': return { kind, params: hourlyParams(sp, station) }
+        case 'monthly': return { kind, params: monthlyParams(sp, station) }
+        case 'eve-bars': return station ? null : { kind, params: eveParams(sp) }
+        default: return null
+    }
+}
+
 /** The card for the section in a page URL's `?p=`, if it has one. */
 export function pageCard(url: URL): PageCard | null {
     const value = url.searchParams.get(SECTION_KEY)
     const section = value && sectionId(value)
     if (!section || !routeSections(url.pathname).includes(section)) return null
-    if (section !== 'hourly') return null
     const station = stationOfPath(url.pathname)
     if (url.pathname !== '/' && !station) return null
-    return { kind: 'hourly', params: hourlyParams(url.searchParams, station) }
+    return cardOf(section, url.searchParams, station)
 }
 
-/** `/og/hourly.png?…`: the card's image URL. */
+/** The page query that shows `c` (defaults dropped, keys sorted), without `?p=` or the station (a path segment). */
+function pageQuery(c: PageCard): [string, string][] {
+    switch (c.kind) {
+        case 'hourly': return hourlyPageQuery(c.params)
+        case 'monthly': return monthlyPageQuery(c.params)
+        case 'eve-bars': return evePageQuery(c.params)
+    }
+}
+
+function cardStation(c: PageCard): StationInfo | undefined {
+    return c.kind === 'eve-bars' ? undefined : c.params.station
+}
+
+/** The card's query: the page's, plus `st=<slug>` for a station page. */
+export function cardQuery(c: PageCard): string {
+    const pairs = pageQuery(c)
+    const station = cardStation(c)
+    if (station) pairs.push(['st', station.slug])
+    return sortedQuery(pairs)
+}
+
+/** `/og/<kind>.png?…`: the card's image URL. */
 export function cardUrl(origin: string, c: PageCard): string {
-    const q = hourlyCardQuery(c.params)
+    const q = cardQuery(c)
     return `${origin}/og/${c.kind}.png${q ? `?${q}` : ''}`
 }
 
 /** The page that shows `c`: its route, the params its plot reads (defaults dropped, sorted), and the section. */
 export function cardPageUrl(origin: string, c: PageCard): string {
-    const path = c.params.station ? `/station/${c.params.station.slug}` : '/'
-    return `${origin}${path}?${sortedQuery([...hourlyPageQuery(c.params), [SECTION_KEY, sectionCode(c.kind)]])}`
+    const station = cardStation(c)
+    const path = station ? `/station/${station.slug}` : '/'
+    return `${origin}${path}?${sortedQuery([...pageQuery(c), [SECTION_KEY, sectionCode(c.kind)]])}`
 }
 
-/** `/og/<kind>.png?…` → the card it draws; `null` for an unknown kind or station. */
+const CARD_PATH = /^\/og\/([a-z-]+)\.png$/
+
+/** `/og/<kind>.png?…` → the card it draws; `null` for an unknown kind or station, or a kind a station page lacks. */
 export function parseCardUrl(url: URL): PageCard | null {
-    if (url.pathname !== '/og/hourly.png') return null
+    const m = CARD_PATH.exec(url.pathname)
+    if (!m) return null
     const slug = url.searchParams.get('st')
     const station = slug ? resolveSlug(slug).info : undefined
     if (slug && !station) return null
-    return { kind: 'hourly', params: hourlyParams(url.searchParams, station) }
+    return cardOf(m[1], url.searchParams, station)
 }
 
 /** A route's static meta, its URLs on `origin` (so a dev tier's pages point at its own images). */
@@ -71,7 +110,7 @@ export function routeOgMeta(url: URL): OgMeta {
 }
 
 /** A carded page's meta: the card's title and description (`meta`, when the data loaded), image and page URL. */
-export function cardOgMeta(url: URL, c: PageCard, meta: HourlyMeta | null): OgMeta {
+export function cardOgMeta(url: URL, c: PageCard, meta: CardMeta | null): OgMeta {
     const base = routeOgMeta(url)
     return {
         title: meta?.ogTitle ?? base.title,

@@ -38,7 +38,8 @@ run_worker_first = [
 [build]
 command = "node scripts/files-manifest.mjs"
 
-# The cards read `hourly.pqt` at the md5 in its `.dvc` (`worker/og/data.ts`), baked in at deploy.
+# The cards read `hourly.pqt`, `entries_vs_exits.pqt` and `all.pqt` at the md5s in their `.dvc`s (`worker/og/data.ts`),
+# baked in at deploy.
 [[rules]]
 type = "Text"
 globs = ["**/*.dvc"]

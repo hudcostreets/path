@@ -16,6 +16,7 @@ import { type PlotMode, type SeriesOrder, modeParam } from '../../src/series-ord
 import { STATIONS, type StationInfo, stationsParam, toShortName } from '../../src/stations'
 import { defaultYmRange, ymRangeParam } from '../../src/ymRange'
 import { si } from '../../src/si'
+import { type CardMeta, type DrawnCard, rangeLabel, scopeLabel, sourceLabel } from './common'
 import { BG, BODY, MUTED, card, legendColumn, legendWidth, polyline, rect, text, vline, yAxis } from './svg'
 
 /** The hourly plot's URL state on a page: what the page's `useUrlState` hooks decode. */
@@ -91,19 +92,6 @@ export function hourlyPageQuery(p: HourlyParams): [string, string][] {
     return pairs.filter((kv): kv is [string, string] => kv[1] !== undefined)
 }
 
-/** `pairs` as a query string, keys sorted; commas stay literal (`?ym=25-06,26-05`: the page decodes it as it does `%2C`, and it reads better in a shared link), and an empty value leaves a bare key (`?hw`, as the page writes it). */
-export function sortedQuery(pairs: [string, string][]): string {
-    const sorted = [...pairs].sort(([a], [b]) => a < b ? -1 : 1)
-    return new URLSearchParams(sorted).toString().replace(/%2C/g, ',').replace(/=(?=&|$)/g, '')
-}
-
-/** The card's query: the page's, plus `st=<slug>` for a station page. */
-export function hourlyCardQuery(p: HourlyParams): string {
-    const pairs = hourlyPageQuery(p)
-    if (p.station) pairs.push(['st', p.station.slug])
-    return sortedQuery(pairs)
-}
-
 /** The range a page averages over: `?ym=`, else the home page's default (`PathPlots`), or a station page's last year
  *  of hourly data (`HourlyPlot`). */
 export function hourlyRange(p: HourlyParams, { rows, homeMonths }: HourlyData): YmRange | undefined {
@@ -130,22 +118,6 @@ export function hourlyView(p: HourlyParams, data: HourlyData): HourlyView {
     }
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** "2025-06" → "Jun 2025". */
-export function monthName(ym: string): string {
-    const [y, m] = ym.split('-').map(Number)
-    return `${MONTHS[m - 1]} ${y}`
-}
-
-/** The stations a view covers: all, a station page's, or a filter's (up to three names, else a count). */
-export function scopeLabel(p: HourlyParams): string {
-    if (p.station) return p.station.title
-    if (p.stations.length === 0 || p.stations.length === STATIONS.length) return 'All PATH stations'
-    if (p.stations.length <= 3) return p.stations.join(', ')
-    return `${p.stations.length} stations`
-}
-
 const DAY_TYPE_PLURALS: Record<string, string> = {
     weekday: 'Weekdays', saturday: 'Saturdays', sunday: 'Sundays', weekend: 'Weekends', holiday: 'Holidays',
 }
@@ -154,11 +126,6 @@ const DAY_TYPE_PLURALS: Record<string, string> = {
  *  out. */
 export function dayTypesLabel(p: HourlyParams): string {
     return dayCols(p.dayTypes).filter(d => !(p.week && d === 'holiday')).map(d => DAY_TYPE_PLURALS[d]).join(' + ')
-}
-
-export function rangeLabel(r: YmRange | undefined): string {
-    if (!r) return ''
-    return r.from === r.to ? monthName(r.from) : `${monthName(r.from)} – ${monthName(r.to)}`
 }
 
 /** "8am", "12pm"; on the week axis, prefixed with the day ("Mon–Fri 8am"). */
@@ -200,19 +167,8 @@ export function hourlySummary(v: HourlyView, series: HourlySeries[]): string {
     return peaks.length ? `Peaks: ${peaks.join(', ')}.` : ''
 }
 
-export interface HourlyMeta {
-    /** The plot's own title (the card's header). */
-    title: string
-    /** The scope, date range and day types (the card's subtitle). */
-    subtitle: string
-    /** `og:title`: the plot's title and its scope. */
-    ogTitle: string
-    /** `og:description`: the peaks, then the subtitle. */
-    description: string
-}
-
 /** `shown`: the months the series average (`rangeInData`), which the subtitle names. */
-export function hourlyMeta(p: HourlyParams, v: HourlyView, series: HourlySeries[], shown: YmRange | undefined): HourlyMeta {
+export function hourlyMeta(p: HourlyParams, v: HourlyView, series: HourlySeries[], shown: YmRange | undefined): CardMeta {
     const title = hourlyTitle(v)
     const scope = scopeLabel(p)
     const subtitle = [scope, rangeLabel(shown), dayTypesLabel(p)].filter(Boolean).join(' · ')
@@ -317,12 +273,11 @@ export function hourlyChart(v: HourlyView, series: HourlySeries[]): string {
 }
 
 /** The whole card, and its meta; the footer names the hourly data's last month. */
-export function hourlyCard(p: HourlyParams, data: HourlyData): { svg: string, meta: HourlyMeta } {
+export function hourlyCard(p: HourlyParams, data: HourlyData): DrawnCard {
     const { rows } = data
     const v = hourlyView(p, data)
     const series = hourlySeries(rows, v)
     const meta = hourlyMeta(p, v, series, v.dateRange && rangeInData(rows, v.dateRange))
-    const last = lastMonthsRange(rows, 1)
-    const source = last ? `PANYNJ data through ${monthName(last.to)}` : 'PANYNJ monthly reports'
+    const source = sourceLabel(lastMonthsRange(rows, 1)?.to)
     return { svg: card({ title: meta.title, subtitle: meta.subtitle, source }, hourlyChart(v, series)), meta }
 }

@@ -1,13 +1,17 @@
 /**
- * `GET /og/<kind>.png?…`: the card for a view (`routes.ts`), drawn from the deploy's data (`data.ts`, `hourly.ts`),
- * rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a new version, so a card
- * never outlives its data). Any failure redirects to the site's static card: an unfurl never shows a broken image.
+ * `GET /og/<kind>.png?…`: the card for a view (`routes.ts`), drawn from the deploy's data (`data.ts`; `hourly.ts`,
+ * `monthly.ts`, `eve.ts`), rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a
+ * new version, so a card never outlives its data). Any failure redirects to the site's static card: an unfurl never
+ * shows a broken image.
  */
 import RESVG from '@resvg/resvg-wasm/index_bg.wasm'
-import { loadHourly } from './data'
+import type { DrawnCard } from './common'
+import { loadEve, loadHourly, loadMonthly } from './data'
+import { eveCard } from './eve'
 import { hourlyCard } from './hourly'
+import { monthlyCard } from './monthly'
 import { ensureWasm, FONT_FILES, svgToPng } from './render'
-import { parseCardUrl } from './routes'
+import { type PageCard, parseCardUrl } from './routes'
 
 export interface OgEnv {
     ASSETS: Fetcher
@@ -36,11 +40,19 @@ function fonts(env: OgEnv, origin: string): Promise<Uint8Array[]> {
 /** One day: a data deploy replaces it sooner (new version, new cache key). */
 const MAX_AGE = 86400
 
+/** A card's SVG and its page's meta, from the data its plot reads. */
+export async function drawCard(c: PageCard): Promise<DrawnCard> {
+    switch (c.kind) {
+        case 'hourly': return hourlyCard(c.params, await loadHourly())
+        case 'monthly': return monthlyCard(c.params, await loadMonthly())
+        case 'eve-bars': return eveCard(c.params, await loadEve())
+    }
+}
+
 /** The SVG for a card URL; `null` if it names no card. */
 export async function cardSvg(url: URL): Promise<string | null> {
     const c = parseCardUrl(url)
-    if (!c) return null
-    return hourlyCard(c.params, await loadHourly()).svg
+    return c && (await drawCard(c)).svg
 }
 
 export async function serveCard(request: Request, env: OgEnv, ctx: ExecutionContext): Promise<Response> {

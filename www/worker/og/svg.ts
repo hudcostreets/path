@@ -45,11 +45,14 @@ export interface TextOpts {
     anchor?: 'start' | 'middle' | 'end'
     /** An outline in this color under the glyphs, so text stays legible over bars. */
     halo?: string
+    /** Degrees, about `(x, y)`; negative turns counterclockwise (an axis's slanted tick labels). */
+    rotate?: number
 }
 
-export function text(x: number, y: number, s: string, size: number, { fill = INK, weight = 400, anchor = 'start', halo }: TextOpts = {}): string {
+export function text(x: number, y: number, s: string, size: number, { fill = INK, weight = 400, anchor = 'start', halo, rotate }: TextOpts = {}): string {
     const stroke = halo ? ` stroke="${halo}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"` : ''
-    return `<text x="${r1(x)}" y="${r1(y)}" font-family="Inter" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${stroke}>${esc(s)}</text>`
+    const transform = rotate ? ` transform="rotate(${rotate} ${r1(x)} ${r1(y)})"` : ''
+    return `<text x="${r1(x)}" y="${r1(y)}" font-family="Inter" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${stroke}${transform}>${esc(s)}</text>`
 }
 
 export const r1 = (n: number): number => Math.round(n * 10) / 10
@@ -61,6 +64,11 @@ export function rect(x: number, y: number, w: number, h: number, fill: string): 
 /** A line through `pts`, round-jointed. */
 export function polyline(pts: [number, number][], stroke: string, width: number): string {
     return `<polyline points="${pts.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`
+}
+
+export function circle(cx: number, cy: number, r: number, fill: string, stroke?: string): string {
+    const outline = stroke ? ` stroke="${stroke}" stroke-width="1"` : ''
+    return `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${fill}"${outline}/>`
 }
 
 export function vline(x: number, y0: number, y1: number, stroke: string): string {
@@ -116,9 +124,9 @@ export interface Axis {
 }
 
 /** A left value axis with gridlines, for a chart in the box `(x, y, w, h)` whose values reach `max`; the bottom
- * `xLabelH` px are left for x labels. */
-export function yAxis(max: number, x: number, y: number, w: number, h: number, labelSize: number, xLabelH: number): Axis {
-    const ts = ticks(Math.max(max, 1))
+ * `xLabelH` px are left for x labels. About `n` ticks (`ticks`). */
+export function yAxis(max: number, x: number, y: number, w: number, h: number, labelSize: number, xLabelH: number, n?: number): Axis {
+    const ts = ticks(Math.max(max, 1), n)
     const top = ts[ts.length - 1]
     const axisW = Math.max(...ts.map(t => textWidth(si(t), labelSize))) + 12
     const plotX = x + axisW
@@ -132,12 +140,23 @@ export function yAxis(max: number, x: number, y: number, w: number, h: number, l
     return { plotX, plotW, baseY: y + plotH, yOf, svg }
 }
 
+export interface LegendItem {
+    label: string
+    color: string
+    /** A line-and-marker series' swatch (a dot on a line), not a bar's square. */
+    line?: boolean
+}
+
 /** Legend swatches in a column, top-left at `(x, y)`, one row per `rowH` px. */
-export function legendColumn(items: { label: string, color: string }[], x: number, y: number, size: number, rowH: number): string {
+export function legendColumn(items: LegendItem[], x: number, y: number, size: number, rowH: number): string {
     const sw = size * 0.8
     return items.map((it, i) => {
         const baseline = y + i * rowH + size
-        return rect(x, baseline - sw, sw, sw, it.color) + text(x + sw + 8, baseline, it.label, size, { fill: MUTED })
+        const mid = baseline - sw / 2
+        const swatch = it.line
+            ? polyline([[x, mid], [x + sw, mid]], it.color, 2) + circle(x + sw / 2, mid, sw / 3, it.color)
+            : rect(x, baseline - sw, sw, sw, it.color)
+        return swatch + text(x + sw + 8, baseline, it.label, size, { fill: MUTED })
     }).join('')
 }
 

@@ -9,12 +9,10 @@
 import { createHandlers } from '@rdub/file-tree/server'
 import { type DvxManifest, DvxStore, cacheControl, dvxInfo } from './files'
 import FILES from './files.json'
-import { loadHourly } from './og/data'
 import { md5Url } from './og/dvc'
-import { hourlyCard } from './og/hourly'
 import { reviewPage } from './og/review'
 import { type OgMeta, cardOgMeta, pageCard, routeOgMeta } from './og/routes'
-import { type OgEnv, serveCard } from './og/serve'
+import { type OgEnv, drawCard, serveCard } from './og/serve'
 
 const MANIFEST = FILES as DvxManifest
 const FILES_API = '/api/files'
@@ -44,7 +42,7 @@ async function resolveOgMeta(url: URL): Promise<OgMeta> {
     const c = pageCard(url)
     if (!c) return routeOgMeta(url)
     // The image and title stand without the data; the description summarizes it.
-    const meta = await loadHourly().then(data => hourlyCard(c.params, data).meta).catch(e => {
+    const meta = await drawCard(c).then(d => d.meta).catch(e => {
         console.error(`og meta ${url.pathname}${url.search}:`, e)
         return null
     })
@@ -58,7 +56,7 @@ export default {
             return serveCard(request, env, ctx)
         }
         if (url.pathname === '/og/review') {
-            return reviewPage(url.origin, await loadHourly())
+            return reviewPage(url.origin)
         }
         if (url.pathname.startsWith('/api/')) {
             if (url.pathname === '/api/dvx') return withCaching(dvxResponse(url), url)

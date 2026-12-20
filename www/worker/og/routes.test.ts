@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { hourlyCardQuery, hourlyParams } from './hourly'
-import { cardPageUrl, cardUrl, pageCard, parseCardUrl, routeOgMeta } from './routes'
+import { hourlyParams } from './hourly'
+import { cardPageUrl, cardQuery, cardUrl, pageCard, parseCardUrl, routeOgMeta } from './routes'
 
 const O = 'http://localhost:8859'
 const page = (path: string) => new URL(path, O)
@@ -78,29 +78,73 @@ describe('pageCard', () => {
         ])
     })
 
+    it('cards the monthly plot: `s`, `d`, and `m` where it\'s total (percent of 2019 leaves the plot at avg)', () => {
+        expect([
+            urls('/?p=m'),
+            urls('/?p=monthly&m=t&s=go&hx=w&ym=25-06,26-05'),
+            urls('/?m=p&d=wh&p=m'),
+            urls('/?m=a&d=wsu&p=m'),
+        ]).toEqual([
+            [`${O}/og/monthly.png`, `${O}/?p=m`],
+            [`${O}/og/monthly.png?m=t&s=go`, `${O}/?m=t&p=m&s=go`],
+            [`${O}/og/monthly.png?d=wh`, `${O}/?d=wh&p=m`],
+            [`${O}/og/monthly.png`, `${O}/?p=m`],
+        ])
+    })
+
+    it('a station page\'s monthly plot: the station from the path, no `s`', () => {
+        expect(urls('/station/grove-street?p=m&m=t&s=w&d=w')).toEqual([
+            `${O}/og/monthly.png?d=w&m=t&st=grove-street`,
+            `${O}/station/grove-street?d=w&m=t&p=m`,
+        ])
+    })
+
+    it('cards the entries-vs-exits bars: `s`, `d`, `ym`', () => {
+        expect([
+            urls('/?p=b'),
+            urls('/?p=eve-bars&ym=25-01,25-12&s=-3w&d=su&hx=w&m=t'),
+        ]).toEqual([
+            [`${O}/og/eve-bars.png`, `${O}/?p=b`],
+            [`${O}/og/eve-bars.png?d=e&s=-3w&ym=25-01,25-12`, `${O}/?d=e&p=b&s=-3w&ym=25-01,25-12`],
+        ])
+    })
+
     it('no card: no section, an uncarded or foreign section, an unknown station', () => {
         expect([
             urls('/?hx=w'),
             urls('/?p=rides'),
+            urls('/?p=e'),
             urls('/bt?p=h'),
+            urls('/bt?p=m'),
             urls('/station/nowhere?p=h'),
-        ]).toEqual([null, null, null, null])
+            urls('/station/grove-street?p=b'),
+        ]).toEqual([null, null, null, null, null, null, null])
     })
 })
 
 describe('parseCardUrl', () => {
     it('round-trips a card query', () => {
-        for (const q of ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', '']) {
-            const c = parseCardUrl(new URL(`/og/hourly.png?${q}`, O))
-            expect(c && hourlyCardQuery(c.params)).toBe(q)
+        const cards = {
+            hourly: ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', ''],
+            monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc'],
+            'eve-bars': ['', 'd=e&s=-3w&ym=25-01,25-12'],
+        }
+        for (const [kind, qs] of Object.entries(cards)) {
+            const parsed = qs.map(q => {
+                const c = parseCardUrl(new URL(`/og/${kind}.png?${q}`, O))
+                return c && [c.kind, cardQuery(c)]
+            })
+            expect(parsed).toEqual(qs.map(q => [kind, q]))
         }
     })
 
-    it('rejects an unknown kind or station', () => {
+    it('rejects an unknown kind or station, or a station page\'s card it lacks', () => {
         expect([
             parseCardUrl(new URL('/og/rides.png', O)),
             parseCardUrl(new URL('/og/hourly.png?st=nowhere', O)),
-        ]).toEqual([null, null])
+            parseCardUrl(new URL('/og/eve-bars.png?st=wtc', O)),
+            parseCardUrl(new URL('/og/eve-bars.svg', O)),
+        ]).toEqual([null, null, null, null])
     })
 })
 

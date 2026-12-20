@@ -1,15 +1,19 @@
-/** The cards' data, read from R2 at the md5s this deploy's `.dvc`s name, once per isolate: `hourly.pqt`, and the
- *  months of `entries_vs_exits.pqt` (which set the home page's default range). */
+/** The cards' data, read from R2 at the md5s this deploy's `.dvc`s name, once per isolate: `hourly.pqt`,
+ *  `entries_vs_exits.pqt` (whose months also set the home page's default range), and `all.pqt` (the monthly plot's). */
 import { parquetRead } from 'hyparquet'
+import ALL_DVC from '../../public/all.pqt.dvc'
 import EVE_DVC from '../../public/entries_vs_exits.pqt.dvc'
 import HOURLY_DVC from '../../public/hourly.pqt.dvc'
+import { type EvePayload, evePayload } from '../../src/eve-view'
 import { hourlyRows } from '../../src/hourly-view'
+import { MONTHLY_PQT_COLUMNS, type MonthlyRow, monthlyRows } from '../../src/monthly-view'
 import { compressors } from '../../src/parquet-compressors'
 import { dvcUrl } from './dvc'
 import type { HourlyData } from './hourly'
 
 export const HOURLY_URL = dvcUrl(HOURLY_DVC)
 export const EVE_URL = dvcUrl(EVE_DVC)
+export const ALL_URL = dvcUrl(ALL_DVC)
 
 /** Content-addressed, so the colo may keep them as long as it likes. */
 const DATA_TTL = 30 * 86400
@@ -23,17 +27,28 @@ async function readParquet(url: string, columns?: string[]): Promise<Record<stri
     return rows
 }
 
-let dataP: Promise<HourlyData> | null = null
-
-export function loadHourly(): Promise<HourlyData> {
-    dataP ??= (async () => {
-        const [raw, eve] = await Promise.all([readParquet(HOURLY_URL), readParquet(EVE_URL, ['ym'])])
-        const yms = eve.map(r => r['ym'] as string).sort()
-        if (!yms.length) throw new Error(`${EVE_URL}: no months`)
-        return { rows: hourlyRows(raw), homeMonths: { from: yms[0], to: yms[yms.length - 1] } }
-    })().catch(e => {
-        dataP = null
-        throw e
-    })
-    return dataP
+/** `load`'s result, shared by the isolate's requests; a failure is forgotten, so the next request retries. */
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+    let p: Promise<T> | null = null
+    return () => {
+        p ??= load().catch(e => {
+            p = null
+            throw e
+        })
+        return p
+    }
 }
+
+export const loadEve = once(async (): Promise<EvePayload> => {
+    const data = evePayload(await readParquet(EVE_URL))
+    if (!data.all_yms.length) throw new Error(`${EVE_URL}: no months`)
+    return data
+})
+
+export const loadHourly = once(async (): Promise<HourlyData> => {
+    const [raw, eve] = await Promise.all([readParquet(HOURLY_URL), loadEve()])
+    const yms = eve.all_yms
+    return { rows: hourlyRows(raw), homeMonths: { from: yms[0], to: yms[yms.length - 1] } }
+})
+
+export const loadMonthly = once(async (): Promise<MonthlyRow[]> => monthlyRows(await readParquet(ALL_URL, MONTHLY_PQT_COLUMNS)))
