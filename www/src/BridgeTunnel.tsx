@@ -5,415 +5,94 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Data, Layout, Legend } from "plotly.js"
-import { Plot as PltlyPlot } from "pltly/react"
 import { MultiSelect } from "tk-multi-select"
-import { useUrlState, codeParam, codesParam } from "use-prms"
+import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, legendModeParam } from "pltly/core"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
+import {
+  ABBREV_TO_CROSSING, ABBREV_TO_TYPE, type BtMode, type BtSeries, type BtTimeRange, CROSSINGS, CROSSING_ABBREV,
+  CROSSING_COLORS, HUDSON_CROSSINGS, MONTHLY_TITLE, MONTHS, SI_CROSSINGS, type StackBy, type TrafficRow, VEHICLE_TYPES,
+  VEHICLE_TYPE_ABBREV, VEHICLE_TYPE_COLORS, btCrossingSubtitle, btModeParam, btTimeRangeParam, btTypeSuffix,
+  crossingsParam, dataEnd, dataRangeLabel, ezpassRows, ezpassSeries, monthlyByYear, stackAvg, stackByParam,
+  stackTotals, trafficRows, trafficSeries, trafficTitle, vehicleTypesParam, vs2019Series,
+} from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
-
-// --- Constants ---
-
-// Ordered smallest → largest for stacking (smallest at bottom)
-const CROSSINGS = [
-  "Bayonne Bridge",
-  "Outerbridge Crossing",
-  "Goethals Bridge",
-  "Holland Tunnel",
-  "Lincoln Tunnel",
-  "George Washington Bridge",
-] as const
-
-const CROSSING_COLORS: Record<string, string> = {
-  "George Washington Bridge": "#636efa",
-  "Lincoln Tunnel": "#EF553B",
-  "Holland Tunnel": "#00cc96",
-  "Goethals Bridge": "#ab63fa",
-  "Outerbridge Crossing": "#FFA15A",
-  "Bayonne Bridge": "#19d3f3",
-}
-
-const CROSSING_ABBREV: Record<string, string> = {
-  "George Washington Bridge": "GWB",
-  "Lincoln Tunnel": "Lincoln",
-  "Holland Tunnel": "Holland",
-  "Goethals Bridge": "Goethals",
-  "Outerbridge Crossing": "Outerbridge",
-  "Bayonne Bridge": "Bayonne",
-}
-
-const ABBREV_TO_CROSSING: Record<string, string> = Object.fromEntries(
-  Object.entries(CROSSING_ABBREV).map(([k, v]) => [v, k])
-)
-
-const HUDSON_CROSSINGS = ["Holland Tunnel", "Lincoln Tunnel", "George Washington Bridge"] as const
-const SI_CROSSINGS = ["Bayonne Bridge", "Outerbridge Crossing", "Goethals Bridge"] as const
 
 const REGION_GROUPS: StationGroup[] = [
   { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },
   { label: "Staten Island", color: "#aaa", values: [...SI_CROSSINGS] },
 ]
 
-// Ordered smallest → largest for stacking
-const VEHICLE_TYPES = ["Buses", "Trucks", "Automobiles"] as const
-
-const VEHICLE_TYPE_COLORS: Record<string, string> = {
-  "Automobiles": "#636efa",
-  "Buses": "#EF553B",
-  "Trucks": "#00cc96",
-}
-
-const VEHICLE_TYPE_ABBREV: Record<string, string> = {
-  "Automobiles": "Autos",
-  "Buses": "Buses",
-  "Trucks": "Trucks",
-}
-
-const ABBREV_TO_TYPE: Record<string, string> = Object.fromEntries(
-  Object.entries(VEHICLE_TYPE_ABBREV).map(([k, v]) => [v, k])
-)
-
-// --- Subtitle helper ---
-
-function btCrossingSubtitle(crossings: string[]): string {
-  if (crossings.length > 0 && crossings.length < CROSSINGS.length) {
-    return crossings.map(c => CROSSING_ABBREV[c] ?? c).join(", ")
-  }
-  return ""
-}
-
-function btTypeSuffix(types: string[]): string {
-  if (types.length > 0 && types.length < VEHICLE_TYPES.length) {
-    return types.map(t => VEHICLE_TYPE_ABBREV[t] ?? t).join(", ")
-  }
-  return ""
-}
-
-// --- URL params ---
-
-type Mode = "traffic" | "vs2019" | "ezpass"
-type StackBy = "crossing" | "vehicle"
-type TimeRange = "all" | "recent"
-const modeParam = codeParam<Mode>("traffic", { traffic: "t", vs2019: "v", ezpass: "e" })
-const stackByParam = codeParam<StackBy>("crossing", { crossing: "c", vehicle: "v" })
-const timeRangeParam = codeParam<TimeRange>("all", { all: "a", recent: "r" })
-
-const crossingsParam = codesParam<string>(
-  [...CROSSINGS],
-  {
-    "George Washington Bridge": "g",
-    "Lincoln Tunnel": "l",
-    "Holland Tunnel": "h",
-    "Goethals Bridge": "o",
-    "Outerbridge Crossing": "u",
-    "Bayonne Bridge": "b",
-  },
-)
-
-const vehicleTypesParam = codesParam<string>(
-  [...VEHICLE_TYPES],
-  {
-    "Automobiles": "a",
-    "Buses": "b",
-    "Trucks": "t",
-  },
-)
-
 // --- Data hooks ---
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-function trafficUrl(): string {
-  const resolved = dvcResolve('bt-traffic.pqt')
+function dvcUrl(name: string): string {
+  const resolved = dvcResolve(name)
   return resolved.startsWith('/') ? `${window.location.origin}${resolved}` : resolved
 }
 
-function ezpassUrl(): string {
-  const resolved = dvcResolve('bt-ezpass.pqt')
-  return resolved.startsWith('/') ? `${window.location.origin}${resolved}` : resolved
+async function readRows(url: string): Promise<Record<string, unknown>[]> {
+  const file = await bufferFromUrl(url)
+  const raw: Record<string, unknown>[] = []
+  await parquetRead({ file, rowFormat: 'object', onComplete: data => raw.push(...data) })
+  return raw
 }
-
-type TrafficRow = { crossing: string, type: string, year: number, month: string, count: number }
-
-const MONTH_ORDER: Record<string, number> = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 }
 
 function useAllTrafficData() {
-  const url = trafficUrl()
+  const url = dvcUrl('bt-traffic.pqt')
   return useQuery({
     queryKey: ['bt-traffic-all', url],
-    queryFn: async () => {
-      const file = await bufferFromUrl(url)
-      const raw: Record<string, unknown>[] = []
-      await parquetRead({ file, rowFormat: 'object', onComplete: data => raw.push(...data) })
-      const rows = raw
-        .filter(r => r['Crossing'] !== 'All Crossings' && r['Type'] !== 'Total Vehicles')
-        .map(r => ({
-          crossing: r['Crossing'] as string,
-          type: r['Type'] as string,
-          year: Number(r['Year']),
-          month: r['Month'] as string,
-          count: Number(r['Count']),
-        }))
-        .sort((a, b) => a.year - b.year || (MONTH_ORDER[a.month] ?? 0) - (MONTH_ORDER[b.month] ?? 0))
-      // The parquet pads its last year with zero-count months; end at the last month with traffic.
-      const key = (r: TrafficRow) => r.year * 12 + (MONTH_ORDER[r.month] ?? 0)
-      const last = Math.max(...rows.filter(r => r.count > 0).map(key))
-      return rows.filter(r => key(r) <= last)
-    },
+    queryFn: async () => trafficRows(await readRows(url)),
   })
 }
-
-type EZPassRow = { crossing: string, year: number, pct: number }
 
 function useEZPassData() {
-  const url = ezpassUrl()
+  const url = dvcUrl('bt-ezpass.pqt')
   return useQuery({
     queryKey: ['bt-ezpass', url],
-    queryFn: async () => {
-      const file = await bufferFromUrl(url)
-      const raw: Record<string, unknown>[] = []
-      await parquetRead({ file, rowFormat: 'object', onComplete: data => raw.push(...data) })
-      return raw
-        .filter(r => r['Month'] === 'Annual')
-        .map(r => ({
-          crossing: r['Crossing'] as string,
-          year: Number(r['Year']),
-          pct: Number(r['E-Z Pass Percent']),
-        }))
-        .sort((a, b) => a.year - b.year)
-    },
+    queryFn: async () => ezpassRows(await readRows(url)),
   })
 }
 
-// --- Filtering helper ---
+// --- Traces ---
 
-function filterRows(rows: TrafficRow[], crossings: string[], types: string[]): TrafficRow[] {
-  return rows.filter(r => crossings.includes(r.crossing) && types.includes(r.type))
+// Unselected same-dim series stay in the legend as `visible: 'legendonly'` (no bars or line, but the legend doesn't
+// reflow on every selection change).
+const legendOnly = (s: BtSeries<unknown>) => s.visible ? {} : { visible: 'legendonly' as const }
+
+function barTraces(series: BtSeries[]): Data[] {
+  return series.map(s => ({
+    name: s.name, x: s.x, y: s.y, type: "bar", marker: { color: s.color }, hovertemplate, ...legendOnly(s),
+  }) as Data)
 }
 
-// Hide non-selected same-dim traces via `visible: 'legendonly'` — bars
-// disappear from the chart but LIs stay in the legend (so the legend doesn't
-// reflow on every selection change). `showlegend: false` traces (like the
-// vs2019 baseline) are passed through unchanged.
-function bakeSameDimVisibility<T extends Data>(
-  traces: T[],
-  selected: string[],
-  all: readonly string[],
-  abbrev: Record<string, string>,
-): T[] {
-  if (selected.length === 0 || selected.length === all.length) return traces
-  const selectedAbbrevs = new Set(selected.map(s => abbrev[s]))
-  return traces.map(t => {
-    if ((t as any).showlegend === false) return t
-    const tname = (t as any).name as string
-    if (selectedAbbrevs.has(tname)) return t
-    return { ...t, visible: 'legendonly' as const }
-  })
-}
-
-
-// --- Trace builders ---
-
-function buildStackedByCrossing(rows: TrafficRow[], crossings: string[], types: string[]): Data[] {
-  const filtered = filterRows(rows, crossings, types)
-  const crossingData = new Map<string, Map<string, number>>()
-  for (const row of filtered) {
-    let monthMap = crossingData.get(row.crossing)
-    if (!monthMap) {
-      monthMap = new Map()
-      crossingData.set(row.crossing, monthMap)
-    }
-    const key = `${row.year}-${row.month}`
-    monthMap.set(key, (monthMap.get(key) ?? 0) + row.count)
-  }
-
-  return CROSSINGS
-    .filter(c => crossings.includes(c))
-    .map(crossing => {
-      const monthMap = crossingData.get(crossing)
-      if (!monthMap) return null
-      const entries = [...monthMap.entries()]
-        .map(([key, count]) => {
-          const [yearStr, month] = key.split('-')
-          return { date: new Date(parseInt(yearStr), MONTHS.indexOf(month), 1), count }
-        })
-        .sort((a, b) => a.date.getTime() - b.date.getTime())
-      return {
-        name: CROSSING_ABBREV[crossing],
-        x: entries.map(e => e.date),
-        y: entries.map(e => e.count),
-        type: "bar",
-        marker: { color: CROSSING_COLORS[crossing] },
-        hovertemplate,
-      } as Data
-    }).filter((d): d is Data => d !== null)
-}
-
-function buildStackedByVehicle(rows: TrafficRow[], crossings: string[], types: string[]): Data[] {
-  const filtered = filterRows(rows, crossings, types)
-  const typeData = new Map<string, Map<string, number>>()
-  for (const row of filtered) {
-    let monthMap = typeData.get(row.type)
-    if (!monthMap) {
-      monthMap = new Map()
-      typeData.set(row.type, monthMap)
-    }
-    const key = `${row.year}-${row.month}`
-    monthMap.set(key, (monthMap.get(key) ?? 0) + row.count)
-  }
-
-  return VEHICLE_TYPES
-    .filter(t => types.includes(t))
-    .map(type => {
-      const monthMap = typeData.get(type)
-      if (!monthMap) return null
-      const entries = [...monthMap.entries()]
-        .map(([key, count]) => {
-          const [yearStr, month] = key.split('-')
-          return { date: new Date(parseInt(yearStr), MONTHS.indexOf(month), 1), count }
-        })
-        .sort((a, b) => a.date.getTime() - b.date.getTime())
-      return {
-        name: VEHICLE_TYPE_ABBREV[type],
-        x: entries.map(e => e.date),
-        y: entries.map(e => e.count),
-        type: "bar",
-        marker: { color: VEHICLE_TYPE_COLORS[type] },
-        hovertemplate,
-      } as Data
-    }).filter((d): d is Data => d !== null)
-}
-
-function buildVs2019Traces(rows: TrafficRow[], crossings: string[], types: string[], stackBy: StackBy, baselineEnd: Date): Data[] {
-  const filtered = filterRows(rows, crossings, types)
-
-  if (stackBy === "vehicle") {
-    return buildVs2019ByDimension(
-      filtered,
-      VEHICLE_TYPES.filter(t => types.includes(t)),
-      r => r.type,
-      VEHICLE_TYPE_ABBREV,
-      VEHICLE_TYPE_COLORS,
-      baselineEnd,
-    )
-  }
-  return buildVs2019ByDimension(
-    filtered,
-    CROSSINGS.filter(c => crossings.includes(c)),
-    r => r.crossing,
-    CROSSING_ABBREV,
-    CROSSING_COLORS,
-    baselineEnd,
-  )
-}
-
-function buildVs2019ByDimension(
-  rows: TrafficRow[],
-  dimensions: readonly string[],
-  getDim: (r: TrafficRow) => string,
-  abbrev: Record<string, string>,
-  colors: Record<string, string>,
-  baselineEnd: Date,
-): Data[] {
-  const baseline = new Map<string, Map<string, number>>()
-  for (const row of rows) {
-    if (row.year !== 2019) continue
-    const dim = getDim(row)
-    let monthMap = baseline.get(dim)
-    if (!monthMap) {
-      monthMap = new Map()
-      baseline.set(dim, monthMap)
-    }
-    monthMap.set(row.month, (monthMap.get(row.month) ?? 0) + row.count)
-  }
-
-  const dimData = new Map<string, Map<string, number>>()
-  for (const row of rows) {
-    if (row.year < 2020) continue
-    const dim = getDim(row)
-    let monthMap = dimData.get(dim)
-    if (!monthMap) {
-      monthMap = new Map()
-      dimData.set(dim, monthMap)
-    }
-    const key = `${row.year}-${row.month}`
-    monthMap.set(key, (monthMap.get(key) ?? 0) + row.count)
-  }
-
-  const traces: Data[] = dimensions.map(dim => {
-    const monthMap = dimData.get(dim)
-    const baseMap = baseline.get(dim)
-    if (!monthMap || !baseMap) return null
-    const points: { date: Date, pct: number }[] = []
-    for (const [key, total] of monthMap) {
-      const [yearStr, month] = key.split('-')
-      const base = baseMap.get(month)
-      if (!base || base === 0) continue
-      points.push({
-        date: new Date(parseInt(yearStr), MONTHS.indexOf(month), 1),
-        pct: total / base,
-      })
-    }
-    points.sort((a, b) => a.date.getTime() - b.date.getTime())
-    return {
-      name: abbrev[dim] ?? dim,
-      x: points.map(p => p.date),
-      y: points.map(p => p.pct),
+function vs2019Traces(series: BtSeries[], baselineEnd: Date): Data[] {
+  return [
+    ...series.map(s => ({
+      name: s.name, x: s.x, y: s.y, type: "scatter", mode: "lines", line: { color: s.color, width: 2 },
+      hovertemplate: hovertemplatePct, ...legendOnly(s),
+    }) as Data),
+    {
+      name: "2019 baseline",
+      x: [new Date(2020, 0, 1), baselineEnd],
+      y: [1, 1],
       type: "scatter",
       mode: "lines",
-      line: { color: colors[dim], width: 2 },
-      hovertemplate: hovertemplatePct,
-    } as Data
-  }).filter((d): d is Data => d !== null)
-
-  traces.push({
-    name: "2019 baseline",
-    x: [new Date(2020, 0, 1), baselineEnd],
-    y: [1, 1],
-    type: "scatter",
-    mode: "lines",
-    line: { color: "#888", width: 1, dash: "dash" },
-    showlegend: false,
-    hoverinfo: "skip",
-  } as Data)
-
-  return traces
+      line: { color: "#888", width: 1, dash: "dash" },
+      showlegend: false,
+      hoverinfo: "skip",
+    } as Data,
+  ]
 }
 
-function buildEZPassTraces(rows: EZPassRow[], crossings: string[]): Data[] {
-  const crossingData = new Map<string, { years: number[], pcts: number[] }>()
-  for (const row of rows) {
-    if (row.crossing === "All Crossings") continue
-    if (!crossings.includes(row.crossing)) continue
-    let entry = crossingData.get(row.crossing)
-    if (!entry) {
-      entry = { years: [], pcts: [] }
-      crossingData.set(row.crossing, entry)
-    }
-    entry.years.push(row.year)
-    entry.pcts.push(row.pct / 100)
-  }
-
-  return CROSSINGS
-    .filter(c => crossings.includes(c))
-    .map(crossing => {
-      const data = crossingData.get(crossing)
-      if (!data) return null
-      return {
-        name: CROSSING_ABBREV[crossing],
-        x: data.years,
-        y: data.pcts,
-        type: "scatter",
-        mode: "lines+markers",
-        line: { color: CROSSING_COLORS[crossing], width: 2 },
-        marker: { color: CROSSING_COLORS[crossing], size: 4 },
-        hovertemplate: hovertemplatePct,
-      } as Data
-    }).filter((d): d is Data => d !== null)
+function ezpassTraces(series: BtSeries<number>[]): Data[] {
+  return series.map(s => ({
+    name: s.name, x: s.x, y: s.y, type: "scatter", mode: "lines+markers", line: { color: s.color, width: 2 },
+    marker: { color: s.color, size: 4 }, hovertemplate: hovertemplatePct, ...legendOnly(s),
+  }) as Data)
 }
 
 // --- Main traffic plot ---
@@ -438,9 +117,9 @@ function TrafficPlot({
   externalHoverCrossing?: string | null
   onEffectiveChange?: (eff: { crossings: string[], types: string[] }) => void
 }) {
-  const [mode, setMode] = useUrlState<Mode>("m", modeParam)
+  const [mode, setMode] = useUrlState<BtMode>("m", btModeParam)
   const [stackBy, setStackBy] = useUrlState<StackBy>("g", stackByParam)
-  const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
+  const [timeRange, setTimeRange] = useUrlState<BtTimeRange>("t", btTimeRangeParam)
   const [legendMode, setLegendMode] = useUrlState<LegendMode>("l", legendModeParam)
   const { data: ezpassRows } = useEZPassData()
 
@@ -453,13 +132,6 @@ function TrafficPlot({
     (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={isTraffic ? "stack" : "lines"} />,
   ])
 
-  // Unified legend: click → URL state, hover → transient highlight
-  // Hook manages whichever dimension is currently stacked by
-  const stackedNameMap = useMemo(
-    () => stackBy === "crossing" ? CROSSING_ABBREV : VEHICLE_TYPE_ABBREV,
-    [stackBy],
-  )
-
   // `selected` is the URL-bound canonical state for each dim; `active` is
   // "what to actually use" (falls back to all when nothing is selected).
   const activeCrossings = useMemo(() =>
@@ -468,19 +140,6 @@ function TrafficPlot({
   const activeTypes = useMemo(() =>
     selectedTypes.length > 0 ? selectedTypes : [...VEHICLE_TYPES],
     [selectedTypes])
-
-  // Stack-by-aware trace builder inputs:
-  // - Same-dim: build traces for ALL items (visibility narrowing is then
-  //   applied per-trace via `visible: 'legendonly'` below — so non-selected
-  //   stay in the legend, just no bars).
-  // - Cross-dim: filter data to selected items — pinning Lincoln and
-  //   switching to BY VEHICLE shows Lincoln's vehicle breakdown.
-  const dataCrossings = useMemo(() =>
-    stackBy === "vehicle" ? activeCrossings : [...CROSSINGS],
-    [stackBy, activeCrossings])
-  const dataTypes = useMemo(() =>
-    stackBy === "crossing" ? activeTypes : [...VEHICLE_TYPES],
-    [stackBy, activeTypes])
 
   // Hover (transient, both modes) + HIGHLIGHT-mode click (sticky in
   // HIGHLIGHT only). In SOLO mode, click writes URL via setSelectedCrossings
@@ -564,13 +223,8 @@ function TrafficPlot({
   const plotProps = useMemo(() => {
     if (isEZPass) {
       if (!ezpassRows) return {}
-      // Build traces for ALL crossings; narrowing applied via `legendonly`
-      // so non-selected crossings stay in the legend (consistent with bar
-      // modes; LIs don't reflow on selection change).
-      const rawTraces = buildEZPassTraces(ezpassRows, [...CROSSINGS])
-      const traces = bakeSameDimVisibility(rawTraces, activeCrossings, CROSSINGS, CROSSING_ABBREV)
       return {
-        data: traces,
+        data: ezpassTraces(ezpassSeries(ezpassRows, activeCrossings)),
         layout: {
           yaxis: { tickformat: ".0%", fixedrange: true },
           xaxis: { fixedrange: true, dtick: 1 },
@@ -579,30 +233,13 @@ function TrafficPlot({
     }
 
     if (!allRows) return {}
-    const isRecent = timeRange === "recent"
-    // Right edge = first of the month AFTER the latest data month, so the
-    // newest bar has visual room (was hardcoded `2026-01-01`, which cropped
-    // Jan/Feb '26 to a sliver/off-screen on initial render).
-    let maxY = 0, maxMi = -1
-    for (const r of allRows) {
-      if (r.count <= 0) continue
-      const mi = MONTH_ORDER[r.month] - 1
-      if (r.year > maxY || (r.year === maxY && mi > maxMi)) { maxY = r.year; maxMi = mi }
-    }
-    const rightEdge = maxMi >= 0
-      ? new Date(maxMi === 11 ? maxY + 1 : maxY, (maxMi + 1) % 12, 1)
-      : new Date(2026, 0, 1)
-    const allTimeRange: [Date, Date] = [new Date(2011, 0, 1), rightEdge]
-    const recentRange: [Date, Date] = [new Date(2019, 11, 1), rightEdge]
+    const sel = { stackBy, crossings: activeCrossings, types: activeTypes }
+    // Right edge = first of the month AFTER the latest data month, so the newest bar has visual room.
+    const rightEdge = dataEnd(allRows)
 
     if (isVs2019) {
-      // Baseline runs from 2020 to the latest data month (was clipped at Dec '25).
-      const rawTraces = buildVs2019Traces(allRows, dataCrossings, dataTypes, stackBy, rightEdge)
-      const traces = stackBy === "crossing"
-        ? bakeSameDimVisibility(rawTraces, activeCrossings, CROSSINGS, CROSSING_ABBREV)
-        : bakeSameDimVisibility(rawTraces, activeTypes, VEHICLE_TYPES, VEHICLE_TYPE_ABBREV)
       return {
-        data: traces,
+        data: vs2019Traces(vs2019Series(allRows, sel), rightEdge),
         layout: {
           yaxis: { tickformat: ".0%", fixedrange: true },
           xaxis: {
@@ -615,32 +252,12 @@ function TrafficPlot({
       }
     }
 
-    // Traffic mode — `dataCrossings`/`dataTypes` filter only the cross-dim
-    // (same-dim gets all items so non-selected stay in the legend as
-    // `visible: 'legendonly'` from `bakeSameDimVisibility`). Pinning Lincoln
-    // in BY CROSSING + switching to BY VEHICLE still shows Lincoln's vehicle
-    // breakdown via the cross-dim filter.
-    const rawTraces = stackBy === "vehicle"
-      ? buildStackedByVehicle(allRows, dataCrossings, dataTypes)
-      : buildStackedByCrossing(allRows, dataCrossings, dataTypes)
-    const bakedTraces = stackBy === "crossing"
-      ? bakeSameDimVisibility(rawTraces, activeCrossings, CROSSINGS, CROSSING_ABBREV)
-      : bakeSameDimVisibility(rawTraces, activeTypes, VEHICLE_TYPES, VEHICLE_TYPE_ABBREV)
-
-    // Compute stack max from VISIBLE traces only — narrowing should refit
-    // the y-axis to the displayed data (otherwise a sole Lincoln bar in BY
-    // CROSSING looks tiny against the all-crossings stack max).
-    const visibleTraces = bakedTraces.filter(t => (t as any).visible !== 'legendonly')
-    const nPoints = visibleTraces.length > 0 ? ((visibleTraces[0] as any).y as number[]).length : 0
-    let stackMax = 0
-    for (let i = 0; i < nPoints; i++) {
-      let sum = 0
-      for (const t of visibleTraces) sum += ((t as any).y as number[])[i] ?? 0
-      if (sum > stackMax) stackMax = sum
-    }
-
+    const series = trafficSeries(allRows, sel)
+    // The y axis fits the visible stack (a sole Lincoln would look tiny against all crossings' max).
+    const stackMax = Math.max(0, ...stackTotals(series))
+    const isRecent = timeRange === "recent"
     const yearNum = activeYear ? parseInt(activeYear) : null
-    const traces = bakedTraces.map(trace => {
+    const traces = barTraces(series).map(trace => {
       const dates = (trace as any).x as Date[]
       const yearOpacity = yearNum
         ? dates.map(d => d.getFullYear() === yearNum ? 1 : 0.15)
@@ -656,12 +273,13 @@ function TrafficPlot({
 
     return {
       data: traces,
+      avg: { x: series[0]?.x ?? [], y: stackAvg(series) },
       layout: {
         barmode: "stack",
         yaxis: { fixedrange: true, automargin: false, autorange: false, range: [0, stackMax * 1.05] },
         xaxis: {
           fixedrange: true,
-          range: isRecent ? recentRange : allTimeRange,
+          range: [isRecent ? new Date(2019, 11, 1) : new Date(2011, 0, 1), rightEdge],
           dtick: isRecent ? "M3" : "M12",
           tickformat: isRecent ? "%b '%y" : "'%y",
           hoverformat: "%b '%y",
@@ -671,21 +289,15 @@ function TrafficPlot({
         legend: { entrywidth: 80, traceorder: "reversed" } as Partial<Legend>,
       } as Partial<Layout>,
     }
-  }, [allRows, ezpassRows, mode, stackBy, timeRange, activeCrossings, activeTypes, dataCrossings, dataTypes, isEZPass, isVs2019, activeYear, stackedNameMap, legendMode])
+  }, [allRows, ezpassRows, stackBy, timeRange, activeCrossings, activeTypes, isEZPass, isVs2019, activeYear])
 
-  const colors = stackBy === "crossing" ? CROSSING_COLORS : VEHICLE_TYPE_COLORS
-  const buildLinkedTraces = useCallback((active: Data | null, all: Data[]): Data[] => {
-    if (isEZPass) return []
-    const allDates: Date[] = all.length > 0 ? (all[0] as any).x : []
-    if (!allDates.length) return []
-    const avgSource: number[] = active
-      ? ((active as any).y as number[])
-      : allDates.map((_, i) => {
-          let sum = 0
-          for (const t of all) sum += ((t as any).y as number[])[i] ?? 0
-          return sum
-        })
-    const avg12 = rollingAvg(avgSource, 12)
+  // The 12-month average over the stack (traffic only: shares of 2019 don't sum): the hovered or solo'd trace's, else
+  // the visible stack's.
+  const avg = plotProps.avg
+  const buildLinkedTraces = useCallback((active: Data | null): Data[] => {
+    if (!avg || !avg.x.length) return []
+    const allDates = avg.x
+    const avg12 = active ? rollingAvg((active as any).y as number[], 12) : avg.y
     const avgColor = active
       ? blendAvgColor((active as any).marker?.color ?? '#888', 0.5)
       : (isDark() ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)")
@@ -700,16 +312,11 @@ function TrafficPlot({
       showlegend: false,
       connectgaps: false,
     } as Data]
-  }, [isEZPass])
+  }, [avg])
 
-  const stackLabel = stackBy === "vehicle" ? "vehicle type" : "crossing"
   // Title shows only the chart type; narrowing is in the chip-style
   // `subtitleNode` so it's consistent with the by-month plot below.
-  const title = isEZPass
-    ? "E-ZPass adoption by crossing"
-    : isVs2019
-      ? `% of 2019, by ${stackLabel}`
-      : `Monthly traffic by ${stackLabel}`
+  const title = trafficTitle(mode, stackBy)
 
   return (
     <div className="plot-container">
@@ -827,36 +434,18 @@ function BTMonthlyPlot({
   // Aggregate allRows by year + calendar month, filtered by crossings/types
   const plotData = useMemo(() => {
     if (!allRows) return null
-    const activeCrossings = crossings.length > 0 ? crossings : [...CROSSINGS]
-    const activeTypes = types.length > 0 ? types : [...VEHICLE_TYPES]
-    const filtered = allRows.filter(r => activeCrossings.includes(r.crossing) && activeTypes.includes(r.type))
-
-    // Group by (year, month) → sum
-    const sums = new Map<string, number>()
-    for (const r of filtered) {
-      const key = `${r.year}-${r.month}`
-      sums.set(key, (sums.get(key) ?? 0) + r.count)
-    }
-
-    const years = [...new Set(filtered.map(r => r.year))].sort()
+    const years = monthlyByYear(allRows, crossings, types)
     if (years.length === 0) return null
-    const minYear = Math.min(...years)
-    const maxYear = Math.max(...years)
-
-    const data: Data[] = years.map(year => {
-      const ys = MONTHS.map(m => sums.get(`${year}-${m}`) ?? 0)
-      if (ys.every(v => v === 0)) return null
-      return {
-        name: String(year),
-        type: "bar",
-        x: MONTHS,
-        y: ys,
-        marker: { color: yearColor(year, minYear, maxYear, dark) },
-        hovertemplate,
-      } as Data
-    }).filter((d): d is Data => d !== null)
-
-    return data
+    const minYear = years[0].year
+    const maxYear = years[years.length - 1].year
+    return years.map(({ year, y }) => ({
+      name: String(year),
+      type: "bar",
+      x: MONTHS,
+      y,
+      marker: { color: yearColor(year, minYear, maxYear, dark) },
+      hovertemplate,
+    }) as Data)
   }, [allRows, crossings, types, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
@@ -874,7 +463,7 @@ function BTMonthlyPlot({
     <div className="plot-container">
       <Plot
         id="monthly"
-        title="Monthly traffic, by month"
+        title={MONTHLY_TITLE}
         subtitle={subtitleNode}
         data={styledData ?? undefined}
         disableLegendHover
@@ -947,20 +536,8 @@ export default function BridgeTunnel() {
     if (badges.length === 0) return ""
     return <>{badges}</>
   }, [subtitle, typeSuffix, setSelectedCrossings, setSelectedTypes])
-  // Derive the data range from the parquet so the subtitle advances when
-  // a new month lands (was hardcoded "2011–2025" → stale 5 months after
-  // the Feb '26 data shipped).
-  const dataRange = useMemo(() => {
-    if (!allRows?.length) return null
-    const positive = allRows.filter(r => r.count > 0)
-    if (!positive.length) return null
-    const minYear = Math.min(...positive.map(r => r.year))
-    const maxYear = Math.max(...positive.map(r => r.year))
-    const lastMonthIdx = Math.max(
-      ...positive.filter(r => r.year === maxYear).map(r => MONTH_ORDER[r.month] - 1)
-    )
-    return `${minYear}–${MONTHS[lastMonthIdx]} ${maxYear}`
-  }, [allRows])
+  // Derive the data range from the parquet so the subtitle advances when a new month lands.
+  const dataRange = useMemo(() => allRows ? dataRangeLabel(allRows) : null, [allRows])
 
   return <>
     <h1>PANYNJ Bridge &amp; Tunnel Traffic</h1>
