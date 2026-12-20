@@ -53,11 +53,10 @@ jobs:
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           mkdir -p tmp
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-      - run: pip install -e .
+      # `uv.lock`'s versions, as a local `uv sync` has. `pip install -e .` took the day's latest of each, and
+      # outputs depend on some (fastparquet recorded pandas' version in each parquet): reruns flip-flopped md5s.
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --python 3.13 && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
         id: python-deps
       - name: Install poppler-utils (`pdftotext`)
         run: |

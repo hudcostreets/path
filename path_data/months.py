@@ -40,6 +40,8 @@ WWW_IMAGES = [
     'og.png',  # social-card preview (1200×630)
 ]
 
+DAY_TYPES = ['weekday', 'weekend', 'sat', 'sun', 'holiday']
+
 PLOT_W = 1200
 PLOT_H = 600
 GRIDCOLOR = '#ddd'
@@ -109,7 +111,7 @@ def _merge_and_recompute(df: pd.DataFrame, day_hists: pd.DataFrame) -> pd.DataFr
     cols = ['month', 'station'] + [
         p + k + s
         for p, s in [('total ', ''), ('avg ', ''), ('', 's')]
-        for k in ['weekday', 'weekend', 'sat', 'sun', 'holiday']
+        for k in DAY_TYPES
     ]
     cols += [c for c in m if c not in cols]
     m = m[cols]
@@ -117,6 +119,20 @@ def _merge_and_recompute(df: pd.DataFrame, day_hists: pd.DataFrame) -> pd.DataFr
         if m[c].dtype == np.int64:
             m[c] = m[c].astype('int32')
     return m
+
+
+def _system_totals(m: pd.DataFrame) -> pd.DataFrame:
+    """All stations' totals per month, and the system's averages computed from them.
+
+    An average is `total / days`, an integer sum and one division, rather than a sum of the stations' float averages: that sum's last bits vary with summation order, which differs between pandas / numpy versions, so an upgrade of either changed the plots' JSON without any change in the data. Day counts are per month, so they're taken once, not summed over stations.
+    """
+    g = m.drop(columns='station').groupby('month')
+    mt = g.sum()
+    for k in DAY_TYPES:
+        days = f'{k}s'
+        mt[days] = g[days].first()
+        mt[f'avg {k}'] = mt[f'total {k}'] / mt[days]
+    return mt
 
 
 def _write_all_outputs(m: pd.DataFrame, force: bool = True, xlsx_float_precision: int = 10,
@@ -332,7 +348,7 @@ def run_months(*, force: bool = True, end_month: str | None = None, publish: boo
     _write_all_outputs(m, force=force)
 
     # Monthly aggregates for grouped plots
-    mt = m.drop(columns='station').groupby('month').sum()
+    mt = _system_totals(m)
     month_dt = to_dt(mt.index.to_series())
     months = month_dt.dt
     mt = sxs(months.year.rename('year'), months.month.rename('month_idx'), mt)
@@ -409,7 +425,7 @@ def run_months(*, force: bool = True, end_month: str | None = None, publish: boo
     )
 
     # Station × month matrix for webapp
-    df.set_index(['month', 'station']).to_parquet(join(IMG, 'path.parquet'))
+    df.set_index(['month', 'station']).to_parquet(join(IMG, 'path.parquet'), engine='fastparquet')
     err(f"Wrote {relpath(join(IMG, 'path.parquet'))}")
 
     # Social-card OG image; label it with the latest data month for shareability.
