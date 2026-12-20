@@ -1,0 +1,22 @@
+{
+  "name": "path-clock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@open-athena/thrds": "github:Open-Athena/thrds#6b342faa3a9a3cbae87b7d8b4231e4493a6f9f75",
+    "tk-cfw": "https://github.com/hudcostreets/tk#b23504bf29904bf6983f430aedb900880ad21cc3&path:/js/packages/tk-cfw"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

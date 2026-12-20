@@ -6,6 +6,8 @@ name: "Daily (DVX): refresh PATH data, deploy, announce"
 # without committing, pushing, deploying, or posting to Slack.
 on:
   schedule:
+    # GitHub starts this 5-17 h late; the `clock/` Worker dispatches it on time, at the same cron (`clock/src/jobs.ts`; its
+    # test compares the two, but nothing in CI runs it). This schedule stays as the fallback.
     - cron: '0 10 * * *'  # scheduled runs have empty `inputs`, i.e. a real (non-dry) run
   workflow_dispatch:
     inputs:

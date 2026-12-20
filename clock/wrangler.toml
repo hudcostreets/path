@@ -1,0 +1,20 @@
+# Starts `daily.yml` on time (GitHub's own schedule runs it 5-17 h late).
+# Secrets (`wrangler secret put`): GH_DISPATCH_TOKEN (fine-grained, this repo only, "Actions: read and write"),
+# SLACK_BOT_TOKEN.
+name = "path-clock"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Every minute; `src/jobs.ts` has the schedule.
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SLACK_CHANNEL_ID = "C0ALBH7C3B3"  # same as the repo's `SLACK_CHANNEL_ID` variable
+
+[dev]
+port = 8861
+
+[observability]
+enabled = true
