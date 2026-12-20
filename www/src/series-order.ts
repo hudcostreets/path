@@ -1,5 +1,5 @@
 /** Series order: defaults, URL params, trace order, per plot mode (pltly's `PlotMode`: stacked or grouped bars, lines).
- *  DOM-free: the Worker's cards import it. Spec: `specs/plot-modes.md`. */
+ *  DOM-free: the Worker's cards import it. Spec: `specs/done/plot-modes.md`. */
 import { type PlotMode, resolveMode } from "pltly/core"
 import type { Param } from "use-prms/core"
 

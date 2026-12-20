@@ -23,7 +23,7 @@ import { computeBaselines, noteExclusions } from "./baselines"
 import { dayTypeColors } from "./day-type-colors"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
-import { ridesModes, ridesOrderParam } from "./rides-modes"
+import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
 import { type SeriesLayout, type SeriesOrder, inOrder, seriesLayout } from "./series-order"
 import {
   DAY_TYPES,
@@ -615,7 +615,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
   const [metric, setMetric] = useUrlState<Metric>("m", metricParam)
   const [groupBy, setGroupBy] = useUrlState<GroupBy>("g", groupByParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
-  // Mode (stacked / lines) and series order (`specs/plot-modes.md`).
+  // Mode (stacked / lines) and series order (`specs/done/plot-modes.md`).
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
   const [order, setOrder] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
   const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("rw", boolParam)
@@ -843,6 +843,11 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     [built, notes],
   )
   const mode = built?.mode ?? resolveMode(modeReq, modes)
+  // Dragging a legend item reorders the series (`?ro`).
+  const onTraceReorder = useCallback(
+    (dragged: string[]) => { if (built) setOrder(ridesReorder(groupBy, order, built.display, dragged)) },
+    [built, groupBy, order, setOrder],
+  )
   const legendControls = useLegendControls([
     modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
   ])
@@ -899,6 +904,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
+        onTraceReorder={onTraceReorder}
         legendRow={legendControls.legendRow}
         {...plotProps}
       />

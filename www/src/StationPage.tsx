@@ -19,7 +19,7 @@ import {
   type StationBaseline,
   type TimeRange,
 } from "./RidesPlot"
-import { ridesModes, ridesOrderParam } from "./rides-modes"
+import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
 import type { SeriesOrder } from "./series-order"
 import { StationIndex } from "./StationIndex"
 import {
@@ -227,9 +227,9 @@ function StationView({ info }: { info: StationInfo }) {
   const [dayTypes, setDayTypes] = useUrlState<string[]>("d", dayTypesParam)
   const [metric, setMetric] = useUrlState<RidesMetric>("m", metricParam)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
-  // The rides plot's mode and series order, as on the home page (`specs/plot-modes.md`).
+  // The rides plot's mode and series order, as on the home page (`specs/done/plot-modes.md`).
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
-  const [order] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
+  const [order, setOrder] = useUrlState<SeriesOrder | null>("ro", ridesOrderParam)
   // The day-type plots draw Saturday and Sunday as Weekend, or apart (`?rw`, as on the home page).
   const [splitWeekendRaw, setSplitWeekend] = useUrlState<boolean>("rw", boolParam)
   const splittable = WEEKEND.every(d => dayTypes.includes(d))
@@ -269,10 +269,11 @@ function StationView({ info }: { info: StationInfo }) {
   }, [processed, baselines, dayTypes, stations, recentNotes, splitWeekend, dark])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
-    const { data, layout: layout0, mode } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order, splitWeekend })
+    const { data, layout: layout0, mode, display } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order, splitWeekend })
     const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes)
     return {
       mode,
+      display,
       data,
       layout: {
         ...layout,
@@ -285,6 +286,11 @@ function StationView({ info }: { info: StationInfo }) {
     }
   }, [processed, baselines, dayTypes, stations, metric, timeRange, modeReq, order, splitWeekend, notes, recentNotes, dark])
   const ridesMode = rides?.mode ?? resolveMode(modeReq, modes)
+  // Dragging a legend item reorders the day types (`?ro`), as on the home page.
+  const onTraceReorder = useCallback(
+    (dragged: string[]) => { if (rides) setOrder(ridesReorder("daytype", order, rides.display, dragged)) },
+    [rides, order, setOrder],
+  )
   const legendControls = useLegendControls([
     modes.length > 1 && <ModeToggle key="mode" modes={modes} value={ridesMode} onChange={setMode} />,
   ])
@@ -360,6 +366,7 @@ function StationView({ info }: { info: StationInfo }) {
           id="rides"
           title={metric === "avg" ? "Avg rides per day" : "Monthly rides"}
           subtitle={ridesMode === "stack" ? `By day type, with 12-month rolling average (${dayTypeText})` : "By day type"}
+          onTraceReorder={onTraceReorder}
           legendRow={legendControls.legendRow}
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />

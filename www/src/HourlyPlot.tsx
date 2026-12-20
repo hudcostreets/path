@@ -26,7 +26,7 @@ import { WEEK_DIVIDERS, WEEK_HOURS, weekTicks } from "./hour-of-week"
 import { si } from "./si"
 import {
   STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
-  hourlyOrderParam, hourlyRows,
+  hourlyOrderParam, hourlyReorder, hourlyRows,
   hourlySeries, hourlyTitle, hourlyX, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
   weekendSplittable, xAxisParam, type DayType, type Direction, type GroupBy, type XAxis,
 } from "./hourly-view"
@@ -184,7 +184,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     () => allRows && hourlySeries(allRows, { groupBy, direction, week, stations: chartStations, dayTypes: selectedDayTypes, dateRange, splitWeekend }, { dark }),
     [allRows, chartStations, selectedDayTypes, groupBy, direction, dateRange, week, splitWeekend, dark],
   )
-  // Mode (stacked / grouped / lines) and series order (`specs/plot-modes.md`).
+  // Mode (stacked / grouped / lines) and series order (`specs/done/plot-modes.md`).
   const modes = useMemo(() => hourlyModes({ groupBy, week }), [groupBy, week])
   const drawn = useMemo(
     () => series && hourlyLayout(series, { groupBy, week, mode: modeReq, order }),
@@ -195,6 +195,11 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   const setMode = useCallback(
     (m: PlotMode) => { if (modes.includes(m)) setModeReq(m === modes[0] ? null : m) },
     [setModeReq, modes],
+  )
+  // Dragging a legend item reorders the series (`?ho`).
+  const onTraceReorder = useCallback(
+    (dragged: string[]) => { if (drawn) setOrder(hourlyReorder({ groupBy, order }, drawn.display, dragged)) },
+    [drawn, groupBy, order, setOrder],
   )
   // Mode and (home only) SOLO / HIGHLIGHT icons, under the legend.
   const legendControls = useLegendControls([
@@ -394,6 +399,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         soloTrace={soloTraceName}
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
+        onTraceReorder={onTraceReorder}
         legendRow={legendControls.legendRow}
         layout={layout}
       />
