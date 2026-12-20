@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
 import { Annotations, Data, Layout, Margin } from "plotly.js"
 
-import { INFERNO, getColorAt } from 'pltly'
 import { Plot as PltlyPlot, type PlotProps as PltlyPlotProps } from 'pltly/react'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { isDark, useDark } from './ThemeContext'
@@ -13,13 +12,7 @@ const height = 450
 const DefaultHeight = height
 export const clean = new URLSearchParams(window.location.search).has('clean')
 
-/** A year's color on the Inferno ramp, older → newer, for the by-month plots' year bars. Each theme drops the end that
- *  fades into its background: dark mode starts past the deep purples, light mode stops before the yellows, so every
- *  year is ≥ 3:1 against the plot background. */
-export function yearColor(year: number, minYear: number, maxYear: number, dark: boolean): string {
-  const [lo, hi] = dark ? [0.37, 1] : [0, 0.6]
-  return getColorAt(INFERNO, lo + (hi - lo) * (year - minYear) / (maxYear - minYear || 1))
-}
+export { yearColor } from './year-color'
 
 export const hovertemplate = "%{y:,.0f}"
 export const hovertemplatePct = "%{y:.1%}"

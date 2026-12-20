@@ -2,27 +2,17 @@ import { useEffect, useMemo } from "react"
 import { Data, Layout } from "plotly.js"
 import { useUrlState } from "use-prms"
 
-import { niceStep } from "./nice-step"
 import { Plot, isDark } from "./plot-utils"
 import { YmInput } from "./YmInput"
 import { DAY_TYPES, DAY_TYPE_LABELS, dayTypesParam, type DayType } from "./dayTypes"
-import { useEntriesVsExits, type RawDayType } from "./entries-vs-exits-data"
+import { useEntriesVsExits } from "./entries-vs-exits-data"
+import {
+  ENTRY_GREEN, EVE_TITLE, EXIT_ORANGE, RATIO_MAX, RATIO_NAME, RATIO_YELLOW,
+  eveAgg, eveAxis, eveDaysLabel, eveRatio,
+} from "./eve-view"
+import { signedPct } from "./si"
 import { Tooltip } from "./Tooltip"
 
-const ENTRY_GREEN = '#2e7d32'
-const EXIT_ORANGE = '#ef6c00'
-const RATIO_YELLOW = '#fbc02d'
-
-const fmt = (n: number) => {
-  if (n >= 1e6) {
-    const m = n / 1e6
-    // Whole millions render as "18M" not "18.0M"; keep the decimal only when
-    // it carries information ("2.5M").
-    return `${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)}M`
-  }
-  if (n >= 1e3) return `${(n / 1e3).toFixed(0)}k`
-  return `${n}`
-}
 const fmtInt = (n: number) => n.toLocaleString()
 
 const chipBase: React.CSSProperties = {
@@ -62,13 +52,6 @@ export default function EntriesVsExitsBars({
   /** Called once per session with the data-derived default range. */
   onDataDefault?: (r: [string, string]) => void
 } = {}) {
-  // Translate canonical names ("Christopher Street") to our short form.
-  const toShort = (s: string) => s === "Christopher Street" ? "Christopher St." : s
-  // When the page-level filter is a strict subset, narrow EvE to those stations.
-  const STATION_COUNT = 13  // total PATH stations
-  const filterStations = activeStations.length > 0 && activeStations.length < STATION_COUNT
-    ? activeStations.map(toShort)
-    : null  // null = no filter, render all
   const { data } = useEntriesVsExits()
 
   const allYms = data?.all_yms ?? []
@@ -84,33 +67,8 @@ export default function EntriesVsExitsBars({
 
   const agg = useMemo(() => {
     if (!data || !fromYm || !toYm) return null
-    const rawTypes = activeDayTypes as RawDayType[]
-    const totalsByStation = new Map<string, { entries: number, exits: number }>()
-    const totalDays: Record<RawDayType, number> = { weekday: 0, saturday: 0, sunday: 0, holiday: 0 }
-    const selectedYms = data.all_yms.filter(ym => ym >= fromYm && ym <= toYm)
-    for (const ym of selectedYms) {
-      const m = data.months[ym]
-      for (const dt of rawTypes) totalDays[dt] += m.days[dt]
-      for (const s of m.stations) {
-        const cur = totalsByStation.get(s.name) ?? { entries: 0, exits: 0 }
-        for (const dt of rawTypes) {
-          cur.entries += s.by_day_type[dt].avg_entries * m.days[dt]
-          cur.exits += s.by_day_type[dt].avg_exits * m.days[dt]
-        }
-        totalsByStation.set(s.name, cur)
-      }
-    }
-    const allStations = Array.from(totalsByStation.entries())
-      .map(([name, v]) => ({ name, ...v }))
-      .sort((a, b) => (b.entries + b.exits) - (a.entries + a.exits))
-    // When the page-level filter is a strict subset, narrow EvE to those stations.
-    const stations = filterStations
-      ? allStations.filter(s => filterStations.includes(s.name))
-      : allStations
-    const sysEntries = stations.reduce((s, r) => s + r.entries, 0)
-    const sysExits = stations.reduce((s, r) => s + r.exits, 0)
-    return { stations, sysEntries, sysExits, totalDays, selectedYms }
-  }, [data, fromYm, toYm, activeDayTypes, filterStations])
+    return eveAgg(data, { stations: activeStations, dayTypes: activeDayTypes, from: fromYm, to: toYm })
+  }, [data, fromYm, toYm, activeDayTypes, activeStations])
 
   const plot = useMemo(() => {
     if (!agg) return null
@@ -118,11 +76,9 @@ export default function EntriesVsExitsBars({
     const names = stations.map(s => s.name)
     const entries = stations.map(s => s.entries)
     const exits = stations.map(s => s.exits)
-    // Negate so the line goes BELOW the x-axis when exits dominate (matches
-    // the orange exit bars below 0). Positive = entries dominant (matches
-    // the green entry bars above 0).
-    const ratios = stations.map(s => s.entries > 0 ? 1 - s.exits / s.entries : 0)
-    const pctLabels = ratios.map(r => `${r >= 0 ? '+' : ''}${(r * 100).toFixed(0)}%`)
+    // Below the x-axis when exits dominate (as the orange exit bars below 0); above when entries do.
+    const ratios = stations.map(s => eveRatio(s.entries, s.exits))
+    const pctLabels = ratios.map(r => signedPct(r))
 
     const entriesTrace: Data = {
       type: 'bar',
@@ -145,7 +101,7 @@ export default function EntriesVsExitsBars({
 
     const ratioTrace: Data = {
       type: 'scatter',
-      name: '1 − exits/entries',
+      name: RATIO_NAME,
       x: names,
       y: ratios,
       yaxis: 'y2',
@@ -158,14 +114,7 @@ export default function EntriesVsExitsBars({
       hovertemplate: '<b>%{x}</b><br>Exits/entries − 1: %{y:+.1%}<extra></extra>',
     }
 
-    const maxAbs = Math.max(...entries, ...exits, 1) * 1.1
-    // Symmetric y-axis tick set for "magnitude" reading on both sides. Target
-    // ~4 ticks per side (~8 total) so the chart stays uncluttered whether
-    // the range hits ~5M (a single month) or ~100M (a 10yr span).
-    const tickStep = niceStep(maxAbs / 4)
-    const tickvals: number[] = []
-    for (let v = -Math.floor(maxAbs / tickStep) * tickStep; v <= maxAbs; v += tickStep) tickvals.push(v)
-    const ticktext = tickvals.map(v => fmt(Math.abs(v)))
+    const { max: maxAbs, tickvals, ticktext } = eveAxis(stations)
 
     const layout: Partial<Layout> = {
       barmode: 'overlay',
@@ -180,12 +129,12 @@ export default function EntriesVsExitsBars({
         zerolinecolor: isDark() ? '#888' : '#444',
       },
       yaxis2: {
-        title: { text: '1 − exits/entries', font: { color: RATIO_YELLOW } },
+        title: { text: RATIO_NAME, font: { color: RATIO_YELLOW } },
         tickformat: '+.0%',
         tickfont: { color: RATIO_YELLOW },
         overlaying: 'y',
         side: 'right',
-        range: [-0.6, 0.6],
+        range: [-RATIO_MAX, RATIO_MAX],
         zeroline: false,
         showgrid: false,
       },
@@ -199,23 +148,15 @@ export default function EntriesVsExitsBars({
   const sysSubtitle = useMemo(() => {
     if (!agg) return ' '
     const { sysEntries, sysExits, totalDays } = agg
-    // Same convention as the y2 line: positive = entries dominate, negative
-    // = exits dominate (matches the +/- sign of the bars above/below 0).
-    const ratio = sysEntries > 0 ? 1 - sysExits / sysEntries : 0
-    const totalDaysN = (Object.values(totalDays) as number[]).reduce((a, b) => a + b, 0)
-    const SHORT: Record<RawDayType, string> = { weekday: 'wkdy', saturday: 'Sat', sunday: 'Sun', holiday: 'hol' }
-    const dayBreakdown = (Object.entries(totalDays) as [RawDayType, number][])
-      .filter(([, n]) => n > 0)
-      .map(([dt, n]) => `${n} ${SHORT[dt]}`)
-      .join(' + ')
+    const ratio = eveRatio(sysEntries, sysExits)
     // Date range is shown by the picker chips immediately above — omit it
     // here rather than echoing it.
     return (
       <span>
-        {totalDaysN} days ({dayBreakdown}) · system:{' '}
+        {eveDaysLabel(totalDays)} · system:{' '}
         <strong>{fmtInt(sysEntries)}</strong> entries ·{' '}
         <strong>{fmtInt(sysExits)}</strong> exits · gap{' '}
-        <strong style={{ color: RATIO_YELLOW }}>{`${ratio >= 0 ? '+' : ''}${(ratio * 100).toFixed(1)}%`}</strong>
+        <strong style={{ color: RATIO_YELLOW }}>{signedPct(ratio, 1)}</strong>
       </span>
     )
   }, [agg])
@@ -261,7 +202,7 @@ export default function EntriesVsExitsBars({
       {controls}
       <Plot
         id="eve-bars"
-        title="Entry vs. Exit disparity, by station"
+        title={EVE_TITLE}
         level={3}
         subtitle={sysSubtitle}
         data={plot?.data}
