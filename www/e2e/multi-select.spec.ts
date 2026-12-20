@@ -142,4 +142,30 @@ test.describe('MultiSelect', () => {
       ['Holiday', true, true],
     ])
   })
+
+  test('baseline disruptions: excluding none is allowed, and notes outside the baseline stay excluded', async ({ page }) => {
+    await page.goto('/?m=p')
+    await expect(button(page, 'Disruptions')).toHaveAccessibleName('Disruptions: 2/2 disruptions excluded')
+    const notes = await open(page, 'Disruptions')
+    expect(await rows(notes)).toEqual({
+      "4. 33rd St line closed weekends (PTC) (Jul '18–Oct '18)": 'on',
+      "5. WTC closed most weekends (Jan '19–Dec '20)": 'on',
+    })
+
+    // Notes 1–3 (`s`, `e`, `u`) predate the 2017–2019 baseline; unchecking 4 and 5 keeps them.
+    await notes.getByLabel('All Disruptions').uncheck()
+    await expect.poll(() => param(page, 'x')).toBe('seu')
+    await expect(button(page, 'Disruptions')).toHaveAccessibleName('Disruptions: 0/2 disruptions excluded')
+
+    await only(notes, "5. WTC closed most weekends (Jan '19–Dec '20)").click()
+    await expect.poll(() => param(page, 'x')).toBe('seuw')
+    expect(await rows(notes)).toEqual({
+      "4. 33rd St line closed weekends (PTC) (Jul '18–Oct '18)": 'off',
+      "5. WTC closed most weekends (Jan '19–Dec '20)": 'on',
+    })
+
+    await notes.getByLabel('All Disruptions').check()
+    await expect.poll(() => param(page, 'x')).toBe(null)
+    await expect(button(page, 'Disruptions')).toHaveAccessibleName('Disruptions: 2/2 disruptions excluded')
+  })
 })

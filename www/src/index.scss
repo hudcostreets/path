@@ -243,16 +243,6 @@ button:focus-visible {
   .loading {
     background-color: #eee;
   }
-  .station-dropdown summary {
-    border-color: #aaa;
-  }
-  .station-list {
-    background: #fff;
-    border-color: #ccc;
-    label:hover {
-      background: #f0f0f0;
-    }
-  }
 }
 
 :root[data-theme="dark"] {

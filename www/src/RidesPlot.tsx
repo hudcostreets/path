@@ -972,24 +972,15 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             <span style={{ fontSize: '0.85em' }}>yrs ({baselineYears === 1 ? '2019' : `${2019 - baselineYears + 1}–2019`})</span>
             <InfoTip>Number of pre-COVID years to average for the baseline. More years = smoother baseline, fewer = more sensitive to recent trends.</InfoTip>
             {baselineNotes.length > 0 && <>
-              <details className="station-dropdown" style={{ fontSize: '0.85em' }}>
-                <summary>{baselineNotes.filter(n => exclNotes.includes(n.code)).length}/{baselineNotes.length} disruptions excluded</summary>
-                <div className="station-list">
-                  {baselineNotes.map(n => {
-                    const active = exclNotes.includes(n.code)
-                    return (
-                      <label key={n.id} style={{ display: 'flex', alignItems: 'center', gap: '0.3em', padding: '0.2em 0.5em', cursor: 'pointer', fontSize: '0.85rem' }}>
-                        <input
-                          type="checkbox"
-                          checked={active}
-                          onChange={() => setExclNotes(active ? exclNotes.filter(c => c !== n.code) : [...exclNotes, n.code])}
-                        />
-                        {noteNum(n)}. {n.title} ({fmtRange(n)})
-                      </label>
-                    )
-                  })}
-                </div>
-              </details>
+              <MultiSelect
+                label="Disruptions"
+                empty="allow"
+                items={baselineNotes.map(n => ({ value: n.code, label: `${noteNum(n)}. ${n.title} (${fmtRange(n)})` }))}
+                selected={exclNotes}
+                // Only the listed notes' codes come back; keep the rest (notes outside the baseline window).
+                onChange={codes => setExclNotes([...exclNotes.filter(c => !baselineNotes.some(n => n.code === c)), ...codes])}
+                summary={s => `${s.length}/${baselineNotes.length} disruptions excluded`}
+              />
               <InfoTip>Months affected by service disruptions (see numbered notes) are left out of the baseline, for the stations and day types they affected. If a calendar month has no unaffected baseline-year values, the latest unaffected earlier year is used.</InfoTip>
             </>}
           </div>

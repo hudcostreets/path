@@ -61,59 +61,6 @@
   }
 }
 
-.station-dropdown {
-  position: relative;
-  display: inline-block;
-  summary {
-    cursor: pointer;
-    padding: 0.3em 0.6em;
-    border: 1px solid #888;
-    border-radius: 4px;
-    font-size: 0.875rem;
-    user-select: none;
-    list-style: none;
-    &::-webkit-details-marker {
-      display: none;
-    }
-    &::after {
-      content: " \25BC";
-      font-size: 0.7em;
-    }
-  }
-  &[open] summary::after {
-    content: " \25B2";
-  }
-  &.disabled {
-    opacity: 0.4;
-    pointer-events: none;
-  }
-}
-.station-list {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  // Leaflet's map panes use z-index up to ~700; sit comfortably above them.
-  z-index: 1000;
-  background: #2a2a3e;
-  border: 1px solid #555;
-  border-radius: 4px;
-  padding: 0.3em 0;
-  min-width: 200px;
-  max-height: 320px;
-  overflow-y: auto;
-  label {
-    display: flex;
-    align-items: center;
-    gap: 0.3em;
-    padding: 0.2em 0.5em;
-    cursor: pointer;
-    font-size: 0.85rem;
-    white-space: nowrap;
-    &:hover {
-      background: #3a3a5a;
-    }
-  }
-}
 // `tk-multi-select`'s pickers. Its list is in a portal, so its variables go on the theme selectors, not a wrapper.
 :root[data-theme="dark"] {
   --tk-ms-fg: #e4e4e4;
@@ -143,6 +90,11 @@
     color: #333;
     background: rgba(0, 0, 0, 0.12);
   }
+}
+// The baseline's disruptions are long enough to push the list past a phone's edge; wrap them instead.
+.tk-ms-panel {
+  max-width: calc(100% - 16px);
+  label { white-space: normal; }
 }
 
 // Filter badges in subtitle
