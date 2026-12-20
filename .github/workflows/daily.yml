@@ -58,6 +58,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked --python 3.13 && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
         id: python-deps
+      # kaleido renders `og.png` (and the plots' PNGs) in the Chrome choreographer finds first: its own download, when
+      # there is one, else the runner image's Google Chrome, whose version changes with the image. This downloads
+      # choreographer's last-known-good Chrome for Testing, so the version is the locked choreographer's.
+      - run: choreo_get_chrome
       - name: Install poppler-utils (`pdftotext`)
         run: |
           sudo apt-get update
