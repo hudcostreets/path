@@ -53,12 +53,11 @@ export function monthlyPageQuery(p: MonthlyParams): [string, string][] {
 
 const monthYear = (i: number, year: number) => `${MONTH_LABELS[i]} ${year}`
 
-/** The latest month's value, and its change from a year before and from 2019 (before the pandemic); then the
- *  highest month. */
-export function monthlySummary(series: MonthlySeries[], metric: MonthlyMetric): string {
+/** The latest month's value (in `unit`s: "rides", "vehicles"), and its change from a year before and from 2019 (before
+ *  the pandemic); then the highest month. */
+export function monthlySummary(series: MonthlySeries[], unit: string): string {
     const last = series[series.length - 1]
     if (!last) return ''
-    const unit = metric === 'avg' ? ' avg daily rides' : ' rides'
     // A year with data has a month of it (`monthlySeries` drops the rest).
     let i = 11
     while (i > 0 && !(last.y[i] > 0)) i--
@@ -68,7 +67,7 @@ export function monthlySummary(series: MonthlySeries[], metric: MonthlyMetric): 
         return base ? `${signedPct(v / base - 1, 1)} vs ${monthYear(i, year)}` : null
     }
     const changes = [vs(last.year - 1), last.year - 1 > 2019 ? vs(2019) : null].filter(Boolean)
-    const latest = `${monthYear(i, last.year)}: ${si(v)}${unit}${changes.length ? ` (${changes.join('; ')})` : ''}.`
+    const latest = `${monthYear(i, last.year)}: ${si(v)} ${unit}${changes.length ? ` (${changes.join('; ')})` : ''}.`
     let peak = { year: last.year, i, v }
     for (const s of series) {
         s.y.forEach((y, j) => {
@@ -86,7 +85,7 @@ export function monthlyMeta(p: MonthlyParams, series: MonthlySeries[]): CardMeta
         title,
         subtitle,
         ogTitle: `${title} · ${scope}`,
-        description: [monthlySummary(series, p.metric), `${subtitle}.`].filter(Boolean).join(' '),
+        description: [monthlySummary(series, p.metric === 'avg' ? 'avg daily rides' : 'rides'), `${subtitle}.`].filter(Boolean).join(' '),
     }
 }
 

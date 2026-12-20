@@ -1,12 +1,13 @@
 /**
  * `GET /og/<kind>.png?…`: the card for a view (`routes.ts`), drawn from the deploy's data (`data.ts`; `hourly.ts`,
- * `monthly.ts`, `eve.ts`, `rides.ts`, `station.ts`), rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a
+ * `monthly.ts`, `eve.ts`, `rides.ts`, `station.ts`, `bt.ts`), rasterized (`render.ts`), and cached at the colo per deployed version (a data deploy is a
  * new version, so a card never outlives its data). Any failure redirects to the site's static card: an unfurl never
  * shows a broken image.
  */
 import RESVG from '@resvg/resvg-wasm/index_bg.wasm'
 import type { DrawnCard } from './common'
-import { loadEve, loadHourly, loadMonthly, loadRides } from './data'
+import { btMonthlyCard, btTrafficCard } from './bt'
+import { loadBtEzpass, loadBtTraffic, loadEve, loadHourly, loadMonthly, loadRides } from './data'
 import { eveCard } from './eve'
 import { hourlyCard } from './hourly'
 import { monthlyCard } from './monthly'
@@ -51,6 +52,11 @@ export async function drawCard(c: PageCard): Promise<DrawnCard> {
         case 'rides': return ridesCard(c.params, await loadRides())
         case 'recovery': return recoveryCard(c.params, await loadRides())
         case 'rank': return rankCard(c.params, await loadRides())
+        case 'bt-traffic': {
+            const [rows, ezpass] = await Promise.all([loadBtTraffic(), loadBtEzpass()])
+            return btTrafficCard(c.params, rows, ezpass)
+        }
+        case 'bt-monthly': return btMonthlyCard(c.params, await loadBtTraffic())
     }
 }
 

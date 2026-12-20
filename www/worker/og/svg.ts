@@ -76,6 +76,8 @@ export function vline(x: number, y0: number, y1: number, stroke: string): string
 }
 
 export interface Frame {
+    /** The header's site name (default "PATH Ridership"). */
+    site?: string
     title: string
     subtitle: string
     /** Right side of the footer, e.g. "PANYNJ data through Nov 2026". */
@@ -90,7 +92,7 @@ export function card(frame: Frame, body: string): string {
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
         rect(0, 0, W, H, BG),
-        text(PAD, 62, 'PATH Ridership', 22, { fill: MUTED, weight: 600 }),
+        text(PAD, 62, frame.site ?? 'PATH Ridership', 22, { fill: MUTED, weight: 600 }),
         text(PAD, 112, clip(frame.title, W - 2 * PAD, 42, 600), 42, { weight: 600 }),
         text(PAD, 150, clip(frame.subtitle, W - 2 * PAD, 22), 22, { fill: MUTED }),
         body,

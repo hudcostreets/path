@@ -41,6 +41,15 @@ export function monthTicks(lo: number, hi: number, plotW: number, size: number, 
     return out
 }
 
+/** Year ticks ("2011"): every 1, 2 or 5 years, as many as fit in `plotW` px. */
+export function yearTicks(lo: number, hi: number, plotW: number, size: number): Tick[] {
+    const span = Math.max(hi - lo, 1)
+    const step = [1, 2, 5].find(s => plotW * s / span >= textWidth('2000', size) + 14) ?? 10
+    const out: Tick[] = []
+    for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) out.push({ v: y, label: String(y) })
+    return out
+}
+
 /** Value ticks from 0 past `max`: SI counts (about 6), or (`pct`) percentages of ratios (about 8: every 20% up to
  *  ~150%, as the page's). */
 export function valueTicks(max: number, pct: boolean): Tick[] {
@@ -139,21 +148,22 @@ export function timeChart(c: TimeChart): string {
     const slot = ax.plotW / (hi - lo)
     const out: string[] = [ax.svg]
     if (c.refY !== undefined) out.push(rect(ax.plotX, ax.yOf(c.refY), ax.plotW, 1, REF))
+    // Bars and lines are clipped to the plot's x span, as Plotly's are: a page's range can start after a series does,
+    // or on a bar's middle.
+    const clipped: string[] = []
     if (c.kind === 'stack') {
         const w = slot * (c.barWidth ?? 0.8)
         const base = new Map<number, number>()
         for (const t of c.traces) {
             t.y.forEach((y, i) => {
                 const x = t.x[i]
-                if (!y || x < lo || x > hi) return
+                if (!y || x < lo - 1 || x > hi + 1) return
                 const b = base.get(x) ?? 0
-                out.push(rect(px(x) - w / 2, ax.yOf(b + y), w, ax.yOf(b) - ax.yOf(b + y), t.color))
+                clipped.push(rect(px(x) - w / 2, ax.yOf(b + y), w, ax.yOf(b) - ax.yOf(b + y), t.color))
                 base.set(x, b + y)
             })
         }
     }
-    // Lines are clipped to the plot's x span, as Plotly's are: a page's range can start after a series does.
-    const clipped: string[] = []
     const drawLine = (t: TimeTrace, steps: boolean) => {
         for (const run of runs(t, px, ax.yOf, steps)) {
             if (run.length > 1) {

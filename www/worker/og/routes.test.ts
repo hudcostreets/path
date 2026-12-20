@@ -161,17 +161,40 @@ describe('pageCard', () => {
         ])
     })
 
+    it("cards `/bt`'s traffic and by-month plots (`bt-` kinds): the params each view reads", () => {
+        expect([
+            urls('/bt?p=t'),
+            urls('/bt?p=traffic&g=v&t=r&c=lh&v=at&l=h'),
+            urls('/bt?m=v&t=r&g=v&p=t'),
+            urls('/bt?m=e&g=v&t=r&v=t&c=g&p=t'),
+            urls('/bt?c=&v=&p=t'),
+            urls('/bt?p=m'),
+            urls('/bt?p=monthly&c=g&v=t&m=v&g=v'),
+        ]).toEqual([
+            [`${O}/og/bt-traffic.png`, `${O}/bt?p=t`],
+            [`${O}/og/bt-traffic.png?c=lh&g=v&t=r&v=at`, `${O}/bt?c=lh&g=v&p=t&t=r&v=at`],
+            [`${O}/og/bt-traffic.png?g=v&m=v`, `${O}/bt?g=v&m=v&p=t`],
+            [`${O}/og/bt-traffic.png?c=g&m=e`, `${O}/bt?c=g&m=e&p=t`],
+            [`${O}/og/bt-traffic.png`, `${O}/bt?p=t`],
+            [`${O}/og/bt-monthly.png`, `${O}/bt?p=m`],
+            [`${O}/og/bt-monthly.png?c=g&v=t`, `${O}/bt?c=g&p=m&v=t`],
+        ])
+    })
+
     it('no card: no section, an uncarded or foreign section, an unknown station', () => {
         expect([
             urls('/?hx=w'),
             urls('/?p=e'),
             urls('/?p=c'),
             urls('/?p=k'),
+            urls('/?p=t'),
             urls('/bt?p=h'),
-            urls('/bt?p=m'),
+            urls('/bt?p=f'),
+            urls('/bt/x?p=t'),
             urls('/station/nowhere?p=h'),
             urls('/station/grove-street?p=b'),
-        ]).toEqual([null, null, null, null, null, null, null, null])
+            urls('/station/grove-street?p=t'),
+        ]).toEqual([null, null, null, null, null, null, null, null, null, null, null])
     })
 })
 
@@ -184,6 +207,8 @@ describe('parseCardUrl', () => {
             rides: ['', 'g=d&m=t&rm=l&s=go&t=p', 'b=1&m=p&x=w', 'm=t&st=wtc', 'g=d&rw', `ro=${RO_S}`],
             recovery: ['st=wtc', 'd=weh&rw&st=grove-street'],
             rank: ['st=harrison', 'd=w&st=harrison'],
+            'bt-traffic': ['', 'c=lh&g=v&t=r&v=at', 'g=v&m=v', 'c=g&m=e'],
+            'bt-monthly': ['', 'c=g&v=t'],
         }
         for (const [kind, qs] of Object.entries(cards)) {
             const parsed = qs.map(q => {
@@ -201,8 +226,10 @@ describe('parseCardUrl', () => {
             parseCardUrl(new URL('/og/eve-bars.png?st=wtc', O)),
             parseCardUrl(new URL('/og/recovery.png', O)),
             parseCardUrl(new URL('/og/rank.png', O)),
+            parseCardUrl(new URL('/og/traffic.png', O)),
+            parseCardUrl(new URL('/og/bt-traffic.png?st=wtc', O)),
             parseCardUrl(new URL('/og/eve-bars.svg', O)),
-        ]).toEqual([null, null, null, null, null, null])
+        ]).toEqual([null, null, null, null, null, null, null, null])
     })
 })
 

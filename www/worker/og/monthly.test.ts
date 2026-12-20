@@ -71,8 +71,8 @@ describe('monthlyMeta', () => {
 describe('monthlySummary', () => {
     it('leaves out a comparison without a value', () => {
         const series = monthlySeries(ROWS.filter(r => r.year === 2019 || (r.year === 2025 && r.cal_month === 12)), { stations: [], dayTypes: ['weekday'], metric: 'avg' })
-        expect(monthlySummary(series, 'avg')).toBe('Dec 2025: 20k avg daily rides. Highest: Sep 2019 (60k).')
-        expect(monthlySummary([], 'avg')).toBe('')
+        expect(monthlySummary(series, 'avg daily rides')).toBe('Dec 2025: 20k avg daily rides. Highest: Sep 2019 (60k).')
+        expect(monthlySummary([], 'rides')).toBe('')
     })
 })
 
