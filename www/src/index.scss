@@ -253,28 +253,6 @@ button:focus-visible {
       background: #f0f0f0;
     }
   }
-  .dropdown-row {
-    &.group-active {
-      background: rgba(0, 0, 0, 0.05);
-    }
-    &:hover {
-      background: #f0f0f0;
-      label:hover { background: none; }
-    }
-  }
-  .solo-link {
-    background: rgba(0, 0, 0, 0.06);
-    &:hover {
-      color: #333;
-      background: rgba(0, 0, 0, 0.12);
-    }
-  }
-  .select-all {
-    border-bottom-color: #ccc;
-  }
-  .group-section:not(:last-child) {
-    border-bottom-color: #ccc;
-  }
 }
 
 :root[data-theme="dark"] {

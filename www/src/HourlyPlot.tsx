@@ -13,7 +13,7 @@ import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls }
 import { ModeToggle } from "./ModeToggle"
 import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
-import { MultiSelect } from "./MultiSelect"
+import { MultiSelect } from "tk-multi-select"
 import { stationRowLink } from "./StationLinks"
 import type { StationGroup } from "./stations"
 import { DAY_TYPES, dayTypesLabel } from "./dayTypes"

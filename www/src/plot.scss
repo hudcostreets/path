@@ -114,85 +114,35 @@
     }
   }
 }
-.select-all {
-  border-bottom: 1px solid #555;
-  margin-bottom: 0.3em;
-  padding-bottom: 0.3em !important;
+// `tk-multi-select`'s pickers. Its list is in a portal, so its variables go on the theme selectors, not a wrapper.
+:root[data-theme="dark"] {
+  --tk-ms-fg: #e4e4e4;
+  --tk-ms-bg: #2a2a3e;
+  --tk-ms-border: #555;
+  --tk-ms-hover: #3a3a5a;
 }
-.color-swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  flex-shrink: 0;
-  &.solo-target {
-    cursor: pointer;
-    &:hover {
-      outline: 2px solid currentColor;
-      outline-offset: 1px;
-    }
-  }
+:root[data-theme="light"] {
+  --tk-ms-fg: #213547;
+  --tk-ms-bg: #fff;
+  --tk-ms-border: #ccc;
+  --tk-ms-hover: #f0f0f0;
 }
-.dropdown-row {
-  display: flex;
-  align-items: center;
-  padding: 0.2em 0.5em;
-  border-left: 3px solid transparent;
-  &.group-active {
-    background: rgba(255, 255, 255, 0.06);
-  }
-  // A nested group's members, under its checkbox.
-  &.nested {
-    padding-left: 1.8em;
-  }
-  &:hover {
-    background: #3a3a5a;
-    .solo-link { opacity: 1; }
-  }
-  label {
-    display: flex;
-    align-items: center;
-    gap: 0.3em;
-    cursor: pointer;
-    font-size: 0.85rem;
-    white-space: nowrap;
-    flex: 1;
-    padding: 0;
-    &:hover { background: none; }
-  }
-}
-.solo-link {
-  opacity: 0;
-  font-size: 0.65rem;
+// The themed `button` rules in `index.scss` (0,2,1) outrank the package's "only" buttons (0,1,0), and its own pill
+// (`--tk-ms-hover`) would vanish into the opaque hovered row; keep the muted, translucent pill.
+:root[data-theme] .tk-ms-only {
   color: #999;
-  cursor: pointer;
-  padding: 0.1em 0.4em;
-  flex-shrink: 0;
-  border-radius: 3px;
   background: rgba(255, 255, 255, 0.08);
-  letter-spacing: 0.03em;
   &:hover {
     color: #eee;
     background: rgba(255, 255, 255, 0.18);
   }
 }
-// No hover (touch) or narrow viewport can't reveal the "only" link on hover, so show it permanently.
-@media (hover: none), (max-width: 600px) {
-  .solo-link { opacity: 1; }
-}
-.group-section {
-  &:not(:last-child) {
-    border-bottom: 1px solid #555;
-    padding-bottom: 0.2em;
-    margin-bottom: 0.2em;
+:root[data-theme="light"] .tk-ms-only {
+  background: rgba(0, 0, 0, 0.06);
+  &:hover {
+    color: #333;
+    background: rgba(0, 0, 0, 0.12);
   }
-}
-.group-heading {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #888;
-  padding: 0.2em 0.5em 0;
 }
 
 // Filter badges in subtitle

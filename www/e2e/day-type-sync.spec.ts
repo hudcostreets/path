@@ -110,17 +110,14 @@ test.describe('day-type filter sync across plots', () => {
     await eveChip(page, 'Holiday').waitFor({ timeout: 10_000 })
     expect(await eveActive(page, 'Holiday')).toBe(true)
 
-    // Open RidesPlot's "Day Types" dropdown and toggle Holiday off.
-    // StationDropdown renders a <summary>-style trigger with the dropdown label.
-    const dayTypesDropdown = page.locator('xpath=(//*[@id=\'rides\']/ancestor::div[contains(@class, \'plot-container\')])[1]')
-      .locator('.station-dropdown')
-      .filter({ hasText: 'Day Types' })
-    await dayTypesDropdown.locator('summary').click()
-    await dayTypesDropdown.getByLabel('Holiday').uncheck()
+    // Open RidesPlot's "Day Types" picker (its list is a dialog, in a portal) and toggle Holiday off.
+    await page.locator('xpath=(//*[@id=\'rides\']/ancestor::div[contains(@class, \'plot-container\')])[1]')
+      .getByRole('button', { name: /^Day Types: / })
+      .click()
+    await page.getByRole('dialog', { name: 'Day Types' }).getByLabel('Holiday', { exact: true }).uncheck()
 
-    // EvE chip flips off; URL's d= param (if present) no longer contains 'h'.
+    // EvE chip flips off; the rest is the default, so `?d=` goes away.
     await expect.poll(() => eveActive(page, 'Holiday'), { timeout: 5_000 }).toBe(false)
-    await expect.poll(() => new URL(page.url()).searchParams.get('d') ?? '', { timeout: 5_000 })
-      .not.toContain('h')
+    await expect.poll(() => new URL(page.url()).searchParams.get('d'), { timeout: 5_000 }).toBe(null)
   })
 })

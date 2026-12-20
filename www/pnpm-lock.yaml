@@ -87,6 +87,9 @@ importers:
       react-router-dom:
         specifier: ^7.18.1
         version: 7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      tk-multi-select:
+        specifier: github:hudcostreets/tk#3a2c019da4bc6ba3f3ba8f48a6d8781c86dd60e3&path:/js/packages/tk-multi-select
+        version: https://codeload.github.com/hudcostreets/tk/tar.gz/3a2c019da4bc6ba3f3ba8f48a6d8781c86dd60e3#path:/js/packages/tk-multi-select(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-kbd:
         specifier: ^0.12.0
         version: 0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -5121,6 +5124,13 @@ packages:
   tinyspy@3.0.2:
     resolution: {integrity: sha512-n1cw8k1k0x4pgA2+9XrOkFydTerNcJ1zWCO5Nn9scWHTD+5tp8dghT2x1uduQePZTZgd3Tupf+x9BxJjeJi77Q==}
     engines: {node: '>=14.0.0'}
+
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/3a2c019da4bc6ba3f3ba8f48a6d8781c86dd60e3#path:/js/packages/tk-multi-select:
+    resolution: {path: /js/packages/tk-multi-select, tarball: https://codeload.github.com/hudcostreets/tk/tar.gz/3a2c019da4bc6ba3f3ba8f48a6d8781c86dd60e3}
+    version: 0.0.0
+    peerDependencies:
+      react: ^18.2.0 || ^19.0.0
+      react-dom: ^18.2.0 || ^19.0.0
 
   tldts-core@6.1.86:
     resolution: {integrity: sha512-Je6p7pkk+KMzMv2XXKmAE3McmolOQFdxkKw0R8EYNr7sELW46JqnNeTX8ybPiQgvg1ymCoF8LXs5fzFaZvJPTA==}
@@ -11231,6 +11241,12 @@ snapshots:
   tinyrainbow@3.1.0: {}
 
   tinyspy@3.0.2: {}
+
+  tk-multi-select@https://codeload.github.com/hudcostreets/tk/tar.gz/3a2c019da4bc6ba3f3ba8f48a6d8781c86dd60e3#path:/js/packages/tk-multi-select(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+    dependencies:
+      '@floating-ui/react': 0.27.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
 
   tldts-core@6.1.86:
     optional: true

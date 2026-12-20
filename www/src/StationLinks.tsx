@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import type { Item } from "./MultiSelect"
+import type { Item } from "tk-multi-select"
 import { displayName as stationDisplayName } from "./stations"
 import { Tooltip } from "./Tooltip"
 

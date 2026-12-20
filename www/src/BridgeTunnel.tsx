@@ -6,11 +6,11 @@ import { bufferFromUrl } from "./parquet-buffer"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Data, Layout, Legend } from "plotly.js"
 import { Plot as PltlyPlot } from "pltly/react"
+import { MultiSelect } from "tk-multi-select"
 import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
 import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
-import { MultiSelect } from "./MultiSelect"
 import type { StationGroup } from "./stations"
 import BTFlowMap from "./BTFlowMap"
 

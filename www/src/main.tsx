@@ -7,6 +7,7 @@ import { HotkeysProvider, LookupModal, Omnibar, SequenceModal, ShortcutsModal, S
 import { PlotlyProvider } from "pltly/react"
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom"
 import "use-kbd/styles.css"
+import "tk-multi-select/style.css"
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.scss'
@@ -15,6 +16,7 @@ import Body from './Body.mdx'
 import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
 import { AppActions } from './AppActions'
 import { AnchorTooltip } from './Tooltip'
+import { keepPinInFloatingPortals } from './floating-keep-pin'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
@@ -121,6 +123,8 @@ function NotFound() {
     </div>
   )
 }
+
+keepPinInFloatingPortals()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

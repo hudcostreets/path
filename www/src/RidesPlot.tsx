@@ -14,7 +14,7 @@ import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plo
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
 import { SECTION_KEY, sectionCode } from "./sections"
 import { DayTypeDropdown } from "./DayTypeDropdown"
-import { MultiSelect } from "./MultiSelect"
+import { MultiSelect } from "tk-multi-select"
 import { StationPageLink, stationRowLink } from "./StationLinks"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PLOT_NOTES, PlotNotes, exclNotesParam, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
