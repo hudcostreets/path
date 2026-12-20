@@ -1,12 +1,13 @@
 /**
  * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`, stamps OG meta into HTML responses per page
  * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/section-dogi.md`). Also serves
- * `/api/files/*`: `@rdub/file-tree`'s list / get over the DVX-tracked files, behind the `/files` browser (`files.ts`).
+ * `/api/files/*`: `@rdub/file-tree`'s list / get over the DVX-tracked files, behind the `/files` browser (`files.ts`);
+ * and `/api/dvx?path=`, a file's `.dvc` and versions, for its `.dvc` page there.
  *
  * `run_worker_first` (`wrangler.toml`) sends only page routes, `/og/*` and `/api/*` here; assets and data skip the Worker.
  */
 import { createHandlers } from '@rdub/file-tree/server'
-import { DvxStore } from './files'
+import { type DvxManifest, DvxStore, dvxInfo } from './files'
 import FILES from './files.json'
 import { loadHourly } from './og/data'
 import { md5Url } from './og/dvc'
@@ -15,8 +16,18 @@ import { reviewPage } from './og/review'
 import { type OgMeta, cardOgMeta, pageCard, routeOgMeta } from './og/routes'
 import { type OgEnv, serveCard } from './og/serve'
 
+const MANIFEST = FILES as DvxManifest
 const FILES_API = '/api/files'
-const files = createHandlers(DvxStore(FILES, { url: md5Url }), { basePath: FILES_API, corsOrigin: null })
+const files = createHandlers(DvxStore(MANIFEST, {
+    // Imports committed to git (the PANYNJ PDFs) aren't in the DVX cache; GitHub serves them, with `Range`, by commit.
+    url: o => o.git ? `https://raw.githubusercontent.com/${MANIFEST.repo}/${o.sha}/${o.path}` : md5Url(o.md5),
+}), { basePath: FILES_API, corsOrigin: null })
+
+function dvxResponse(url: URL): Response {
+    const path = url.searchParams.get('path') ?? ''
+    const info = dvxInfo(MANIFEST, path)
+    return info ? Response.json(info) : Response.json({ error: `${path}: not DVX-tracked here` }, { status: 404 })
+}
 
 async function resolveOgMeta(url: URL): Promise<OgMeta> {
     const c = pageCard(url)
@@ -39,6 +50,7 @@ export default {
             return reviewPage(url.origin, await loadHourly())
         }
         if (url.pathname.startsWith('/api/')) {
+            if (url.pathname === '/api/dvx') return dvxResponse(url)
             const res = url.pathname.startsWith(`${FILES_API}/`) ? await files.handle(request) : null
             return res ?? Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }

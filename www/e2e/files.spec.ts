@@ -24,21 +24,38 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-/** The listing's rows: name and size, as displayed. */
+const DVX = {
+  path: 'data/2024.pqt',
+  size: 13270,
+  git: false,
+  repo: 'hudcostreets/path',
+  dvc: 'outs:\n- md5: 33333333333333333333333333333333\n  size: 13270\n  path: 2024.pqt\n',
+  versions: [
+    { sha: '3'.repeat(40), date: '2026-03-01T12:00:00-05:00', subject: 'Update PATH ridership data', md5: '3'.repeat(32), size: 13270 },
+    { sha: '1'.repeat(40), date: '2026-01-01T12:00:00-05:00', subject: 'Track derived data with DVX', md5: '1'.repeat(32), size: 20378 },
+  ],
+}
+
+/** The listing's rows: name, size, and where its dvx badge links (`''` for none), as displayed. */
 async function rows(page: Page): Promise<string[][]> {
   const table = page.locator('.files-page tbody')
   await expect(table.locator('tr').first()).toBeVisible()
-  return table.locator('tr').evaluateAll(trs => trs.map(tr =>
-    [...tr.querySelectorAll('td')].slice(0, 2).map(td => (td as HTMLElement).innerText.trim())
-  ))
+  return table.locator('tr').evaluateAll(trs => trs.map(tr => {
+    const [name, size] = [...tr.querySelectorAll('td')]
+    return [
+      (name.querySelector('a:not(.dvx-badge)') as HTMLElement).innerText.trim(),
+      (size as HTMLElement).innerText.trim(),
+      name.querySelector('.dvx-badge')?.getAttribute('href') ?? '',
+    ]
+  }))
 }
 
 test('lists directories from the files API, each page titled for its directory', async ({ page }) => {
   await page.goto('/files')
   await expect(page).toHaveTitle('PATH Data Files – Hudson County Complete Streets')
   expect(await rows(page)).toEqual([
-    ['📁 data/', '—'],
-    ['📁 www/', '—'],
+    ['📁 data/', '—', ''],
+    ['📁 www/', '—', ''],
   ])
 
   await page.locator('.files-page tbody a', { hasText: 'data/' }).click()
@@ -46,9 +63,35 @@ test('lists directories from the files API, each page titled for its directory',
   await expect(page).toHaveTitle('data – PATH Data Files – Hudson County Complete Streets')
   await expect(page.locator('.files-page tbody tr')).toHaveCount(3)
   expect(await rows(page)).toEqual([
-    ['📁 bt/', '—'],
-    ['2024-PATH-Monthly-Ridership-Report.pdf', '400.0 KB'],
-    ['2024.pqt', '13.0 KB'],
+    ['📁 bt/', '—', ''],
+    ['2024-PATH-Monthly-Ridership-Report.pdf', '400.0 KB', '/files/data/2024-PATH-Monthly-Ridership-Report.pdf.dvc'],
+    ['2024.pqt', '13.0 KB', '/files/data/2024.pqt.dvc'],
+  ])
+})
+
+test("a file's `.dvc` page shows its spec and versions, each linking to the file as of its commit", async ({ page }) => {
+  await page.route('**/api/dvx?*', route =>
+    new URL(route.request().url()).searchParams.get('path') === DVX.path
+      ? route.fulfill({ json: DVX })
+      : route.fulfill({ status: 404, json: { error: 'not DVX-tracked here' } }))
+  await page.goto('/files/data/2024.pqt.dvc')
+  await expect(page).toHaveTitle('2024.pqt.dvc – PATH Data Files – Hudson County Complete Streets')
+  await expect(page.locator('.dvc-summary')).toHaveText('2024.pqt · 13.0 KB · in the DVX cache · on GitHub')
+  await expect(page.locator('.dvc-spec')).toHaveText(DVX.dvc)
+  await expect(page.locator('.dvc-versions-heading')).toHaveText('2 versions')
+  const versions = await page.locator('.dvc-versions tbody tr').evaluateAll(trs => trs.map(tr => {
+    const [date, commit, size] = [...tr.querySelectorAll('td')]
+    return [
+      (date as HTMLElement).innerText.trim(),
+      date.querySelector('a')!.getAttribute('href'),
+      (commit as HTMLElement).innerText.trim(),
+      commit.querySelector('a')!.getAttribute('href'),
+      (size as HTMLElement).innerText.trim(),
+    ]
+  }))
+  expect(versions).toEqual([
+    ['2026-03-01latest', '/files/data/2024.pqt', '3333333 Update PATH ridership data', `https://github.com/hudcostreets/path/commit/${'3'.repeat(40)}`, '13.0 KB'],
+    ['2026-01-01', '/files/@1111111/data/2024.pqt', '1111111 Track derived data with DVX', `https://github.com/hudcostreets/path/commit/${'1'.repeat(40)}`, '19.9 KB'],
   ])
 })
 
