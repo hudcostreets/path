@@ -37,7 +37,7 @@
     "pdfjs-dist": "^6.5.438",
     "plotly.js": "https://github.com/runsascoded/plotly.js#cf90c76e0398a19b429a573fac5fabcec44d0606",
     "plotly.js-dist-min": "^3.4.0",
-    "pltly": "https://gitlab.com/runsascoded/js/pltly/-/archive/6a9ea2e8bbe96c1937c3cfe45d4336e3384e6bc4/pltly-6a9ea2e8bbe96c1937c3cfe45d4336e3384e6bc4.tar.gz",
+    "pltly": "https://gitlab.com/runsascoded/js/pltly/-/archive/e290dad0fe016916ee7aec660e7b54df239d91da/pltly-e290dad0fe016916ee7aec660e7b54df239d91da.tar.gz",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.1",

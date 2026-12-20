@@ -9,9 +9,12 @@ import { Data, Legend } from "plotly.js"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
-import { type LegendMode, LegendModeToggle, legendModeParam, useLegendControls } from "./LegendModeToggle"
+import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode } from "pltly/core"
+import { hourTicks } from "pltly/plotly"
+import { usePlotAreaWidth } from "pltly/react"
+import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
-import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
+import type { SeriesOrder } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { MultiSelect } from "tk-multi-select"
 import { stationRowLink } from "./StationLinks"
@@ -19,8 +22,7 @@ import type { StationGroup } from "./stations"
 import { DAY_TYPES, dayTypesLabel } from "./dayTypes"
 import { DayTypeDropdown } from "./DayTypeDropdown"
 import { STATIONS as CANONICAL_STATIONS, fromShortName, stationPath, toShortName } from "./stations"
-import { WEEK_DIVIDERS, WEEK_HOURS, hourTicks, weekTicks } from "./hour-of-week"
-import { usePlotAreaWidth } from "./usePlotAreaWidth"
+import { WEEK_DIVIDERS, WEEK_HOURS, weekTicks } from "./hour-of-week"
 import { si } from "./si"
 import {
   STATIONS, STATION_COLORS, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes,
@@ -30,6 +32,10 @@ import {
 } from "./hourly-view"
 
 const height = 450
+
+/** The plot area's width before the plot first draws: the window's, less typical margins and (when wide) the legend
+ *  beside the plot. */
+const plotWidthGuess = () => Math.max(0, window.innerWidth - (window.innerWidth < 600 ? 70 : 430))
 
 const resolved = dvcResolve('hourly.pqt')
 const hourlyUrl = resolved.startsWith('/') ? `${window.location.origin}${resolved}` : resolved
@@ -197,7 +203,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
   ])
   // The plot area's width sets the tick density, and whether every bar gets a value label.
   const container = useRef<HTMLDivElement>(null)
-  const plotWidth = usePlotAreaWidth(container)
+  const plotWidth = usePlotAreaWidth(container, plotWidthGuess)
   // A value over every bar of two grouped series on the day axis, when the bars are wide enough to carry them (a desktop
   // plot's are; a phone's aren't); else each day's peaks and trough.
   const nSeries = series?.length ?? 0

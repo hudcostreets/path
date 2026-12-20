@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * The plot-icon palette: every mode and SOLO / HIGHLIGHT icon (`src/series-icons.ts`, the shapes the app draws), in
+ * The plot-icon palette: every mode and SOLO / HIGHLIGHT icon (pltly's `iconShapes`, the shapes the app draws), in
  * mock toolbars and at 4×, in dark and light, monochrome and colored, as one HTML page (published as an artifact, to
  * iterate on the icons).
  *
  * Usage: node scripts/icon-palette.ts > ../tmp/icon-palette/index.html
  */
-import { ICON_COLORS, type IconMode, type IconSeries, type IconShow, iconShapes, iconSvg } from "../src/series-icons.ts"
+import { ICON_COLORS, type IconSeries, type IconShow, type PlotMode, iconShapes, iconSvg } from "pltly/core"
 
-const MODES: { mode: IconMode, label: string }[] = [
+const MODES: { mode: PlotMode, label: string }[] = [
   { mode: "stack", label: "Stacked bars" },
   { mode: "group", label: "Grouped bars" },
   { mode: "lines", label: "Lines" },
@@ -20,13 +20,13 @@ const SHOWS: { show: IconShow, label: string }[] = [
 ]
 type Ink = "mono" | "color"
 const fill = (ink: Ink) => (s: IconSeries) => ink === "mono" ? "currentColor" : ICON_COLORS[s]
-const icon = (mode: IconMode, show: IconShow, ink: Ink, scale = 1) => iconSvg(iconShapes(mode, show), fill(ink), scale)
+const icon = (mode: PlotMode, show: IconShow, ink: Ink, scale = 1) => iconSvg(iconShapes(mode, show), fill(ink), scale)
 
 const button = (svg: string, on: boolean, title: string) => `<span class="tb${on ? " on" : ""}" aria-label="${title}">${svg}</span>`
 const group = (buttons: string[]) => `<span class="tg">${buttons.join("")}</span>`
 
 /** A plot's controls row in `mode`: its mode toggle, then SOLO / HIGHLIGHT as a pair or as one toggle. */
-function toolbar(mode: IconMode, ink: Ink, legend: "pair" | "toggle", highlight: boolean): string {
+function toolbar(mode: PlotMode, ink: Ink, legend: "pair" | "toggle", highlight: boolean): string {
   const modes = group(MODES.map(m => button(icon(m.mode, "all", ink), m.mode === mode, m.label)))
   const legendCtl = legend === "pair"
     ? group([button(icon(mode, "solo", ink), !highlight, "Solo"), button(icon(mode, "highlight", ink), highlight, "Highlight")])
@@ -118,7 +118,7 @@ td{padding:6px 8px;text-align:center}
 .one{margin-top:4px}
 </style></head><body><main>
 <h1>PATH plot icons</h1>
-<p>Each plot's mode icons, and SOLO / HIGHLIGHT drawn for the plot's current mode: SOLO shows the clicked series alone, HIGHLIGHT shows it with the others faded. Every toolbar appears twice, once with SOLO selected and once with HIGHLIGHT. Generated from <code>www/src/series-icons.ts</code> by <code>www/scripts/icon-palette.ts</code>.</p>
+<p>Each plot's mode icons, and SOLO / HIGHLIGHT drawn for the plot's current mode: SOLO shows the clicked series alone, HIGHLIGHT shows it with the others faded. Every toolbar appears twice, once with SOLO selected and once with HIGHLIGHT. Generated from pltly's <code>iconShapes</code> by <code>www/scripts/icon-palette.ts</code>.</p>
 <h2>In the toolbar</h2>
 <p>Actual size (20×16), on the app's button styles. A and B keep two buttons; C and D are one toggle, off for SOLO and on for HIGHLIGHT.</p>
 <div class="variants">${toolbars()}</div>

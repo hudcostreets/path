@@ -1,14 +1,9 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react"
-import { codeParam } from "use-prms"
+import type { LegendMode, PlotMode } from "pltly/core"
+import { SeriesIcon } from "pltly/react"
 import { useNarrow } from "./plot-utils"
-import { SeriesIcon } from "./SeriesIcon"
-import type { PlotMode } from "./series-order"
 import { Tooltip } from "./Tooltip"
-
-/** What clicking a legend item does to the other series: hide them (SOLO), or fade them (HIGHLIGHT). */
-export type LegendMode = "solo" | "highlight"
-export const legendModeParam = codeParam<LegendMode>("solo", { solo: "s", highlight: "h" })
 
 const MODES: { mode: LegendMode, label: string, tip: string }[] = [
   { mode: "solo", label: "Solo", tip: "Solo: clicking a legend item hides the others" },

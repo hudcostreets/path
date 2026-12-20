@@ -1,6 +1,6 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
-import { SeriesIcon } from "./SeriesIcon"
-import type { PlotMode } from "./series-order"
+import type { PlotMode } from "pltly/core"
+import { SeriesIcon } from "pltly/react"
 import { Tooltip } from "./Tooltip"
 
 const LABELS: Record<PlotMode, string> = { lines: "Lines", stack: "Stacked bars", group: "Grouped bars" }

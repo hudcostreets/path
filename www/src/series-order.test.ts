@@ -1,7 +1,8 @@
+import { modeParam, resolveMode } from "pltly/core"
 import { describe, expect, it } from "vitest"
 import {
-  defaultOrder, displayOrder, fromB64, fromPermIndex, fullOrder, inOrder, modeParam, orderParam, permIndex, reorder,
-  resolveMode, toB64, traceOrder,
+  defaultOrder, displayOrder, fromB64, fromPermIndex, fullOrder, inOrder, orderParam, permIndex, reorder, toB64,
+  traceOrder,
 } from "./series-order"
 
 const ABC = ["a", "b", "c"]

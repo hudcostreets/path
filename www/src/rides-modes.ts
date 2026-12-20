@@ -1,6 +1,7 @@
 /** The rides plot's modes and series order (`specs/plot-modes.md`), DOM-free so a Worker card can share them. */
+import type { PlotMode } from "pltly/core"
 import { DAY_TYPE_ORDER } from "./hourly-view"
-import { type PlotMode, orderParam } from "./series-order"
+import { orderParam } from "./series-order"
 import { STATIONS, displayName } from "./stations"
 
 /** The modes a view allows, its default first. Stations' averages and totals both sum to the system's, so they stack

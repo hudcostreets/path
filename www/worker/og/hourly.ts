@@ -5,14 +5,16 @@
  * `HourlyPlot` draws too.
  */
 import { dayCols, dayTypesParam, type DayType } from '../../src/dayTypes'
-import { HOUR_LABELS, WEEK_SEGMENTS } from '../../src/hour-of-week'
+import { type PlotMode, modeParam } from 'pltly/core'
+import { HOUR_LABELS } from 'pltly/plotly'
+import { WEEK_SEGMENTS } from '../../src/hour-of-week'
 import {
     type Direction, type GroupBy, type HourlyRow, type HourlySeries, type HourlyView, type YmRange,
     barOffset, directionParam, groupByParam, hourlyLayout, hourlyMarks, hourlyModes, hourlyOrderKind,
     hourlyOrderParam, hourlySeries, hourlyTitle, lastMonthsRange, rangeInData, splitWeekendParam, stationGroupByParam,
     weekendSplittable, xAxisParam,
 } from '../../src/hourly-view'
-import { type PlotMode, type SeriesOrder, modeParam } from '../../src/series-order'
+import type { SeriesOrder } from '../../src/series-order'
 import { STATIONS, type StationInfo, stationsParam, toShortName } from '../../src/stations'
 import { defaultYmRange, ymRangeParam } from '../../src/ymRange'
 import { si } from '../../src/si'

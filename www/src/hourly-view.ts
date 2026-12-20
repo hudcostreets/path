@@ -1,9 +1,10 @@
 /** The hourly plot's view: its URL params, its rows, and the series it draws. DOM-free: `HourlyPlot` renders these
  *  with Plotly, and the Worker draws the same series as the section's OG card (`worker/og/hourly-card.ts`), so the
  *  card can't disagree with the plot. */
+import type { PlotMode } from "pltly/core"
 import { boolParam, codeParam } from "use-prms/core"
 import { dayTypeColors } from "./day-type-colors"
-import { type PlotMode, type SeriesLayout, type SeriesOrder, orderParam, seriesLayout, seriesReorder } from "./series-order"
+import { type SeriesLayout, type SeriesOrder, orderParam, seriesLayout, seriesReorder } from "./series-order"
 import { WEEK_HOURS, WEEK_SEGMENTS, hourlyMeans, weekValues } from "./hour-of-week"
 
 export const STATIONS = [

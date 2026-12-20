@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
 import { Annotations, Data, Layout, Margin } from "plotly.js"
 
+import { FADE_OPACITY } from 'pltly/core'
 import { Plot as PltlyPlot, type PlotProps as PltlyPlotProps } from 'pltly/react'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { isDark, useDark } from './ThemeContext'
@@ -101,10 +102,6 @@ export function useNarrow(threshold = 600): boolean {
   }, [query])
   return narrow
 }
-
-/** Highlighted plots' other traces' opacity (pltly's `fadeOpacity`): faint enough that the highlighted one stands
- *  out, but still readable as series. */
-export const FADE_OPACITY = 0.4
 
 export function Plot(
   { id, title, level = 2, subtitle, extraMarginLeft = 0, ...props }: PlotOwnProps & Partial<Omit<PltlyPlotProps, 'style'>> & { layout?: Partial<Layout> }

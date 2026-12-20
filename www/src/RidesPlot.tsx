@@ -9,6 +9,7 @@ import { Data, Layout, Legend } from "plotly.js"
 import { useActions } from "use-kbd"
 import { Param, boolParam, useUrlState, codeParam } from "use-prms"
 import { jumpToSection } from "use-prms/sections"
+import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, blendAvgColor, clean, hovertemplate, hovertemplatePct, isDark, rollingAvg, url, useDark } from "./plot-utils"
@@ -23,7 +24,7 @@ import { dayTypeColors } from "./day-type-colors"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { ridesModes, ridesOrderParam } from "./rides-modes"
-import { type PlotMode, type SeriesLayout, type SeriesOrder, inOrder, modeParam, resolveMode, seriesLayout } from "./series-order"
+import { type SeriesLayout, type SeriesOrder, inOrder, seriesLayout } from "./series-order"
 import {
   DAY_TYPES,
   DAY_TYPE_LABELS,

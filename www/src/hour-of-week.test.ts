@@ -1,5 +1,6 @@
+import { HOUR_LABELS, hourTicks } from 'pltly/plotly'
 import { describe, it, expect } from 'vitest'
-import { HOUR_LABELS, WEEK_DIVIDERS, WEEK_HOURS, hourTicks, hourlyMeans, weekTicks, weekValues } from './hour-of-week'
+import { WEEK_DIVIDERS, WEEK_HOURS, hourlyMeans, weekTicks, weekValues } from './hour-of-week'
 
 const hours = <T,>(f: (h: number) => T): T[] => Array.from({ length: 24 }, (_, h) => f(h))
 

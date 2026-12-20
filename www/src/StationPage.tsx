@@ -1,5 +1,6 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { Data, Layout } from "plotly.js"
+import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { boolParam, codeParam, useUrlState } from "use-prms"
@@ -19,7 +20,7 @@ import {
   type TimeRange,
 } from "./RidesPlot"
 import { ridesModes, ridesOrderParam } from "./rides-modes"
-import { type PlotMode, type SeriesOrder, modeParam, resolveMode } from "./series-order"
+import type { SeriesOrder } from "./series-order"
 import { StationIndex } from "./StationIndex"
 import {
   STATIONS,

@@ -47,7 +47,7 @@ Base-64 alphabet `0-9 A-Z a-z - _`, so small indexes read as digits.
 ### Shared code
 
 `src/series-order.ts`, DOM-free (the Worker imports it):
-- `PlotMode`, `modeParam`, `resolveMode`.
+- `PlotMode`, `modeParam`, `resolveMode` (since moved to `pltly/core`: [`pltly-plot-kit.md`](done/pltly-plot-kit.md)).
 - Permutation codec: `permIndex`, `fromPermIndex`, `b64` encode / decode; `orderParam(kinds)`.
 - `defaultOrder(series, mode, …)`, `displayOrder(names, param, default)`, `reorder(…)` (merge a dragged order into the full one), `traceOrder(display, mode)`.
 - `inOrder(series, names)`: the series in trace order.
@@ -60,7 +60,7 @@ Candidates to upstream once settled: the permutation param into use-prms, the le
 
 ### SOLO / HIGHLIGHT under the legend
 
-Two small icon buttons under the legend's last item (positioned from the legend's box after each render; below the plot when the legend is horizontal, on narrow screens): SOLO and HIGHLIGHT, with floating-ui tooltips, drawn in the plot's current mode: SOLO is one series' bars (stacked or grouped) or line, alone; HIGHLIGHT is that series with the others faded, stacked above and below it, grouped beside it, or as lines around it. Mode toggles use icons too (lines, stacked bars, grouped bars), and sit there as well. All are colored as series (Plotly's first three colors), at full strength whether selected or not (faded series at half opacity); the selected button shows by its background, in both themes. The shapes are data (`src/series-icons.ts`), drawn by `SeriesIcon` in the app and by `scripts/icon-palette.ts` into a palette page (every icon in mock toolbars and at 4×, dark and light, monochrome and colored, as a pair or as one toggle) for iterating on them. The controls span the legend's width (or their widest group's): mode and SOLO / HIGHLIGHT share a row when both fit, else each takes a full-width row.
+Two small icon buttons under the legend's last item (positioned from the legend's box after each render; below the plot when the legend is horizontal, on narrow screens): SOLO and HIGHLIGHT, with floating-ui tooltips, drawn in the plot's current mode: SOLO is one series' bars (stacked or grouped) or line, alone; HIGHLIGHT is that series with the others faded, stacked above and below it, grouped beside it, or as lines around it. Mode toggles use icons too (lines, stacked bars, grouped bars), and sit there as well. All are colored as series (Plotly's first three colors), at full strength whether selected or not (faded series at half opacity); the selected button shows by its background, in both themes. The shapes are data (pltly's `iconShapes`, in `pltly/core`), drawn by `SeriesIcon` (`pltly/react`) in the app and by `scripts/icon-palette.ts` into a palette page (every icon in mock toolbars and at 4×, dark and light, monochrome and colored, as a pair or as one toggle) for iterating on them. The controls span the legend's width (or their widest group's): mode and SOLO / HIGHLIGHT share a row when both fit, else each takes a full-width row.
 
 ### Hourly card
 

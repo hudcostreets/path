@@ -1,24 +1,9 @@
-/** Plot modes (stacked or grouped bars, lines) and series order: defaults, URL params, trace order. DOM-free: the
- *  Worker's cards import it. Spec: `specs/plot-modes.md`. */
+/** Series order: defaults, URL params, trace order, per plot mode (pltly's `PlotMode`: stacked or grouped bars, lines).
+ *  DOM-free: the Worker's cards import it. Spec: `specs/plot-modes.md`. */
+import { type PlotMode, resolveMode } from "pltly/core"
 import type { Param } from "use-prms/core"
 
 const { floor } = Math
-
-export type PlotMode = "lines" | "stack" | "group"
-
-const MODE_CODES: Record<PlotMode, string> = { lines: "l", stack: "s", group: "g" }
-const CODE_MODES: Record<string, PlotMode> = { l: "lines", s: "stack", g: "group" }
-
-/** `?<key>=l|s|g`; absent: the view's default. */
-export const modeParam: Param<PlotMode | null> = {
-  encode: m => m === null ? undefined : MODE_CODES[m],
-  decode: s => (s && CODE_MODES[s]) || null,
-}
-
-/** The requested mode, if the view allows it; else the view's default, `allowed[0]`. */
-export function resolveMode(requested: PlotMode | null, allowed: readonly PlotMode[]): PlotMode {
-  return requested && allowed.includes(requested) ? requested : allowed[0]
-}
 
 /** Base-64 digits, digits first, so small values read as numbers. URL-safe. */
 const B64 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
