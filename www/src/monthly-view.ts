@@ -1,17 +1,13 @@
 /** The monthly plot's view: `all.pqt`'s rows, and the per-year series it draws over the months. DOM-free:
  *  `MonthlyPlots` plots these, and the Worker draws the same bars as the section's OG card (`worker/og/monthly.ts`),
  *  so the card can't disagree with the plot. */
-import { codeParam } from "use-prms/core"
 import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, colName, dayCols, monthlyPqtCol, type MetricDayTypeCol } from "./dayTypes"
 import { yearColor } from "./year-color"
 
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
+/** The rides plot's `?m=` where it's avg or total; its percent of 2019 leaves this plot at avg (`countMetric`). */
 export type MonthlyMetric = "avg" | "total"
-
-/** `?m=`, the rides plot's metric (`RidesPlot`, `StationPage`): this plot follows it where it's avg or total, and
- *  stays at avg for its percent of 2019 (`p`), which decodes here as the default. */
-export const monthlyMetricParam = codeParam<MonthlyMetric>("avg", { avg: "a", total: "t" })
 
 export type MonthlyRow = { station: string, year: number, cal_month: number } & Record<MetricDayTypeCol, number>
 

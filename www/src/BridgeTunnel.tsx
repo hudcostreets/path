@@ -11,7 +11,8 @@ import { useUrlState, codeParam, codesParam } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, legendModeParam } from "pltly/core"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, rollingAvg, useDark, yearColor } from "./plot-utils"
+import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import BTFlowMap from "./BTFlowMap"
 

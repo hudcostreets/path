@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type MonthlyRow, monthlyDayTypesLabel, monthlyMetricParam, monthlyRows, monthlySeries, monthlyTitle } from "./monthly-view"
+import { type MonthlyRow, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle } from "./monthly-view"
 import { yearColor } from "./year-color"
 
 /** `all.pqt`'s row: weekday average `w`; a weekend day's half that (Saturday 0.6 w, Sunday 0.4 w); a holiday's a fifth.
@@ -69,12 +69,5 @@ describe("monthlyTitle / monthlyDayTypesLabel", () => {
       "Weekday",
       "Weekday + Saturday + Holiday (excl. sunday)",
     ])
-  })
-})
-
-describe("monthlyMetricParam", () => {
-  it("follows `?m=`'s avg and total; its percent of 2019 (`p`) leaves avg", () => {
-    expect([undefined, "a", "t", "p"].map(monthlyMetricParam.decode)).toEqual(["avg", "avg", "total", "avg"])
-    expect([monthlyMetricParam.encode("avg"), monthlyMetricParam.encode("total")]).toEqual([undefined, "t"])
   })
 })

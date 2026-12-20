@@ -67,6 +67,13 @@ export const STATION_ABBREVS: Record<string, string> = {
   "Hoboken": "HOB",
 }
 
+/** A plot subtitle's stations: "" for all (or none: unfiltered), a lone station's name, else their abbreviations. */
+export function stationSubtitle(stations: readonly string[]): string {
+  if (stations.length === 0 || stations.length >= STATIONS.length) return ""
+  if (stations.length === 1) return stations[0]
+  return stations.map(s => STATION_ABBREVS[s] ?? s).join(", ")
+}
+
 // Station groups by state
 export const NY_STATIONS = ["Christopher Street", "9th Street", "14th Street", "23rd Street", "33rd Street", "WTC"] as const
 export const NJ_STATIONS = ["Newark", "Harrison", "Journal Square", "Grove Street", "Exchange Place", "Newport", "Hoboken"] as const

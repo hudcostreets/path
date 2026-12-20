@@ -3,23 +3,26 @@ import { Data, Layout } from "plotly.js"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
-import { boolParam, codeParam, useUrlState } from "use-prms"
-import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, WEEKEND, dayCols, dayTypesParam } from "./dayTypes"
+import { boolParam, useUrlState } from "use-prms"
+import { DAY_TYPES, MONTHLY_COLS, WEEKEND, dayTypesParam } from "./dayTypes"
 import { DayTypeDropdown } from "./DayTypeDropdown"
 import HourlyPlot from "./HourlyPlot"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import MonthlyPlots from "./MonthlyPlots"
 import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
+import { buildByDayType, useRidesData } from "./RidesPlot"
+import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
 import {
-  buildByDayType,
-  sumAcrossDayTypes,
-  useRidesData,
+  type Metric,
   type ProcessedData,
   type StationBaseline,
   type TimeRange,
-} from "./RidesPlot"
-import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
+  countMetric,
+  metricParam,
+  sumAcrossDayTypes,
+  timeRangeParam,
+} from "./rides-view"
 import type { SeriesOrder } from "./series-order"
 import { StationIndex } from "./StationIndex"
 import {
@@ -34,21 +37,23 @@ import {
 } from "./stations"
 import { InfoTip, Tooltip } from "./Tooltip"
 import { computeBaselines } from "./baselines"
-import { DEFAULT_EXCLUSIONS, PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { DEFAULT_EXCLUSIONS } from "./plot-notes"
+import {
+  BASELINE_LABEL,
+  BASELINE_YEARS,
+  NUM_STATIONS,
+  RANK_TITLE,
+  RECOVERY_SUBTITLE,
+  RECOVERY_TITLE,
+  rankSubtitle,
+  stationRanks,
+  stationRidesSubtitle,
+  stationRidesTitle,
+} from "./station-view"
 import "./StationPage.scss"
 
 const { round } = Math
-
-type RidesMetric = "avg" | "total"
-const metricParam = codeParam<RidesMetric>("avg", { avg: "a", total: "t" })
-const timeRangeParam = codeParam<TimeRange>("all", { all: "a", recent: "p" })
-
-/** Same baseline as the homepage's default "Recovery" view: 2017–19 avg,
- *  minus station-months affected by known service disruptions (`PLOT_NOTES`). */
-const BASELINE_YEARS = 3
-const BASELINE_LABEL = "2017–19"
-
-const NUM_STATIONS = STATIONS.length
 
 /** 7,123,456 → "7.1M"; 21,345 → "21.3k"; 812 → "812". */
 function fmtShort(n: number): string {
@@ -154,26 +159,15 @@ function summarize(processed: ProcessedData, baselines: Map<string, StationBasel
 }
 
 /** Monthly rank (1 = busiest) of `station` among all stations, by total rides
- *  summed over `dayTypes`. */
+ *  summed over `dayTypes` (`stationRanks`). */
 function buildRank(processed: ProcessedData, station: string, dayTypes: string[]): { data: Data[], layout: Partial<Layout> } | null {
-  const sd = processed.stations.get(station)
-  if (!sd) return null
-  const others = (STATIONS as readonly string[]).map(s => processed.stations.get(s)).filter(d => d !== undefined)
-  const ranks: number[] = []
-  const rides: number[] = []
-  for (let i = 0; i < sd.months.length; i++) {
-    const v = sumAcrossDayTypes(sd, "total", dayTypes, i)
-    let rank = 1
-    for (const o of others) {
-      if (o !== sd && sumAcrossDayTypes(o, "total", dayTypes, i) > v) rank++
-    }
-    ranks.push(rank)
-    rides.push(v)
-  }
+  const r = stationRanks(processed, station, dayTypes)
+  if (!r) return null
+  const { months, ranks, rides } = r
   return {
     data: [{
       name: "Rank",
-      x: sd.months,
+      x: months,
       y: ranks,
       customdata: rides,
       type: "scatter",
@@ -225,7 +219,9 @@ function StatCard({ label, value, tip }: { label: string, value: string, tip?: s
 function StationView({ info }: { info: StationInfo }) {
   const { station, title } = info
   const [dayTypes, setDayTypes] = useUrlState<string[]>("d", dayTypesParam)
-  const [metric, setMetric] = useUrlState<RidesMetric>("m", metricParam)
+  // `?m=`, as the home page's rides plot writes it; its percent of 2019 reads as avg here (`countMetric`).
+  const [metricParamValue, setMetric] = useUrlState<Metric>("m", metricParam)
+  const metric = countMetric(metricParamValue)
   const [timeRange, setTimeRange] = useUrlState<TimeRange>("t", timeRangeParam)
   // The rides plot's mode and series order, as on the home page (`specs/done/plot-modes.md`).
   const [modeReq, setModeReq] = useUrlState<PlotMode | null>("rm", modeParam)
@@ -301,9 +297,6 @@ function StationView({ info }: { info: StationInfo }) {
   }, [processed, station, dayTypes, notes])
 
   const lines = stationLines(station)
-  const dayTypeText = dayTypes.length === DAY_TYPES.length
-    ? "all days"
-    : dayCols(dayTypes).map(c => DAY_TYPE_LABELS[c]).join(" + ")
   const noop = useMemo(() => () => {}, [])
 
   return (
@@ -354,8 +347,8 @@ function StationView({ info }: { info: StationInfo }) {
         <Plot
           id="recovery"
           extraMarginLeft={10}
-          title={`Ridership vs. ${BASELINE_LABEL}`}
-          subtitle={`Avg daily rides vs. the same calendar month's ${BASELINE_LABEL} average, by day type`}
+          title={RECOVERY_TITLE}
+          subtitle={RECOVERY_SUBTITLE}
           {...(recovery ?? {})}
         />
       </div>
@@ -364,8 +357,8 @@ function StationView({ info }: { info: StationInfo }) {
         <Plot
           key={`rides-${metric}`}
           id="rides"
-          title={metric === "avg" ? "Avg rides per day" : "Monthly rides"}
-          subtitle={ridesMode === "stack" ? `By day type, with 12-month rolling average (${dayTypeText})` : "By day type"}
+          title={stationRidesTitle(metric)}
+          subtitle={stationRidesSubtitle(ridesMode, dayTypes)}
           onTraceReorder={onTraceReorder}
           legendRow={legendControls.legendRow}
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
@@ -386,8 +379,8 @@ function StationView({ info }: { info: StationInfo }) {
       <div className="plot-container">
         <Plot
           id="rank"
-          title={`Rank among ${NUM_STATIONS} stations`}
-          subtitle={`By monthly rides (${dayTypeText}); #1 = busiest`}
+          title={RANK_TITLE}
+          subtitle={rankSubtitle(dayTypes)}
           {...(rank ?? {})}
         />
         <PlotNotes notes={notes} show={showNotes} />

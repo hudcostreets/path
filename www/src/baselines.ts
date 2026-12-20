@@ -1,8 +1,8 @@
 /** Pre-COVID "Recovery" baselines (per station × day type × calendar month),
  *  minus station-months affected by known service disruptions. */
-import type { PlotNote } from "./annotations"
 import { DAY_COL_DAYS, MONTHLY_COLS, type DayCol } from "./dayTypes"
-import type { StationBaseline, StationData } from "./RidesPlot"
+import type { PlotNote } from "./plot-notes"
+import type { StationBaseline, StationData } from "./rides-view"
 
 const { floor } = Math
 

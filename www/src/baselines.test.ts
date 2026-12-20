@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { PlotNote } from './annotations'
+import type { PlotNote } from './plot-notes'
 import { computeBaselines, noteExclusions } from './baselines'
 import { MONTHLY_COLS, type MetricDayTypeCol } from './dayTypes'
-import type { StationData } from './RidesPlot'
+import type { StationData } from './rides-view'
 
 describe('noteExclusions', () => {
   it('expands notes into station × month × day-type cells (across a year boundary)', () => {

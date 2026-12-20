@@ -7,8 +7,9 @@ import { dayTypesParam } from '../../src/dayTypes'
 import { lastMonthsRange } from '../../src/hourly-view'
 import {
     MONTH_LABELS, type MonthlyMetric, type MonthlyRow, type MonthlySeries,
-    monthlyDayTypesLabel, monthlyMetricParam, monthlySeries, monthlyTitle,
+    monthlyDayTypesLabel, monthlySeries, monthlyTitle,
 } from '../../src/monthly-view'
+import { countMetric, metricParam } from '../../src/rides-view'
 import { si, signedPct } from '../../src/si'
 import { type StationInfo, stationsParam } from '../../src/stations'
 import { type CardMeta, type DrawnCard, scopeLabel, sourceLabel } from './common'
@@ -22,7 +23,7 @@ export interface MonthlyParams {
     stations: string[]
     /** The picker's day types (`?d=`). */
     dayTypes: string[]
-    /** `?m=`'s avg or total (`monthlyMetricParam`). */
+    /** `?m=`'s avg or total (`countMetric`: its percent of 2019 reads as avg). */
     metric: MonthlyMetric
 }
 
@@ -36,7 +37,7 @@ export function monthlyParams(sp: URLSearchParams, station?: StationInfo): Month
         station,
         stations: station ? [station.station] : stationsParam.decode(get(sp, 's')),
         dayTypes: dayTypesParam.decode(get(sp, 'd')),
-        metric: monthlyMetricParam.decode(get(sp, 'm')),
+        metric: countMetric(metricParam.decode(get(sp, 'm'))),
     }
 }
 
@@ -44,7 +45,7 @@ export function monthlyParams(sp: URLSearchParams, station?: StationInfo): Month
 export function monthlyPageQuery(p: MonthlyParams): [string, string][] {
     const pairs: [string, string | undefined][] = [
         ['d', dayTypesParam.encode(p.dayTypes)],
-        ['m', monthlyMetricParam.encode(p.metric)],
+        ['m', metricParam.encode(p.metric)],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
     ]
     return pairs.filter((kv): kv is [string, string] => kv[1] !== undefined)
