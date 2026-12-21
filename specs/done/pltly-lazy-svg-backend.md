@@ -36,3 +36,12 @@ On 2026-12-21 pltly's CI and `dist` branch moved from GitLab to GitHub ([`runsas
 
 [spec]: https://github.com/runsascoded/pltly/blob/main/specs/done/lazy-svg-backend.md
 [gh]: https://github.com/runsascoded/pltly
+
+## As built (2026-12-21)
+
+path bumped straight to the GitHub dist `6a6a7ca` (source `6c024e4`), via `pds set pltly -H runsascoded/pltly` and `pds gh pltly -r 6a6a7ca`. No code change.
+
+- `vite build`: `dist/assets/*.js` totals 2,709 KB (budget 2,752; 2,822 on `e290dad` with `tk-multi-select` `f0ef846`). The main chunk is 821 KB.
+- `tsc -b`, 200 unit tests, and all 93 e2e tests against `pnpm preview` pass, including "JS bundle size".
+- Checked in Chrome on the preview build: `/?p=h` hover and legend solo, and `/bt?p=t` with its 12-month average line and hover; no console errors.
+- path still renders every chart with the plotly backend; trying `backend={SvgBackend}` per chart is left for later.
