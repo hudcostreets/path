@@ -59,3 +59,17 @@ The Disruptions list needs no `defaults`: path excludes every disruption by defa
 - the Day Types button unfiltered by default.
 
 tk's demo (`cd js/demo && pnpm dev` in tk, http://localhost:5445) shows `defaults` with `empty="default"`, long labels wrapping, and the other modes.
+
+## As built (2026-12-20)
+
+1. **Re-pinned** to dist `f0ef846`.
+2. **`panelProps`**: `keepPinPanel` (`src/keep-pin.ts`) on all six pickers (Crossings, Vehicle Types, both Stations, Day Types, Disruptions); `Tooltip`'s two floating `<div>`s carry `data-pltly-keep-pin` themselves. `floating-keep-pin.ts` and its call in `main.tsx` are gone. Checked: soloing Christopher St, then unchecking it in the Stations list, gives All Stations.
+3. **Kept the `.tk-ms-only` overrides.** With the themed `button` rules under `:where()`, a before/after snapshot of every button's computed style on `/`, `/bt`, a station page and `/files` showed:
+   - every MUI toggle (25 dark, 20 light) lost its fill, and the light theme's selected tint changed to MUI's gray;
+   - the standalone "Notes" toggle, outside any `ToggleButtonGroup`, took MUI's `rgba(0, 0, 0, 0.87)` text in dark mode;
+   - the map clock's play button and use-kbd's speed dial switched to their own styles.
+
+   That's more change than the cleanup is worth, as the spec allowed; `plot.scss` says why the overrides stay.
+4. **Width**: the `.tk-ms-panel` block is deleted. At 390px wide, the Disruptions list spans x = 8–344 and its labels wrap.
+5. **`defaults`**: `dayTypes.ts` exports `DEFAULT_DAY_TYPES`, and `DayTypeDropdown` passes it, so the default view's button has the unfiltered border. `empty` stays `"lock"`; `"default"` is a one-word change if preferred.
+6. **Checks**: `tsc`, 200 unit tests, the build, and 92 of 93 e2e tests (the JS budget fails at 2,822 KB, as before at 2,820, pending pltly's lazy SVG backend); both themes in Chrome.

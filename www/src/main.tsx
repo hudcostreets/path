@@ -16,7 +16,6 @@ import Body from './Body.mdx'
 import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
 import { AppActions } from './AppActions'
 import { AnchorTooltip } from './Tooltip'
-import { keepPinInFloatingPortals } from './floating-keep-pin'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
@@ -123,8 +122,6 @@ function NotFound() {
     </div>
   )
 }
-
-keepPinInFloatingPortals()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -16,6 +16,7 @@ import { Plot, clean, hovertemplate, hovertemplatePct, isDark, url, useDark } fr
 import { SECTION_KEY, sectionCode } from "./sections"
 import { DayTypeDropdown } from "./DayTypeDropdown"
 import { MultiSelect } from "tk-multi-select"
+import { keepPinPanel } from "./keep-pin"
 import { StationPageLink, stationRowLink } from "./StationLinks"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
 import { PlotNotes, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
@@ -722,6 +723,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
           <DayTypeDropdown selected={selectedDayTypes} onChange={setSelectedDayTypes} />
           <MultiSelect
             label="Stations"
+            panelProps={keepPinPanel}
             items={STATIONS.map(s => ({ value: s, color: STATION_COLORS[s], href: stationPath(s) }))}
             selected={selectedStations}
             onChange={setSelectedStations}
@@ -752,6 +754,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             {baselineNotes.length > 0 && <>
               <MultiSelect
                 label="Disruptions"
+                panelProps={keepPinPanel}
                 empty="allow"
                 items={baselineNotes.map(n => ({ value: n.code, label: `${noteNum(n)}. ${n.title} (${fmtRange(n)})` }))}
                 selected={exclNotes}

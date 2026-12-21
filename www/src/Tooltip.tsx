@@ -49,6 +49,7 @@ export function Tooltip({ children, content, placement = "top" }: {
             style={floatingStyles}
             {...getFloatingProps()}
             className="fui-tooltip"
+            data-pltly-keep-pin
           >
             {content}
             <FloatingArrow ref={arrowRef} context={context} fill="var(--tooltip-bg, #333)" />
@@ -76,7 +77,7 @@ export function AnchorTooltip({ title, anchor, placement = "left" }: {
   })
   return (
     <FloatingPortal>
-      <div ref={refs.setFloating} style={floatingStyles} className="fui-tooltip" role="tooltip">
+      <div ref={refs.setFloating} style={floatingStyles} className="fui-tooltip" role="tooltip" data-pltly-keep-pin>
         {title}
         <FloatingArrow ref={arrowRef} context={context} fill="var(--tooltip-bg, #333)" />
       </div>

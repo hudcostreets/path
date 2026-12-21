@@ -74,8 +74,9 @@
   --tk-ms-border: #ccc;
   --tk-ms-hover: #f0f0f0;
 }
-// The themed `button` rules in `index.scss` (0,2,1) outrank the package's "only" buttons (0,1,0), and its own pill
-// (`--tk-ms-hover`) would vanish into the opaque hovered row; keep the muted, translucent pill.
+// The themed `button` rules in `index.scss` (0,2,1) outrank the package's "only" buttons (0,1,0). Lowering them with
+// `:where()` (tk's suggestion) would also drop the fill from every MUI toggle, and give the standalone "Notes" toggle
+// MUI's dark text in dark mode; so the pill keeps these overrides.
 :root[data-theme] .tk-ms-only {
   color: #999;
   background: rgba(255, 255, 255, 0.08);
@@ -90,11 +91,6 @@
     color: #333;
     background: rgba(0, 0, 0, 0.12);
   }
-}
-// The baseline's disruptions are long enough to push the list past a phone's edge; wrap them instead.
-.tk-ms-panel {
-  max-width: calc(100% - 16px);
-  label { white-space: normal; }
 }
 
 // Filter badges in subtitle

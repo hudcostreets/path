@@ -6,6 +6,7 @@ import { bufferFromUrl } from "./parquet-buffer"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Data, Layout, Legend } from "plotly.js"
 import { MultiSelect } from "tk-multi-select"
+import { keepPinPanel } from "./keep-pin"
 import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, legendModeParam } from "pltly/core"
@@ -370,6 +371,7 @@ function TrafficPlot({
         {legendControls.inRow}
         <MultiSelect
           label="Crossings"
+          panelProps={keepPinPanel}
           items={CROSSINGS.map(c => ({ value: c, color: CROSSING_COLORS[c] }))}
           selected={activeCrossings}
           onChange={setSelectedCrossings}
@@ -378,6 +380,7 @@ function TrafficPlot({
         {!isEZPass && (
           <MultiSelect
             label="Vehicle Types"
+            panelProps={keepPinPanel}
             items={VEHICLE_TYPES.map(t => ({ value: t, color: VEHICLE_TYPE_COLORS[t] }))}
             selected={activeTypes}
             onChange={setSelectedTypes}

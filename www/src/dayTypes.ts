@@ -75,16 +75,17 @@ const CODE_TO_DAY_TYPE: Record<string, DayType> = Object.fromEntries(
   Object.entries(DAY_TYPE_CODES).map(([k, v]) => [v, k as DayType])
 )
 
-const DEFAULT: DayType[] = ["weekday", "saturday", "sunday"]
+/** `?d=`'s default (no param): Weekday and Weekend (Saturday, Sunday); not Holiday. */
+export const DEFAULT_DAY_TYPES: readonly DayType[] = ["weekday", "saturday", "sunday"]
 
 export const dayTypesParam: Param<string[]> = {
   encode(types: string[]): string | undefined {
-    if (types.length === DEFAULT.length && DEFAULT.every(d => types.includes(d))) return undefined
+    if (types.length === DEFAULT_DAY_TYPES.length && DEFAULT_DAY_TYPES.every(d => types.includes(d))) return undefined
     if (types.length === 0) return ''
     return dayCols(types).map(c => c === "weekend" ? WEEKEND_CODE : DAY_TYPE_CODES[c]).join('')
   },
   decode(encoded: string | undefined): string[] {
-    if (encoded === undefined) return [...DEFAULT]
+    if (encoded === undefined) return [...DEFAULT_DAY_TYPES]
     if (encoded === '') return []
     const types = encoded.split('').flatMap((c): readonly DayType[] => c === WEEKEND_CODE ? WEEKEND : CODE_TO_DAY_TYPE[c] ? [CODE_TO_DAY_TYPE[c]] : [])
     return DAY_TYPES.filter(d => types.includes(d))

@@ -17,6 +17,7 @@ import { ModeToggle } from "./ModeToggle"
 import type { SeriesOrder } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { MultiSelect } from "tk-multi-select"
+import { keepPinPanel } from "./keep-pin"
 import { stationRowLink } from "./StationLinks"
 import type { StationGroup } from "./stations"
 import { DAY_TYPES, dayTypesLabel } from "./dayTypes"
@@ -429,6 +430,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         {!station && <>
           <MultiSelect
             label="Stations"
+            panelProps={keepPinPanel}
             items={STATIONS.map(s => ({ value: s, color: STATION_COLORS[s], href: stationPath(fromShortName(s)) }))}
             selected={selectedStations}
             onChange={stations => setSelectedStations(stations.map(s => s === "Christopher St." ? "Christopher Street" : s))}
