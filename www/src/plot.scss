@@ -316,9 +316,13 @@ html.clean {
 // Leaflet tiles render at fractional pixel sizes (255.99×255.99 instead of
 // exact 256) on high-DPR / sub-integer zoom — leaving faint horizontal /
 // vertical hairlines between adjacent tiles. Force a 0.5px overlap to mask.
-.leaflet-tile {
+// Leaflet 1.9 blends tiles with `mix-blend-mode: plus-lighter` (its own seam
+// fix), which adds the overlapping strips' colors, drawing light gridlines;
+// the overlap needs plain compositing.
+.leaflet-container img.leaflet-tile {
   width: 256.5px !important;
   height: 256.5px !important;
+  mix-blend-mode: normal !important;
 }
 
 // Elide divider between the NJ-outer pane and the core/NYC pane. Renders
