@@ -1,4 +1,4 @@
-import { ReactNode, RefObject, cloneElement, isValidElement, useEffect, useRef, useState } from "react"
+import { ReactNode, RefObject, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   useFloating,
   autoUpdate,
@@ -71,10 +71,12 @@ export function AnchorTooltip({ title, anchor, placement = "left" }: {
   const { refs, floatingStyles, context } = useFloating({
     open: true,
     placement,
-    elements: { reference: anchor },
     whileElementsMounted: autoUpdate,
     middleware: [offset(8), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
   })
+  // Moving the pointer from one SpeedDial button to the next keeps this tooltip mounted with a new `anchor`.
+  // `useFloating`'s `elements.reference` option keeps positioning against the first element it got, so set it here.
+  useLayoutEffect(() => { refs.setReference(anchor) }, [refs, anchor])
   return (
     <FloatingPortal>
       <div ref={refs.setFloating} style={floatingStyles} className="fui-tooltip" role="tooltip" data-pltly-keep-pin>
