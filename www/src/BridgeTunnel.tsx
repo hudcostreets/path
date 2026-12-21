@@ -147,7 +147,7 @@ function useAllTrafficData() {
       const file = await bufferFromUrl(url)
       const raw: Record<string, unknown>[] = []
       await parquetRead({ file, rowFormat: 'object', onComplete: data => raw.push(...data) })
-      return raw
+      const rows = raw
         .filter(r => r['Crossing'] !== 'All Crossings' && r['Type'] !== 'Total Vehicles')
         .map(r => ({
           crossing: r['Crossing'] as string,
@@ -157,6 +157,10 @@ function useAllTrafficData() {
           count: Number(r['Count']),
         }))
         .sort((a, b) => a.year - b.year || (MONTH_ORDER[a.month] ?? 0) - (MONTH_ORDER[b.month] ?? 0))
+      // The parquet pads its last year with zero-count months; end at the last month with traffic.
+      const key = (r: TrafficRow) => r.year * 12 + (MONTH_ORDER[r.month] ?? 0)
+      const last = Math.max(...rows.filter(r => r.count > 0).map(key))
+      return rows.filter(r => key(r) <= last)
     },
   })
 }
