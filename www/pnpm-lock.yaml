@@ -41,8 +41,8 @@ importers:
         specifier: 0.7.1
         version: 0.7.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@rdub/file-tree':
-        specifier: github:runsascoded/file-tree#e3bd406b374cb0ccc0c145c99c0e7f075aedfcab
-        version: https://codeload.github.com/runsascoded/file-tree/tar.gz/e3bd406b374cb0ccc0c145c99c0e7f075aedfcab(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))
+        specifier: https://github.com/runsascoded/file-tree#51fef1a3df7e236414d897866c67627338549967
+        version: https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))
       '@rdub/icons':
         specifier: 0.1.0
         version: 0.1.0(@types/react@18.3.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -92,8 +92,8 @@ importers:
         specifier: github:hudcostreets/tk#f0ef84698a932647b06451fc077077e392df9def&path:/js/packages/tk-multi-select
         version: https://codeload.github.com/hudcostreets/tk/tar.gz/f0ef84698a932647b06451fc077077e392df9def#path:/js/packages/tk-multi-select(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-kbd:
-        specifier: ^0.12.0
-        version: 0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e
+        version: https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-prms:
         specifier: https://github.com/runsascoded/use-prms#9f401bc19fcd3313062d6c55d0d91c8257295b20
         version: https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
@@ -1542,9 +1542,9 @@ packages:
     peerDependencies:
       eslint: ^9
 
-  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/e3bd406b374cb0ccc0c145c99c0e7f075aedfcab':
-    resolution: {tarball: https://codeload.github.com/runsascoded/file-tree/tar.gz/e3bd406b374cb0ccc0c145c99c0e7f075aedfcab}
-    version: 0.0.1-dist.945de73
+  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967':
+    resolution: {tarball: https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967}
+    version: 0.0.1-dist.ec2dc7a
     peerDependencies:
       '@rdub/treemap': '*'
       highlight.js: ^11
@@ -1556,7 +1556,7 @@ packages:
       react-markdown: ^7 || ^8 || ^9 || ^10
       react-router-dom: ^6 || ^7
       remark-gfm: ^3 || ^4
-      use-kbd: ^0.13
+      use-kbd: ^0.12 || ^0.13
       use-prms: ^0.5.0
       wa-sqlite: ^1
       yaml: ^2
@@ -5400,8 +5400,9 @@ packages:
       '@types/react':
         optional: true
 
-  use-kbd@0.12.0:
-    resolution: {integrity: sha512-mt5BchpLyYi1tm0brENlZYYk6ta92JIZlVmLzGBrdjHpjKR2aEzst7b1BbWJcVn/nzXfJxf8DOwibt0YsGOOeg==}
+  use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e:
+    resolution: {tarball: https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e}
+    version: 0.13.0-dist.c5abd94
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -6968,7 +6969,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/e3bd406b374cb0ccc0c145c99c0e7f075aedfcab(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))':
+  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))':
     dependencies:
       aws4fetch: 1.0.20
       fzstd: 0.1.1
@@ -6978,7 +6979,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-router-dom: 7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      use-kbd: 0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      use-kbd: https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-prms: https://codeload.github.com/runsascoded/use-prms/tar.gz/9f401bc19fcd3313062d6c55d0d91c8257295b20(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
 
   '@rdub/icons@0.1.0(@types/react@18.3.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
@@ -11591,13 +11592,10 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.6
 
-  use-kbd@0.12.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
-      debug: 4.4.3
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-    transitivePeerDependencies:
-      - supports-color
 
   use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/e8de7954c2d39b639dc1b99203659b91fd8fd269(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:

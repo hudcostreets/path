@@ -1,4 +1,4 @@
-import { ReactNode, RefObject, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { ReactElement, ReactNode, Ref, RefObject, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   useFloating,
   autoUpdate,
@@ -10,6 +10,7 @@ import {
   useDismiss,
   useRole,
   useInteractions,
+  useMergeRefs,
   FloatingPortal,
   arrow,
   FloatingArrow,
@@ -35,11 +36,14 @@ export function Tooltip({ children, content, placement = "top" }: {
   const dismiss = useDismiss(context)
   const role = useRole(context, { role: "tooltip" })
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role])
+  // Keep the child's own handlers and ref (file-tree's controls have `onClick`s), alongside the tooltip's.
+  const child = isValidElement(children) ? children as ReactElement<Record<string, unknown>> & { ref?: Ref<Element> } : null
+  const ref = useMergeRefs([refs.setReference, child?.ref])
 
   return (
     <>
-      {isValidElement(children)
-        ? cloneElement(children as any, { ref: refs.setReference, ...getReferenceProps() })
+      {child
+        ? cloneElement(child, { ref, ...getReferenceProps(child.props) })
         : <span ref={refs.setReference} {...getReferenceProps()}>{children}</span>
       }
       {isOpen && (

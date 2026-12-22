@@ -25,7 +25,7 @@
     "@microlink/react-json-view": "^1.23.4",
     "@mui/material": "^6.1.9",
     "@rdub/base": "0.7.1",
-    "@rdub/file-tree": "github:runsascoded/file-tree#e3bd406b374cb0ccc0c145c99c0e7f075aedfcab",
+    "@rdub/file-tree": "https://github.com/runsascoded/file-tree#51fef1a3df7e236414d897866c67627338549967",
     "@rdub/icons": "0.1.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@tanstack/react-query": "^5.60.5",
@@ -42,7 +42,7 @@
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.1",
     "tk-multi-select": "github:hudcostreets/tk#f0ef84698a932647b06451fc077077e392df9def&path:/js/packages/tk-multi-select",
-    "use-kbd": "^0.12.0",
+    "use-kbd": "https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e",
     "use-prms": "https://github.com/runsascoded/use-prms#9f401bc19fcd3313062d6c55d0d91c8257295b20"
   },
   "devDependencies": {

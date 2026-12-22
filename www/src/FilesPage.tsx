@@ -61,7 +61,7 @@ export default function FilesPage() {
       </dl>
       <FileTree store={store} routeBase="/files" home={{ href: '/', label: 'PATH' }} usePersistedState={useUrlPersistedState}
         parquetRenderer={ParquetViewer} pdfRenderer={PdfJsViewer} countRows={parquetRows} expandable={expandable} renderCell={renderCell}
-        viewerActions={viewerActions} viewers={viewers} />
+        viewerActions={viewerActions} viewers={viewers} tooltipRenderer={Tooltip} />
       <p className="files-footer"><a href="/">← PATH ridership</a></p>
     </div>
   )
