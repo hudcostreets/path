@@ -125,7 +125,7 @@ type StackBy = typeof STACK_BYS[number]
 
 // --- URL state ---
 
-const airportsParam = codesParam<Airport>(['EWR'], { EWR: 'e', JFK: 'j', LGA: 'l', SWF: 's' })
+const airportsParam = codesParam(AIRPORTS, { EWR: 'e', JFK: 'j', LGA: 'l', SWF: 's' }, { default: ['EWR'] })
 const modeParam    = codeParam<Mode>('ground', { ground: 'g', passengers: 'p', flights: 'f' })
 const stackByParam = codeParam<StackBy>('airport', { market: 'm', airport: 'a', region: 'r', direction: 'd' })
 

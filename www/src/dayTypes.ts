@@ -1,6 +1,6 @@
 /** Shared day-type model + URL param (`?d=`), for every plot's day-type picker: weekday, Saturday, Sunday, holiday,
  *  with Weekend (Saturday + Sunday) as a group. */
-import type { Param } from "use-prms"
+import { type Param, codesParam } from "use-prms"
 
 export const DAY_TYPES = ["weekday", "saturday", "sunday", "holiday"] as const
 export type DayType = typeof DAY_TYPES[number]
@@ -62,32 +62,12 @@ export function dayTypesLabel(selected: readonly string[]): string {
   return dayCols(selected).map(c => DAY_TYPE_LABELS[c]).join(", ")
 }
 
-/** `e` is Saturday and Sunday together (as older links wrote Weekend). */
-const DAY_TYPE_CODES: Record<DayType, string> = {
-  weekday: "w",
-  saturday: "s",
-  sunday: "u",
-  holiday: "h",
-}
-const WEEKEND_CODE = "e"
-
-const CODE_TO_DAY_TYPE: Record<string, DayType> = Object.fromEntries(
-  Object.entries(DAY_TYPE_CODES).map(([k, v]) => [v, k as DayType])
-)
-
 /** `?d=`'s default (no param): Weekday and Weekend (Saturday, Sunday); not Holiday. */
 export const DEFAULT_DAY_TYPES: readonly DayType[] = ["weekday", "saturday", "sunday"]
 
-export const dayTypesParam: Param<string[]> = {
-  encode(types: string[]): string | undefined {
-    if (types.length === DEFAULT_DAY_TYPES.length && DEFAULT_DAY_TYPES.every(d => types.includes(d))) return undefined
-    if (types.length === 0) return ''
-    return dayCols(types).map(c => c === "weekend" ? WEEKEND_CODE : DAY_TYPE_CODES[c]).join('')
-  },
-  decode(encoded: string | undefined): string[] {
-    if (encoded === undefined) return [...DEFAULT_DAY_TYPES]
-    if (encoded === '') return []
-    const types = encoded.split('').flatMap((c): readonly DayType[] => c === WEEKEND_CODE ? WEEKEND : CODE_TO_DAY_TYPE[c] ? [CODE_TO_DAY_TYPE[c]] : [])
-    return DAY_TYPES.filter(d => types.includes(d))
-  },
-}
+/** `?d=`: one code per day type, and `e` for Saturday and Sunday together (as older links wrote Weekend). */
+// `string` (not `DayType`), like the labels above: callers' state and props are `string[]`.
+export const dayTypesParam: Param<string[]> = codesParam<string>(DAY_TYPES, { weekday: "w", saturday: "s", sunday: "u", holiday: "h" }, {
+  default: DEFAULT_DAY_TYPES,
+  groups: { e: WEEKEND },
+})

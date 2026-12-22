@@ -40,10 +40,10 @@ describe('btTrafficParams', () => {
             { mode: 'traffic', stackBy: 'crossing', timeRange: 'all', crossings: [...CROSSINGS], types: [...VEHICLE_TYPES] },
         ])
         expect(btTrafficParams(sp('m=e&g=v&t=r&v=t&c=lh'))).toEqual({
-            mode: 'ezpass', stackBy: 'crossing', timeRange: 'all', crossings: ['Lincoln Tunnel', 'Holland Tunnel'], types: [...VEHICLE_TYPES],
+            mode: 'ezpass', stackBy: 'crossing', timeRange: 'all', crossings: ['Holland Tunnel', 'Lincoln Tunnel'], types: [...VEHICLE_TYPES],
         })
         expect(btTrafficPageQuery(btTrafficParams(sp('m=v&g=v&t=r&v=at&c=g')))).toEqual([
-            ['c', 'g'], ['g', 'v'], ['m', 'v'], ['v', 'at'],
+            ['c', 'g'], ['g', 'v'], ['m', 'v'], ['v', 'ta'],
         ])
     })
 })

@@ -172,7 +172,7 @@ describe('pageCard', () => {
             urls('/bt?p=monthly&c=g&v=t&m=v&g=v'),
         ]).toEqual([
             [`${O}/og/bt-traffic.png`, `${O}/bt?p=t`],
-            [`${O}/og/bt-traffic.png?c=lh&g=v&t=r&v=at`, `${O}/bt?c=lh&g=v&p=t&t=r&v=at`],
+            [`${O}/og/bt-traffic.png?c=hl&g=v&t=r&v=ta`, `${O}/bt?c=hl&g=v&p=t&t=r&v=ta`],
             [`${O}/og/bt-traffic.png?g=v&m=v`, `${O}/bt?g=v&m=v&p=t`],
             [`${O}/og/bt-traffic.png?c=g&m=e`, `${O}/bt?c=g&m=e&p=t`],
             [`${O}/og/bt-traffic.png`, `${O}/bt?p=t`],
@@ -207,7 +207,7 @@ describe('parseCardUrl', () => {
             rides: ['', 'g=d&m=t&rm=l&s=go&t=p', 'b=1&m=p&x=w', 'm=t&st=wtc', 'g=d&rw', `ro=${RO_S}`],
             recovery: ['st=wtc', 'd=weh&rw&st=grove-street'],
             rank: ['st=harrison', 'd=w&st=harrison'],
-            'bt-traffic': ['', 'c=lh&g=v&t=r&v=at', 'g=v&m=v', 'c=g&m=e'],
+            'bt-traffic': ['', 'c=hl&g=v&t=r&v=ta', 'g=v&m=v', 'c=g&m=e'],
             'bt-monthly': ['', 'c=g&v=t'],
         }
         for (const [kind, qs] of Object.entries(cards)) {

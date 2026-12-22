@@ -3,7 +3,7 @@ import { dayCols, dayTypesLabel, dayTypesParam } from './dayTypes'
 
 describe('dayTypesParam', () => {
   it('decodes `e` as Saturday + Sunday (older links\' Weekend), and `s` / `u` as each', () => {
-    expect([undefined, '', 'weh', 'wh', 'h', 'ws', 'uh', 'hsw'].map(dayTypesParam.decode)).toEqual([
+    expect([undefined, '', 'weh', 'wh', 'h', 'ws', 'uh', 'hsw', 'esu', 'x', 'xh'].map(dayTypesParam.decode)).toEqual([
       ['weekday', 'saturday', 'sunday'],
       [],
       ['weekday', 'saturday', 'sunday', 'holiday'],
@@ -12,10 +12,17 @@ describe('dayTypesParam', () => {
       ['weekday', 'saturday'],
       ['sunday', 'holiday'],
       ['weekday', 'saturday', 'holiday'],
+      ['saturday', 'sunday'],
+      ['weekday', 'saturday', 'sunday'],
+      ['holiday'],
     ])
   })
 
-  it('encodes the default as absent, and Saturday + Sunday as `e`', () => {
+  it('accepts a value only if it has a known code (`x` reads as the default instead)', () => {
+    expect(['x', 'xh'].map(v => dayTypesParam.accepts?.(v))).toEqual([false, true])
+  })
+
+  it('encodes the default as absent, Saturday + Sunday as `e`, and any click order the same way', () => {
     expect([
       ['weekday', 'saturday', 'sunday'],
       ['sunday', 'weekday', 'saturday'],
@@ -24,7 +31,8 @@ describe('dayTypesParam', () => {
       ['weekday', 'holiday'],
       ['weekday', 'saturday'],
       ['sunday', 'holiday'],
-    ].map(dayTypesParam.encode)).toEqual([undefined, undefined, '', 'weh', 'wh', 'ws', 'uh'])
+      ['holiday', 'sunday', 'saturday'],
+    ].map(dayTypesParam.encode)).toEqual([undefined, undefined, '', 'weh', 'wh', 'ws', 'uh', 'eh'])
   })
 })
 
