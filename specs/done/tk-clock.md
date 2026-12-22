@@ -31,3 +31,7 @@ After the next 10:00 UTC:
 In a clone of `43b512b`, with `tk-cfw` installed from GitHub: typecheck, test and `wrangler deploy --dry-run` pass. Earlier, from a local build of the same code, in `wrangler dev` with fake tokens: a tick at 10:01 did nothing, and one at 10:00 called GitHub, which refused the token. No real run has been started this way yet.
 
 [tk-cfw]: https://github.com/hudcostreets/tk/tree/main/js/packages/tk-cfw
+
+## As checked (2026-12-22)
+
+The clock started `daily.yml` at 10:00:57 UTC on 2026-12-21 (run `50775732146`) and 2026-12-22 (run `51028714250`), both `workflow_dispatch`, both successful. Each one's pipeline ran `dvx run -v --commit --push each`, not `-n`. GitHub's own scheduled run on 2026-12-21 started at 19:40 UTC, as the fallback.
