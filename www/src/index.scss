@@ -222,7 +222,7 @@ button {
 button:hover {
   border-color: #646cff;
 }
-button:focus,
+// Keyboard focus only: a clicked button keeps focus, and shouldn't wear a ring for it.
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
