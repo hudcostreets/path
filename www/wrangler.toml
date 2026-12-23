@@ -2,7 +2,7 @@
 # per-page / per-section OG meta into the SPA's HTML and draws the section cards (`/og/<kind>.png`). Build `dist/`
 # first (`pnpm build`); `wrangler deploy` ships whatever `dist/` holds.
 #
-# prod: `pa-www` (not yet deployed; pa.hccs.dev, path.hudcostreets.org still on Pages).
+# prod: `pa-www`, at pa.hccs.dev (path.hudcostreets.org joins once hudcostreets.org's nameservers are Cloudflare's).
 # dev:  `pa-www-dev`, at dev.pa.hccs.dev (`wrangler deploy --env dev`).
 name = "pa-www"
 main = "worker/index.ts"
@@ -10,6 +10,9 @@ compatibility_date = "2025-04-01"
 # Keep the workers.dev addresses (and version preview URLs) alongside custom domains; wrangler turns them off once
 # `routes` exist. Envs inherit this.
 workers_dev = true
+# Workers Custom Domains: deploying creates each one's DNS record and certificate. Envs inherit `routes` unless they set
+# their own, as `env.dev` does.
+routes = [{ pattern = "pa.hccs.dev", custom_domain = true }]
 
 [dev]
 port = 8859

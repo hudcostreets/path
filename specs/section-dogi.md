@@ -121,7 +121,7 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 
 1. Client spy + `use-prms` bump; registry. Also: the week axis clips its "Mon–Fri" tick label.
 2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, deployed to `pa-www-dev` (workers.dev ✓, `dev.pa.hccs.dev` ✓).
-3. Prod cutover: CI deploys the Worker ✓ (not pushed: `path-data deploy` runs `wrangler deploy`; `www.yml` and `daily.yml` use path's token, as the `CLOUDFLARE_API_TOKEN` secret, and check out the full history for `/files`' manifest); then push `main` (the production Worker, on workers.dev only), move `pa.hccs.dev` from Pages to it, `path.hudcostreets.org` (once `hudcostreets.org`'s nameservers are Cloudflare's), and delete the Pages project `pa`.
+3. Prod cutover: CI deploys the Worker ✓ (`path-data deploy` runs `wrangler deploy`; `www.yml` and `daily.yml` use path's token, as the `CLOUDFLARE_API_TOKEN` secret, and check out the full history for `/files`' manifest); `main` pushed ✓ (the production Worker `pa-www`); `pa.hccs.dev` moved from Pages to it ✓ (a Workers Custom Domain, in `wrangler.toml`); then `path.hudcostreets.org` (once `hudcostreets.org`'s nameservers are Cloudflare's), and delete the Pages project `pa`.
 4. The remaining cards: `monthly` ✓, `eve-bars` ✓, `rides` ✓, the station pages' `rides` / `recovery` / `rank` ✓, `/bt`'s `traffic` / `monthly` ✓ (verified locally; not deployed).
 
 [crashes-section-dogi]: ../../crashes/specs/section-dogi.md
