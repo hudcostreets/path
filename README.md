@@ -38,7 +38,7 @@ pip install -e .
 path-data --help
 ```
 
-Web frontend lives at [`www/`](www/) — Vite + React + Plotly + Leaflet, deployed as a Cloudflare Worker with static assets ([pa.hccs.dev]; [`www/wrangler.toml`](www/wrangler.toml): the Worker stamps per-page OG meta and draws the section cards) via [`.github/workflows/www.yml`][www-workflow] (`path-data deploy`) on any push touching `www/**`.
+Web frontend lives at [`www/`](www/) — Vite + React + [pltly] (its SVG renderer) + Leaflet, deployed as a Cloudflare Worker with static assets ([pa.hccs.dev]; [`www/wrangler.toml`](www/wrangler.toml): the Worker stamps per-page OG meta and draws the section cards) via [`.github/workflows/www.yml`][www-workflow] (`path-data deploy`) on any push touching `www/**`.
 
 ## Bridge & Tunnel
 
@@ -62,6 +62,7 @@ gs -o merged.pdf \
 [Google Sheet]: https://docs.google.com/spreadsheets/d/1HMrVNcRzYryUtI5mnPc5K5hrt2UT1w78MwzexXinqys/edit
 [daily-workflow]: .github/workflows/daily.yml
 [pa.hccs.dev]: https://pa.hccs.dev
+[pltly]: https://github.com/runsascoded/pltly
 [www-workflow]: .github/workflows/www.yml
 [`slack-manifest.yml`]: slack-manifest.yml
 [`www/public/slack/`]: www/public/slack/

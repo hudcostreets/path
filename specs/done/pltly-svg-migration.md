@@ -2,6 +2,22 @@
 
 From the pltly session (`~/c/js/pltly`), 2026-12-23.
 
+## Done (2026-12-23, branch `svg`)
+
+- **pltly dist `05a70c4`** (adds SVG box zoom, after `b416aaf`). Airports keeps the fitted ticks: quarterly `Jan '23 Apr Jul Oct`, where plotly's were half-yearly.
+- **`UnderLegend`** measures `.legend .bg, .pltly-legend-bg`.
+- **The wrapper renders `<SvgBackend>` directly** (`pltly/react/svg`, strict), not `<Plot backend={SvgBackend}>`: `pltly/react` imports plotly's types. There's no `?plotly` flag; side-by-side review compared against `main`'s dev server. The wrapper fixes `yaxis2` too, so no chart drag-zooms on either backend.
+- **Types**: `Trace`, `Layout`, `AnnotationLayout`, `ShapeLayout` from `pltly/svg`; the `Partial<Legend>` / `Partial<Layout>` casts are gone, and so is BridgeTunnel's no-op `legend.title`. `plotProps` needs no cast, so no stray `avg` to drop.
+- **plotly.js is gone**: `PlotlyProvider`, the Vite entries, the type shims, the `.js-plotly-plot .hoverlayer` rule, and the three packages. The type check passes without them, and the build has no plotly.
+- **e2e**: selectors per the table below. What a chart drew comes from `figureOf`, which `plot-utils.tsx` puts on `window` (`e2e/plot-dom.ts#figure`); solo-hidden traces are the ones that draw no marks (`drawnTraces`), because `figureOf`'s `data` is from before the solo hide. Bold legend text is the `font-weight` attribute (plotly set `style.fontWeight`). 95/95 pass against `pnpm preview`, as in CI.
+- **Budgets**: JS 2,752 → 1,880 KB (the build: 2,739 → 1,832 KB; the main chunk grew 140 KB, plotly's 1,069 KB chunk is gone). The home page transfers 3,060 KB (4,034 KB on plotly, in CI). The CSS test no longer skips plotly's `index-basic-*.css`.
+- **Phones** (Pixel 7 emulation): a swipe that starts on the plot area scrolls the page on every chart (`/`, `/bt`, a station page), with `touch-action: auto`, before and after a tap.
+
+### Follow-ups (pltly)
+
+- A vertical swipe that starts on a wrapped horizontal legend (the rides and hourly charts' 13 stations on a phone) is claimed by `useLegendDragReorder`, so the page doesn't scroll. `isHorizontal` is false once the legend wraps. It's the same on plotly. Reported, with a long-press-to-reorder suggestion.
+- pltly is making touch never pan or zoom unless an app opts in (`config.touchDrag`). path fixes every axis, so it needs nothing from that beyond the bump.
+
 ## Where things stand
 
 Every chart in path now validates against pltly's SVG schema in strict mode, as of pltly dist `b416aaf` (source `bb7265c`). On 12-22 pltly read each chart's traces, layout and props; what would have thrown, and where it's fixed:
