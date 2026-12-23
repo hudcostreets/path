@@ -33,7 +33,8 @@ const GAP = 6
 
 /** `children` under the plot's legend box, as wide as it (wrapping to fit); hidden while there's no legend. For pltly's
  *  `legendRow`, which renders inside the plot's container, after the plot: a zero-height anchor there, positioned from
- *  the legend's measured box whenever the plot's DOM changes (Plotly re-renders, legends reflow) or the window resizes. */
+ *  the legend's measured box (plotly's `.legend .bg`, SVG's `.pltly-legend-bg`) whenever the plot's DOM changes (re-renders,
+ *  legends reflow) or the window resizes. */
 export function UnderLegend({ children }: { children: ReactNode }) {
   const anchor = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number, top: number, width: number } | null>(null)
@@ -44,7 +45,7 @@ export function UnderLegend({ children }: { children: ReactNode }) {
     let frame = 0
     const measure = () => {
       frame = 0
-      const box = container.querySelector(".legend .bg")
+      const box = container.querySelector(".legend .bg, .pltly-legend-bg")
       if (!box) { setPos(null); return }
       const a = el.getBoundingClientRect()
       const r = box.getBoundingClientRect()
