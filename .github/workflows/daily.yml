@@ -33,7 +33,7 @@ env:
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   AWS_DEFAULT_REGION: auto  # R2 (S3-compatible) uses region `auto`
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CF_HCCS_INFRA_TOKEN }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}  # path's own: Workers Scripts, `hccs.dev` routes
   CLOUDFLARE_ACCOUNT_ID: 2363642879f18d37d52dca114059937e  # HCCS
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
@@ -50,6 +50,8 @@ jobs:
       DVX: dvx run -v ${{ inputs.dry_run && '-n' || '--commit --push each' }} ${{ inputs.force && '--force' || '' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # `www/deploy.dvc`: `/files` lists every version of each file, from the `.dvc`s' `git log`
       - name: Record starting commit
         id: start
         run: |

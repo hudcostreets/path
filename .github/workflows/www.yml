@@ -10,16 +10,18 @@ on:
       - '.dvc/config'
 jobs:
   deploy:
-    name: Deploy to Cloudflare Pages
+    name: Deploy to Cloudflare Workers
     runs-on: ubuntu-latest
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto  # R2 (S3-compatible) uses region `auto`
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_HCCS_INFRA_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}  # path's own: Workers Scripts, `hccs.dev` routes
       CLOUDFLARE_ACCOUNT_ID: 2363642879f18d37d52dca114059937e  # HCCS
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # `/files` lists every version of each file, from the `.dvc`s' `git log`
       # `uv.lock`'s versions, as a local `uv sync` has. `pip install -e .` took the day's latest of each, and
       # outputs depend on some (fastparquet recorded pandas' version in each parquet): reruns flip-flopped md5s.
       - uses: astral-sh/setup-uv@v7
@@ -35,6 +37,6 @@ jobs:
       - name: Install Playwright browsers (deploy's e2e tests)
         working-directory: www
         run: pnpm install && npx playwright install --with-deps chromium
-      # `dvx pull`/`push` of `www/public` artifacts, build, e2e, `wrangler pages deploy`
+      # `dvx pull`/`push` of `www/public` artifacts, build, e2e, `wrangler deploy`
       - name: Deploy
         run: path-data deploy

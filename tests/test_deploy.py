@@ -8,7 +8,7 @@ from path_data.cli.base import path_data
 from path_data.cli.deploy import public_dvcs
 from path_data.paths import ROOT, WWW
 
-WRANGLER = ['npx', 'wrangler', 'pages', 'deploy', 'dist', '--project-name', 'pa', '--branch', 'main', '--commit-dirty=true']
+WRANGLER = ['npx', 'wrangler', 'deploy']
 
 
 def test_dry_run():
@@ -20,9 +20,21 @@ def test_dry_run():
         f'(.) dvx push {dvcs}',
         '(www) pnpm install',
         '(www) pnpm run build',
-        '(www) cp dist/index.html dist/404.html',
         '(www) npx playwright test',
-        f"(www) {' '.join(WRANGLER)}",
+        '(www) npx wrangler deploy',
+    ]
+
+
+def test_dry_run_dev():
+    result = CliRunner().invoke(path_data, ['deploy', '-n', '-E', '-e', 'dev'])
+    assert result.exit_code == 0, result.output
+    dvcs = ' '.join(public_dvcs())
+    assert result.stdout.splitlines() == [
+        f'(.) dvx pull {dvcs}',
+        f'(.) dvx push {dvcs}',
+        '(www) pnpm install',
+        '(www) pnpm run build',
+        '(www) npx wrangler deploy --env dev',
     ]
 
 
@@ -55,10 +67,9 @@ def test_deploy(steps, tmp_path, monkeypatch):
         (['dvx', 'push', *dvcs], ROOT, *cf),
         (['pnpm', 'install'], WWW, *cf),
         (['pnpm', 'run', 'build'], WWW, *cf),
-        (['cp', 'dist/index.html', 'dist/404.html'], WWW, *cf),
         (WRANGLER, WWW, *cf),
     ]
-    assert commit_msg.read_text() == 'Deploy www to CF Pages (pa@main)\n'
+    assert commit_msg.read_text() == 'Deploy www to CF Workers (production)\n'
 
 
 def test_requires_cf_token(steps):
@@ -89,7 +100,6 @@ def test_failed_step(tmp_path, monkeypatch):
         ['dvx', 'push', public_dvcs()[0]],
         ['pnpm', 'install'],
         ['pnpm', 'run', 'build'],
-        ['cp', 'dist/index.html', 'dist/404.html'],
         ['npx', 'playwright', 'test'],
     ]
     assert commit_msg.read_text() == ''

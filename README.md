@@ -38,7 +38,7 @@ pip install -e .
 path-data --help
 ```
 
-Web frontend lives at [`www/`](www/) — Vite + React + Plotly + Leaflet, deployed to Cloudflare Pages ([pa.hccs.dev]) via [`.github/workflows/www.yml`][www-workflow] (`path-data deploy`) on any push touching `www/**`.
+Web frontend lives at [`www/`](www/) — Vite + React + Plotly + Leaflet, deployed as a Cloudflare Worker with static assets ([pa.hccs.dev]; [`www/wrangler.toml`](www/wrangler.toml): the Worker stamps per-page OG meta and draws the section cards) via [`.github/workflows/www.yml`][www-workflow] (`path-data deploy`) on any push touching `www/**`.
 
 ## Bridge & Tunnel
 

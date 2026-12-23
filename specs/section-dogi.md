@@ -77,8 +77,8 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 | none | the page's default card (`/og.png`) |
 
 **Done (phase 2).** Built and verified on `wrangler dev` (`pnpm build-and-serve`, port 8859), then deployed as `pa-www-dev` (https://pa-www-dev.hccs-ctbk.workers.dev; no custom domain yet). Deltas from the plan above:
-- Deploy: from `www/`, after `pnpm build`: `python3 ../../crashes/infra/hccs-run npx wrangler deploy --env dev` (`hccs-run` loads `CF_HCCS_INFRA_TOKEN` from crashes' `.envrc`, sets the HCCS account). Not in CI yet; `www.yml` still deploys Pages only (`wrangler pages deploy` ignores `wrangler.toml`, which has no `pages_build_output_dir`).
-- Stadia map tiles 401 on hosts outside Stadia's domain list (the workers.dev host, `m3:8858`); `dev.pa.hccs.dev` needs adding there before it's a full preview. Cards and meta don't use Stadia.
+- Deploy: `path-data deploy -e dev` (or from `www/`, after `pnpm build`, `wrangler deploy --env dev`), with path's own token (`.envrc`'s `CLOUDFLARE_API_TOKEN`: Workers Scripts on the account, Workers Routes and Zone read on `hccs.dev`). `dev.pa.hccs.dev` is its custom domain; `workers_dev = true` keeps the workers.dev address (wrangler drops it once `routes` exist).
+- Stadia map tiles 401 on hosts outside Stadia's domain list, which now has the workers.dev host and `dev.pa.hccs.dev` (not `m3:8858`). Cards and meta don't use Stadia.
 - `src/hourly-view.ts` holds the hourly plot's params, row parsing, series, title and bar mode, all DOM-free; `HourlyPlot` and the card both draw from it. `defaultYmRange` (`src/ymRange.ts`, from `PathPlots`) and `rangeInData` are shared too.
 - Worker: `worker/index.ts` (assets, then `HTMLRewriter` over `description` and `og:{title,description,image,url}`), `worker/og/{routes,hourly,data,dvc,serve,review,svg,render,inter-widths}.ts`. `wrangler.toml` runs the Worker first only for page routes (`/`, `/bt`, `/map`, `/airports`, `/station`, `/station/*`) and `/og/*`; it keeps `vite-route-meta.ts`'s per-route HTML copies (the asset server serves `/bt` from `bt.html`), and stamps the same route meta over them, with URLs on the request's origin.
 - Data: the Worker imports `public/{hourly,entries_vs_exits}.pqt.dvc` as text (a `[[rules]]` Text module) and reads both from `data.pa.hccs.dev/.dvc/cache/files/md5/…`, once per isolate (`cf.cacheTtl` 30d: content-addressed). The md5s are baked in at deploy, so a data deploy is a new Worker version, and a new card cache key.
@@ -120,8 +120,8 @@ For a page URL, `pageView(url)` → `{ route, section, params }`, where `params`
 ## Phases
 
 1. Client spy + `use-prms` bump; registry. Also: the week axis clips its "Mon–Fri" tick label.
-2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, deployed to `pa-www-dev` (workers.dev) ✓; `dev.pa.hccs.dev` next.
-3. Prod cutover: `pa.hccs.dev`, then `path.hudcostreets.org`.
+2. Worker: routes, meta stamping, render, cache, fallback, `/og/review`; the `hourly` card. Verified locally (`wrangler dev`) ✓, deployed to `pa-www-dev` (workers.dev ✓, `dev.pa.hccs.dev` ✓).
+3. Prod cutover: CI deploys the Worker ✓ (not pushed: `path-data deploy` runs `wrangler deploy`; `www.yml` and `daily.yml` use path's token, as the `CLOUDFLARE_API_TOKEN` secret, and check out the full history for `/files`' manifest); then push `main` (the production Worker, on workers.dev only), move `pa.hccs.dev` from Pages to it, `path.hudcostreets.org` (once `hudcostreets.org`'s nameservers are Cloudflare's), and delete the Pages project `pa`.
 4. The remaining cards: `monthly` ✓, `eve-bars` ✓, `rides` ✓, the station pages' `rides` / `recovery` / `rank` ✓, `/bt`'s `traffic` / `monthly` ✓ (verified locally; not deployed).
 
 [crashes-section-dogi]: ../../crashes/specs/section-dogi.md
