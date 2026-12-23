@@ -26,20 +26,16 @@ test.describe('Bundle size budgets', () => {
   })
 
   test('CSS bundle size', () => {
-    // Only budget app-owned CSS; plotly's CSS (`index-basic-*.css`) is
-    // exogenous — it tracks upstream plotly.js/basic and shouldn't gate our
-    // bundle checks.
     let totalSize = 0
     try {
-      const cssFiles = readdirSync(assetsDir)
-        .filter(f => f.endsWith('.css') && !f.startsWith('index-basic-'))
+      const cssFiles = readdirSync(assetsDir).filter(f => f.endsWith('.css'))
       totalSize = cssFiles.reduce((sum, f) => sum + statSync(join(assetsDir, f)).size, 0)
     } catch {
       test.skip(true, 'dist/ not built')
       return
     }
     const kb = Math.round(totalSize / 1024)
-    console.log(`  CSS bundle (app-only): ${kb}KB (budget: ${budgets.css_bundle_kb}KB)`)
+    console.log(`  CSS bundle: ${kb}KB (budget: ${budgets.css_bundle_kb}KB)`)
     expect(kb).toBeLessThan(budgets.css_bundle_kb)
   })
 })
@@ -50,7 +46,7 @@ test.describe('Page load performance', () => {
   test('PATH page renders plot within budget', async ({ page }) => {
     const start = Date.now()
     await page.goto('/')
-    await page.waitForSelector('.plot-container .js-plotly-plot .legend .traces', { timeout: 20_000 })
+    await page.waitForSelector('.plot-container .pltly-legend-item', { timeout: 20_000 })
     const elapsed = Date.now() - start
     console.log(`  PATH plot render: ${elapsed}ms (budget: ${budgets.path_load_ms}ms)`)
     expect(elapsed).toBeLessThan(budgets.path_load_ms)
@@ -60,7 +56,7 @@ test.describe('Page load performance', () => {
     const start = Date.now()
     await page.goto('/bt')
     try {
-      await page.waitForSelector('.plot-container .js-plotly-plot .legend .traces', { timeout: 15_000 })
+      await page.waitForSelector('.plot-container .pltly-legend-item', { timeout: 15_000 })
     } catch {
       // BT data may not be available in preview mode (DVC URLs not resolved)
       test.skip(true, 'BT data not available (likely preview mode without DVC resolution)')
@@ -89,7 +85,7 @@ test.describe('Network budgets', () => {
     page.on('request', () => requestCount++)
 
     await page.goto('/')
-    await page.waitForSelector('.plot-container .js-plotly-plot .legend .traces', { timeout: 20_000 })
+    await page.waitForSelector('.plot-container .pltly-legend-item', { timeout: 20_000 })
     // Wait a bit for any lazy-loaded resources
     await page.waitForTimeout(2000)
 

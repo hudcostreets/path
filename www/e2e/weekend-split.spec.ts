@@ -14,7 +14,7 @@ function plot(page: Page, id: 'hourly' | 'rides'): Locator {
 }
 
 async function legend(page: Page, id: 'hourly' | 'rides' = 'hourly'): Promise<string[]> {
-  const names = plot(page, id).locator('.legend .traces .legendtext')
+  const names = plot(page, id).locator('.pltly-legend-item > text')
   await names.first().waitFor({ timeout: 20_000 })
   return (await names.allTextContents()).map(n => n.trim())
 }

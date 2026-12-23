@@ -2,10 +2,10 @@ import type { Screens, ScreencastAction } from 'scrns'
 
 const width = 1200
 const height = 900
-const selector = '.js-plotly-plot'
+const selector = 'svg.pltly-svg'
 const loadTimeout = 20_000
 
-const LI_SELECTOR = '.plot-container:first-child .legend .traces'
+const LI_SELECTOR = '.plot-container:first-child .pltly-legend-item'
 
 function stationGifActions(count: number): ScreencastAction[] {
   const actions: ScreencastAction[] = [

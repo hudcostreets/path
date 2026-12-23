@@ -13,10 +13,10 @@ function plot(page: Page, id: string): Locator {
 
 /** Where the controls sit relative to the legend's box: [left offset, gap below], in px. */
 async function offsetFromLegend(container: Locator): Promise<[number, number]> {
-  await container.locator('.legend .bg').waitFor({ timeout: 20_000 })
+  await container.locator('.pltly-legend-bg').waitFor({ timeout: 20_000 })
   await expect(container.locator('.under-legend')).toBeVisible()
   return container.evaluate(el => {
-    const legend = el.querySelector('.legend .bg')!.getBoundingClientRect()
+    const legend = el.querySelector('.pltly-legend-bg')!.getBoundingClientRect()
     const controls = el.querySelector('.under-legend')!.getBoundingClientRect()
     return [Math.round(controls.left - legend.left), Math.round(controls.top - legend.bottom)]
   })
@@ -48,7 +48,7 @@ test.describe('legend controls', () => {
     await page.setViewportSize({ width: 480, height: 900 })
     await page.goto('/?p=h')
     const hourly = plot(page, 'hourly')
-    await hourly.locator('.legend .bg').waitFor({ timeout: 20_000 })
+    await hourly.locator('.pltly-legend-bg').waitFor({ timeout: 20_000 })
     const row = hourly.locator('.plot-toggles')
     expect(await buttons(row, 'mode-toggle')).toEqual([['Stacked bars', 'true'], ['Grouped bars', 'false'], ['Lines', 'false']])
     expect(await buttons(row, 'legend-mode-toggle')).toEqual([['Solo', 'true'], ['Highlight', 'false']])

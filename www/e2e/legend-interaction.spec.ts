@@ -1,4 +1,5 @@
 import { test, expect, Page, Locator } from '@playwright/test'
+import { drawnTraces, figure } from './plot-dom'
 
 // ─── Helpers ───
 
@@ -7,29 +8,29 @@ function pc(page: Page, n: number): Locator {
 }
 
 async function waitForLegend(page: Page, n: number) {
-  await pc(page, n).locator('.legend .traces .legendtext').first().waitFor({ timeout: 20_000 })
+  await pc(page, n).locator('.pltly-legend-item > text').first().waitFor({ timeout: 20_000 })
 }
 
 async function getLegendNames(page: Page, n: number): Promise<string[]> {
-  return pc(page, n).locator('.legend .traces .legendtext').allTextContents()
+  return pc(page, n).locator('.pltly-legend-item > text').allTextContents()
     .then(names => names.map(n => n.trim()))
 }
 
 async function getLegendFontWeight(page: Page, n: number, name: string): Promise<string> {
   return pc(page, n).evaluate((el, n) => {
-    for (const t of el.querySelectorAll('.legend .traces')) {
-      const text = t.querySelector('.legendtext') as SVGTextElement | null
-      if (text?.textContent?.trim() === n) return text.style.fontWeight || ''
+    for (const t of el.querySelectorAll('.pltly-legend-item')) {
+      const text = t.querySelector(':scope > text') as SVGTextElement | null
+      if (text?.textContent?.trim() === n) return text.getAttribute('font-weight') ?? ''
     }
     return ''
   }, name)
 }
 
 async function findLegendItem(page: Page, n: number, name: string): Promise<Locator> {
-  const traces = pc(page, n).locator('.legend .traces')
+  const traces = pc(page, n).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
-    const text = await traces.nth(i).locator('.legendtext').textContent()
+    const text = await traces.nth(i).locator(':scope > text').textContent()
     if (text?.trim() === name) return traces.nth(i)
   }
   throw new Error(`Legend item "${name}" not found`)
@@ -123,25 +124,25 @@ function plotById(page: Page, id: string): Locator {
 }
 
 async function getLegendNamesById(page: Page, id: string): Promise<string[]> {
-  return plotById(page, id).locator('.legend .traces .legendtext').allTextContents()
+  return plotById(page, id).locator('.pltly-legend-item > text').allTextContents()
     .then(names => names.map(n => n.trim()))
 }
 
 async function hoverLIById(page: Page, id: string, name: string) {
-  const traces = plotById(page, id).locator('.legend .traces')
+  const traces = plotById(page, id).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
-    const text = await traces.nth(i).locator('.legendtext').textContent()
+    const text = await traces.nth(i).locator(':scope > text').textContent()
     if (text?.trim() === name) return traces.nth(i).hover()
   }
   throw new Error(`Legend item "${name}" not found in #${id}`)
 }
 
 async function clickLIById(page: Page, id: string, name: string) {
-  const traces = plotById(page, id).locator('.legend .traces')
+  const traces = plotById(page, id).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
-    const text = await traces.nth(i).locator('.legendtext').textContent()
+    const text = await traces.nth(i).locator(':scope > text').textContent()
     if (text?.trim() === name) return traces.nth(i).click()
   }
   throw new Error(`Legend item "${name}" not found in #${id}`)
@@ -149,7 +150,7 @@ async function clickLIById(page: Page, id: string, name: string) {
 
 async function plotTopById(page: Page, id: string): Promise<number> {
   return plotById(page, id).evaluate(el => {
-    const plot = el.querySelector('.js-plotly-plot')
+    const plot = el.querySelector('svg.pltly-svg')
     if (!plot) return 0
     return plot.getBoundingClientRect().top + window.scrollY
   })
@@ -204,9 +205,9 @@ test.describe('Plot position stable on hover/pin', () => {
 
 async function legendFontWeightById(page: Page, id: string, name: string): Promise<string> {
   return plotById(page, id).evaluate((el, n) => {
-    for (const t of el.querySelectorAll('.legend .traces')) {
-      const text = t.querySelector('.legendtext') as SVGTextElement | null
-      if (text?.textContent?.trim() === n) return text.style.fontWeight || ''
+    for (const t of el.querySelectorAll('.pltly-legend-item')) {
+      const text = t.querySelector(':scope > text') as SVGTextElement | null
+      if (text?.textContent?.trim() === n) return text.getAttribute('font-weight') ?? ''
     }
     return ''
   }, name)
@@ -214,7 +215,7 @@ async function legendFontWeightById(page: Page, id: string, name: string): Promi
 
 async function clickLIByIdWithWait(page: Page, id: string, name: string) {
   await expect.poll(async () => {
-    const names = await plotById(page, id).locator('.legend .traces .legendtext').allTextContents()
+    const names = await plotById(page, id).locator('.pltly-legend-item > text').allTextContents()
     return names.map(s => s.trim()).includes(name)
   }, { timeout: 20_000 }).toBe(true)
   await clickLIById(page, id, name)
@@ -302,7 +303,7 @@ test.describe('Bidirectional pin brushing on /', () => {
     expect(await legendFontWeightById(page, 'rides', 'Journal Square')).not.toBe('')
     expect(await legendFontWeightById(page, 'hourly', 'Journal Square')).not.toBe('')
     // Plot3 keeps all stations in its legend (data not narrowed by plot1 pin)
-    const hourlyNames = await plotById(page, 'hourly').locator('.legend .traces .legendtext').allTextContents()
+    const hourlyNames = await plotById(page, 'hourly').locator('.pltly-legend-item > text').allTextContents()
     expect(hourlyNames.length).toBeGreaterThan(5)
     // Plot2 filters to the pinned station
     const sub = await plotById(page, 'monthly').locator('.plot-subtitle').textContent()
@@ -356,7 +357,7 @@ test.describe('Filter badges on /', () => {
 
 // ─── Pin survives control toggle ───
 //
-// Clicking a plot's own ToggleButton (outside `.js-plotly-plot`, in a sibling
+// Clicking a plot's own ToggleButton (outside the plot, in a sibling
 // container) would unpin via pltly's document-scoped outside-click dismiss.
 // We mark `.plot-toggles` rows with `[data-pltly-keep-pin]` so pltly's
 // listener treats them as sticky — consumer controls don't dismiss pins.
@@ -369,14 +370,10 @@ test.describe('Pin survives consumer control toggles on /', () => {
     await clickLIById(page, 'hourly', 'Journal Square')
     await expect.poll(() => legendFontWeightById(page, 'hourly', 'Journal Square'), { timeout: 5000 }).not.toBe('')
     await expect.poll(() => legendFontWeightById(page, 'rides', 'Journal Square'), { timeout: 5000 }).not.toBe('')
-    // Snapshot: with soloMode='hide' the other stations must be 'legendonly'
-    const hiddenBefore = await plotById(page, 'hourly').evaluate(el => {
-      const p = el.querySelector('.js-plotly-plot') as any
-      return p._fullData.filter((d: any) => d.name !== 'Journal Square').every((d: any) => d.visible === 'legendonly')
-    })
-    expect(hiddenBefore).toBe(true)
+    // Snapshot: with soloMode='hide' the other stations are `legendonly`, so only the pinned one draws.
+    expect(await drawnTraces(plotById(page, 'hourly'))).toEqual(['Journal Square'])
 
-    // Click Exit — outside .js-plotly-plot, triggers Plotly.react with new data.
+    // Click Exit — outside the plot, re-renders it with new data.
     // This used to silently reset `visible` flags while bold stayed, so bold-only
     // assertions passed but the solo visual was wrong.
     await page.getByRole('button', { name: 'Exit', exact: true }).click()
@@ -384,11 +381,7 @@ test.describe('Pin survives consumer control toggles on /', () => {
 
     expect(await legendFontWeightById(page, 'hourly', 'Journal Square')).not.toBe('')
     expect(await legendFontWeightById(page, 'rides', 'Journal Square')).not.toBe('')
-    const hiddenAfter = await plotById(page, 'hourly').evaluate(el => {
-      const p = el.querySelector('.js-plotly-plot') as any
-      return p._fullData.filter((d: any) => d.name !== 'Journal Square').every((d: any) => d.visible === 'legendonly')
-    })
-    expect(hiddenAfter, 'solo-hide `visible: legendonly` must persist across Plotly.react from the Exit toggle').toBe(true)
+    expect(await drawnTraces(plotById(page, 'hourly')), 'solo-hide must persist across the Exit toggle\'s re-render').toEqual(['Journal Square'])
   })
 })
 
@@ -411,7 +404,7 @@ test.describe('HourlyPlot week axis on /', () => {
     await expect.poll(async () => (await getLegendNamesById(page, 'hourly')).includes('Weekday'), { timeout: 20_000 }).toBe(true)
     expect(await getLegendNamesById(page, 'hourly')).toEqual(['Sunday', 'Weekday', 'Saturday'])
     expect(await plotById(page, 'hourly').locator('h2').textContent()).toBe('Avg hourly entries over the week')
-    expect(await plotById(page, 'hourly').locator('.xtick text').allTextContents()).toEqual([
+    expect(await plotById(page, 'hourly').locator('g.pltly-xaxis text').allTextContents()).toEqual([
       'Sun', '6a', '12p', '6p',
       'Mon–Fri', '6a', '12p', '6p',
       'Sat', '6a', '12p', '6p',
@@ -431,10 +424,9 @@ test.describe('RidesPlot yaxis tozero', () => {
       await page.goto(url)
       await expect.poll(async () => (await getLegendNamesById(page, 'rides')).length > 0, { timeout: 20_000 }).toBe(true)
       await page.waitForTimeout(500)
-      const { rangemode, rangeLo } = await plotById(page, 'rides').evaluate(el => {
-        const p = el.querySelector('.js-plotly-plot') as any
-        return { rangemode: p._fullLayout.yaxis.rangemode, rangeLo: p._fullLayout.yaxis.range[0] }
-      })
+      const rides = plotById(page, 'rides')
+      const rangemode = (await figure(rides))!.layout.yaxis?.rangemode
+      const rangeLo = Number((await rides.locator('g.pltly-yaxis').first().getAttribute('data-range'))!.split(',')[0])
       expect(rangemode).toBe('tozero')
       expect(rangeLo).toBe(0)
     })
@@ -454,7 +446,7 @@ test.describe('Mobile viewport legend below', () => {
       await page.goto(url)
       await expect.poll(async () => (await getLegendNamesById(page, plotId)).length > 0, { timeout: 20_000 }).toBe(true)
       await page.waitForTimeout(500)
-      const orient = await plotById(page, plotId).evaluate(el => (el.querySelector('.js-plotly-plot') as any)._fullLayout.legend?.orientation)
+      const orient = (await figure(plotById(page, plotId)))!.layout.legend?.orientation
       expect(orient).toBe('h')
     })
   }

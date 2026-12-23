@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
+import { figure } from './plot-dom'
 
 /** Per-station pages: `/station/<slug>` (see `StationPage.tsx`, `stations.ts`). */
 
@@ -15,7 +16,7 @@ async function plotIds(page: Page): Promise<string[]> {
 }
 
 async function waitForPlots(page: Page, n: number) {
-  await expect.poll(() => page.locator('.js-plotly-plot').count(), { timeout: 20_000 }).toBe(n)
+  await expect.poll(() => page.locator('svg.pltly-svg').count(), { timeout: 20_000 }).toBe(n)
 }
 
 /** `[line label, prev text, next text]` per line row in the header. */
@@ -39,7 +40,7 @@ test.describe('station page', () => {
     expect(await plotIds(page)).toEqual(['recovery', 'rides', 'rank', 'monthly', 'hourly', 'data'])
     await expect(page.locator('.station-stat')).toHaveCount(4)
     // Rank trace: one point per month, all within 1..13.
-    const ranks = await page.locator('.js-plotly-plot').nth(2).evaluate(gd => (gd as any)._fullData[0].y as number[])
+    const ranks = (await figure(page.locator('.pltly-svg-plot').nth(2)))!.data[0].y as number[]
     expect(ranks.length).toBeGreaterThan(100)
     expect(ranks.filter(r => r < 1 || r > 13)).toEqual([])
   })

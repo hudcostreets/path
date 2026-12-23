@@ -1,4 +1,5 @@
 import { test, expect, Page, Locator } from '@playwright/test'
+import { figure } from './plot-dom'
 
 /** Station-pin state is owned by `PathPlots` and threaded to each plot:
  *  RidesPlot/HourlyPlot via `soloStation`, MonthlyPlots via filtered station
@@ -10,29 +11,25 @@ function plotById(page: Page, id: string): Locator {
 }
 
 async function clickLegendByText(page: Page, plotId: string, name: string) {
-  const traces = plotById(page, plotId).locator('.legend .traces')
+  const traces = plotById(page, plotId).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
-    const text = await traces.nth(i).locator('.legendtext').textContent()
+    const text = await traces.nth(i).locator(':scope > text').textContent()
     if (text?.trim() === name) return await traces.nth(i).click()
   }
   throw new Error(`Legend item "${name}" not found in #${plotId}`)
 }
 
-/** Read EvE's currently-rendered x-axis station list from Plotly's `_fullData`. */
+/** EvE's currently-drawn x-axis station list. */
 async function eveStations(page: Page): Promise<string[]> {
-  return await plotById(page, 'eve-bars').evaluate(el => {
-    const plotly = el.querySelector('.js-plotly-plot') as any
-    const data = plotly?._fullData
-    return data?.[0]?.x ?? []
-  })
+  return ((await figure(plotById(page, 'eve-bars')))?.data[0]?.x ?? []) as string[]
 }
 
 test.describe('station pin propagates page-wide', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     // RidesPlot legend + EvE data populated.
-    await plotById(page, 'rides').locator('.legend .traces .legendtext').first()
+    await plotById(page, 'rides').locator('.pltly-legend-item > text').first()
       .waitFor({ timeout: 20_000 })
     await expect.poll(() => eveStations(page).then(s => s.length), { timeout: 20_000 })
       .toBeGreaterThan(1)

@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
+import { figure } from './plot-dom'
 
 /**
  * The date-range picker (`?ym=YY-MM,YY-MM`) is shared page state consumed by
@@ -18,11 +19,8 @@ async function ymInputValues(page: Page): Promise<string[]> {
 }
 
 async function eveBarsStations(page: Page): Promise<string[]> {
-  return await page.locator('xpath=(//*[@id="eve-bars"]/ancestor::div[contains(@class, "plot-container")])[1]')
-    .evaluate(el => {
-      const plot = el.querySelector('.js-plotly-plot') as any
-      return plot?._fullData?.[0]?.x ?? []
-    })
+  const plot = page.locator('xpath=(//*[@id="eve-bars"]/ancestor::div[contains(@class, "plot-container")])[1]')
+  return ((await figure(plot))?.data[0]?.x ?? []) as string[]
 }
 
 test.describe('shared ?ym= URL state', () => {

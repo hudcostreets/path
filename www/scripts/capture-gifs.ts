@@ -27,13 +27,13 @@ async function captureStationGif() {
     colorScheme: 'dark',
   })
   await page.goto(`${BASE}/?g=s&l=h&clean`)
-  await page.waitForSelector('.legend .traces .legendtext', { timeout: 20_000 })
-  await page.waitForTimeout(2000) // let plotly fully render
+  await page.waitForSelector('.pltly-legend-item > text', { timeout: 20_000 })
+  await page.waitForTimeout(2000) // let the charts fully render
 
   // Get plot1's legend item positions (first .plot-container only)
-  const items = await page.$$eval('.plot-container:first-child .legend .traces', (traces, stationCount) =>
+  const items = await page.$$eval('.plot-container:first-child .pltly-legend-item', (traces, stationCount) =>
     traces.slice(0, stationCount).map(t => {
-      const text = t.querySelector('.legendtext')?.textContent?.trim() ?? ''
+      const text = t.querySelector(':scope > text')?.textContent?.trim() ?? ''
       const rect = t.getBoundingClientRect()
       return { name: text, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
     }),
@@ -88,7 +88,7 @@ async function captureOgImage() {
     colorScheme: 'dark',
   })
   await page.goto(`${BASE}/?g=s&l=h&clean`)
-  await page.waitForSelector('.legend .traces .legendtext', { timeout: 20_000 })
+  await page.waitForSelector('.pltly-legend-item > text', { timeout: 20_000 })
   await page.waitForTimeout(2000)
   const ogPath = join(OUT, 'og.png')
   await page.screenshot({ path: ogPath })

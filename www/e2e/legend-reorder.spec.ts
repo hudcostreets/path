@@ -1,4 +1,5 @@
 import { test, expect, Page, Locator } from '@playwright/test'
+import { figure } from './plot-dom'
 
 /**
  * Legend drag-reorder (`specs/done/plot-modes.md`, "Order"): dragging a legend item sets the plot's order param (hourly
@@ -12,13 +13,13 @@ function plot(page: Page, id: string): Locator {
 }
 
 async function legendNames(container: Locator): Promise<string[]> {
-  await container.locator('.legend .traces .legendtext').first().waitFor({ timeout: 20_000 })
-  return container.locator('.legend .traces .legendtext').allTextContents()
+  await container.locator('.pltly-legend-item > text').first().waitFor({ timeout: 20_000 })
+  return container.locator('.pltly-legend-item > text').allTextContents()
 }
 
 function legendItem(container: Locator, name: string): Locator {
   const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
-  return container.locator('.legend .traces').filter({ has: container.page().locator('.legendtext', { hasText: exact }) })
+  return container.locator('.pltly-legend-item').filter({ has: container.page().locator(':scope > text', { hasText: exact }) })
 }
 
 /** Plotly counts a legend `mousedown` within this many ms of the previous one (a drag's included) as a double-click. */
@@ -28,7 +29,7 @@ const PLOTLY_DOUBLE_CLICK_MS = 300
  *  holding it there a moment: a drag faster than Plotly's double-click window would turn the next click into a
  *  double-click. */
 async function dragLegendItem(page: Page, container: Locator, from: string, to: string) {
-  await container.locator('.legend').scrollIntoViewIfNeeded()
+  await container.locator('.pltly-legend').scrollIntoViewIfNeeded()
   const src = (await legendItem(container, from).boundingBox())!
   const dst = (await legendItem(container, to).boundingBox())!
   await page.mouse.move(src.x + 20, src.y + src.height / 2)
@@ -44,7 +45,7 @@ const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(
 
 /** Each legend item's inline font weight (pltly bolds the pinned one). */
 async function legendWeights(container: Locator): Promise<[string, string][]> {
-  return container.locator('.legend .traces .legendtext').evaluateAll(ts => ts.map(t => [t.textContent!, (t as SVGTextElement).style.fontWeight]))
+  return container.locator('.pltly-legend-item > text').evaluateAll(ts => ts.map(t => [t.textContent!, t.getAttribute('font-weight') ?? '']))
 }
 
 // `hourly-view.ts`'s `STATIONS`, and the rides legend's names for them (`displayName`).
@@ -85,7 +86,7 @@ test.describe('legend drag-reorder', () => {
     await expect.poll(() => param(page, 'ho')).toBe('r1')
     expect(await legendNames(hourly)).toEqual(['Exits', 'Entries'])
     // Grouped bars draw in legend order, left to right.
-    expect(await hourly.evaluate(el => (el.querySelector('.js-plotly-plot') as unknown as { data: { name: string }[] }).data.map(d => d.name))).toEqual(['Exits', 'Entries'])
+    expect((await figure(hourly))!.data.map(d => d.name)).toEqual(['Exits', 'Entries'])
   })
 
   test('rides: a drag sets ?ro without pinning; a click still pins', async ({ page }) => {

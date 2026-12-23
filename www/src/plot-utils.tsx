@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
-import type { AnnotationLayout, Layout } from "pltly/svg"
+import { type AnnotationLayout, type Layout, figureOf } from "pltly/svg"
 
 import { FADE_OPACITY } from 'pltly/core'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
@@ -8,6 +8,15 @@ import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { isDark, useDark } from './ThemeContext'
 
 export { isDark, useDark }
+
+declare global {
+  interface Window {
+    /** What a chart last drew (`figureOf(container).data` / `.layout`): for e2e tests, as plotly kept `gd._fullData` on
+     *  its div. */
+    figureOf: typeof figureOf
+  }
+}
+window.figureOf = figureOf
 
 type Margin = NonNullable<Layout['margin']>
 

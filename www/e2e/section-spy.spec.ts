@@ -73,7 +73,7 @@ test.describe('Section spy', () => {
     const link = page.locator('h2#hourly > a')
     await expect(link).toHaveAttribute('href', '/?hx=w&hg=d&p=h', { timeout: 20_000 })
     // A jump scrolls once (unlike a deep link, which pursues its section), so let the plots above it render first.
-    await expect.poll(() => page.locator('.js-plotly-plot').count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3)
+    await expect.poll(() => page.locator('svg.pltly-svg').count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3)
     await page.waitForTimeout(1_000)
     await link.click()
     await expect.poll(() => pathAndQuery(page), { timeout: 5_000 }).toBe('/?hx=w&hg=d&p=h')
