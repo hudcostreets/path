@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useEffect, useMemo, useState } from "react"
-import { Data, Legend } from "plotly.js"
+import type { Trace } from "pltly/svg"
 import { Plot, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import {
   MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
@@ -15,7 +15,7 @@ import {
 // `textangle`, `constraintext` were dropped because they trigger plot-wide
 // re-clip/relayout passes (visible hover lag on this plot, not on crashes'
 // FBM which uses the same 5-attr shape).
-const activeStyle = (trace: Data) => {
+const activeStyle = (trace: Trace) => {
   const y: number[] = Array.isArray((trace as any).y) ? (trace as any).y : []
   return {
     width: 0.25,
@@ -60,7 +60,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       y,
       marker: { color },
       hovertemplate,
-    }) as Data)
+    }) as Trace)
   }, [allRows, stations, dayTypes, metric, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
@@ -89,7 +89,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
             tickvals: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             ticktext: MONTH_LABELS,
           },
-          legend: { entrywidth: 60 } as Partial<Legend>,
+          legend: { entrywidth: 60 },
         }}
       />
     </div>

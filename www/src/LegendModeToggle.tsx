@@ -1,7 +1,7 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react"
 import type { LegendMode, PlotMode } from "pltly/core"
-import { SeriesIcon } from "pltly/react"
+import { SeriesIcon } from "pltly/react/svg"
 import { useNarrow } from "./plot-utils"
 import { Tooltip } from "./Tooltip"
 

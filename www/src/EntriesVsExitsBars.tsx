@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react"
-import { Data, Layout } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { useUrlState } from "use-prms"
 
 import { Plot, isDark } from "./plot-utils"
@@ -80,7 +80,7 @@ export default function EntriesVsExitsBars({
     const ratios = stations.map(s => eveRatio(s.entries, s.exits))
     const pctLabels = ratios.map(r => signedPct(r))
 
-    const entriesTrace: Data = {
+    const entriesTrace: Trace = {
       type: 'bar',
       name: 'Entries',
       x: names,
@@ -89,7 +89,7 @@ export default function EntriesVsExitsBars({
       hovertemplate: '<b>%{x}</b><br>Entries: %{y:,}<extra></extra>',
     }
 
-    const exitsTrace: Data = {
+    const exitsTrace: Trace = {
       type: 'bar',
       name: 'Exits',
       x: names,
@@ -99,7 +99,7 @@ export default function EntriesVsExitsBars({
       hovertemplate: '<b>%{x}</b><br>Exits: %{customdata:,}<extra></extra>',
     }
 
-    const ratioTrace: Data = {
+    const ratioTrace: Trace = {
       type: 'scatter',
       name: RATIO_NAME,
       x: names,
@@ -116,7 +116,7 @@ export default function EntriesVsExitsBars({
 
     const { max: maxAbs, tickvals, ticktext } = eveAxis(stations)
 
-    const layout: Partial<Layout> = {
+    const layout: Layout = {
       barmode: 'overlay',
       xaxis: { title: { text: '' }, tickangle: -30 },
       yaxis: {

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useMemo } from "react"
-import { Data, Layout } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { codeParam, codesParam, useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
@@ -189,7 +189,7 @@ function ymIso(msFromEpoch: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
 }
 
-function buildGroundTraces(rows: GroundRow[], airport: Airport, windowYears = 5): Data[] {
+function buildGroundTraces(rows: GroundRow[], airport: Airport, windowYears = 5): Trace[] {
   const filtered = rows.filter(r => r.airport === airport)
   if (!filtered.length) return []
   const maxYear = Math.max(...filtered.map(r => r.year))
@@ -217,7 +217,7 @@ function buildGroundTraces(rows: GroundRow[], airport: Airport, windowYears = 5)
         x, y,
         marker: { color: GROUND_COLORS[cat] },
         hovertemplate: '%{fullData.name}: %{y:,}<extra></extra>',
-      } as Data
+      } as Trace
     })
 }
 
@@ -229,7 +229,7 @@ function buildFlightTraces(
   stackBy: StackBy,
   metric: FlightMetric,
   windowYears = 5,
-): Data[] {
+): Trace[] {
   const airportSet = new Set(airports)
   const filtered = rows.filter(r => airportSet.has(r.airport))
   if (!filtered.length) return []
@@ -277,7 +277,7 @@ function buildFlightTraces(
       y: inWindow.map(x => bucket.get(x)?.get(k) ?? 0),
       marker: { color: colorOf[k] },
       hovertemplate: '%{fullData.name}: %{y:,}<extra></extra>',
-    } as Data))
+    } as Trace))
 }
 
 // --- Component ---
@@ -307,7 +307,7 @@ export default function Airports() {
   // airports). Fall back to first selected airport, or EWR.
   const groundAirport: Airport = airports[0] ?? 'EWR'
 
-  const traces = useMemo<Data[]>(() => {
+  const traces = useMemo<Trace[]>(() => {
     if (mode === 'ground') {
       return buildGroundTraces(groundQ.data ?? [], groundAirport)
     }
@@ -322,7 +322,7 @@ export default function Airports() {
     : mode === 'passengers' ? 'Revenue passengers'
     : 'Flights'
 
-  const layout: Partial<Layout> = useMemo(() => ({
+  const layout: Layout = useMemo(() => ({
     barmode: 'stack',
     // Date-typed x-axis so `%b '%y` (e.g. `Jun '24`) works in both ticks and
     // the unified hoverbox. Trace x-values are ISO `YYYY-MM-01` strings.

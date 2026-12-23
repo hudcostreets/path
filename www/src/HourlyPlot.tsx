@@ -5,13 +5,13 @@ import { bufferFromUrl } from "./parquet-buffer"
 import { compressors } from "./parquet-compressors"
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useEntriesVsExits, dayCountsInRange } from "./entries-vs-exits-data"
-import { Data, Legend } from "plotly.js"
+import type { Trace } from "pltly/svg"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { codeParam, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode } from "pltly/core"
 import { hourTicks } from "pltly/plotly"
-import { usePlotAreaWidth } from "pltly/react"
+import { usePlotAreaWidth } from "pltly/react/svg"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import type { SeriesOrder } from "./series-order"
@@ -96,7 +96,7 @@ const MARK_LABELS = {
 
 // Lines carry the same peak/trough labels, above their points.
 /** The hovered / pinned line draws bolder (and over the faded others), as the HIGHLIGHT icon shows it. */
-const activeLine = (trace: Data) => (trace as { type?: string }).type === "scatter" ? { line: { width: 3.5 }, zorder: 2 } : null
+const activeLine = (trace: Trace) => (trace as { type?: string }).type === "scatter" ? { line: { width: 3.5 }, zorder: 2 } : null
 
 const LINE_MARK_LABELS = {
   textposition: "top center" as const,
@@ -236,7 +236,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         ...(trough ? { zorder: 1 } : {}),
         // BY STATION: non-active stations stay in the legend (matches pltly's solo behavior).
         ...(groupBy === "station" ? { visible: active || fadePinned ? true : 'legendonly' as any } : {}),
-      } as Data
+      } as Trace
     })
   }, [drawn, everyBar, groupBy, week, legendMode, activeStations.length])
 
@@ -384,7 +384,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     // SI ticks ("4.5k", not "4500") so single-station magnitudes fit the
     // narrow-viewport left margin.
     yaxis: { tickformat: "~s" },
-    legend: { traceorder: drawn?.legend ?? "reversed" } as Partial<Legend>,
+    legend: { traceorder: drawn?.legend ?? "reversed" },
   }), [week, ticks, mode, drawn?.legend])
 
   return (

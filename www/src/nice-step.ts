@@ -3,7 +3,7 @@
  *  magnitude (single-month totals ~5M, 10-year totals ~100M).
  *
  *  Kept in its own leaf module (no `plot-utils`/`pltly` imports) so unit
- *  tests can import it without spinning up the plotly toolchain. */
+ *  tests can import it without loading the charting stack. */
 export function niceStep(m: number): number {
   const exp = Math.floor(Math.log10(m))
   const mantissa = m / 10 ** exp

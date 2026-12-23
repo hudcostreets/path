@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
-import { Annotations, Data, Layout, Margin } from "plotly.js"
+import type { AnnotationLayout, Layout } from "pltly/svg"
 
 import { FADE_OPACITY } from 'pltly/core'
-import { Plot as PltlyPlot, type PlotProps as PltlyPlotProps } from 'pltly/react'
+import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { isDark, useDark } from './ThemeContext'
 
 export { isDark, useDark }
+
+type Margin = NonNullable<Layout['margin']>
 
 const height = 450
 const DefaultHeight = height
@@ -21,7 +23,7 @@ export const hovertemplatePct = "%{y:.1%}"
 const resolved = dvcResolve('all.pqt')
 export const url = resolved.startsWith('/') ? `${window.location.origin}${resolved}` : resolved
 
-export function ann({ x, ax, ...a }: Partial<Omit<Annotations, 'x' | 'ax'> & { x: number | Date, ax: number | Date }>): Partial<Annotations> {
+export function ann({ x, ax, ...a }: Partial<Omit<AnnotationLayout, 'x' | 'ax'> & { x: number | Date, ax: number | Date }>): AnnotationLayout {
   if (x instanceof Date) x = x.getTime()
   if (ax instanceof Date) ax = ax.getTime()
   return {
@@ -95,30 +97,30 @@ export function useNarrow(threshold = 600): boolean {
 }
 
 export function Plot(
-  { id, title, level = 2, subtitle, extraMarginLeft = 0, ...props }: PlotOwnProps & Partial<Omit<PltlyPlotProps, 'style'>> & { layout?: Partial<Layout> }
+  { id, title, level = 2, subtitle, extraMarginLeft = 0, ...props }: PlotOwnProps & Partial<Omit<SvgBackendProps, 'style'>>
 ) {
   const H = level === 3 ? H3 : H2
   const h2 = title ? <H id={id}>{title}</H> : null
   const sub = <div className="plot-subtitle" style={subtitle ? undefined : { visibility: 'hidden' }}>{subtitle || '\u00A0'}</div>
   const narrow = useNarrow()
-  const margin = useMemo<Partial<Margin>>(
+  const margin = useMemo<Margin>(
     () => ({ l: (narrow ? 30 : 40) + extraMarginLeft, r: narrow ? 20 : 0, t: 0, b: narrow ? 50 : 40 }),
     [narrow, extraMarginLeft],
   )
-  const userLayout = (props as { layout?: Partial<Layout> }).layout
+  const userLayout = props.layout
   const dark = useDark()
-  // Memoize the computed layout so its identity depends only on `userLayout`.
-  // Otherwise every re-render of this wrapper would create a new layout object,
-  // causing pltly's Plot to fire a redundant Plotly.react on every hover.
-  const mergedLayout = useMemo(() => {
-    const { xaxis: xaxisIn, yaxis: yaxisIn, legend: legendIn, ...rest } = userLayout ?? {}
+  // Memoize the computed layout so its identity depends only on `userLayout`: a new layout object on every re-render of
+  // this wrapper would re-lay out the plot on every hover.
+  const mergedLayout = useMemo<Layout>(() => {
+    const { xaxis: xaxisIn, yaxis: yaxisIn, yaxis2: yaxis2In, legend: legendIn, ...rest } = userLayout ?? {}
     return {
-      autosize: true,
       margin,
       hovermode: "x unified" as const,
       hoverlabel: dark ? { bgcolor: "#2a2a3e", bordercolor: "#8a8ab8", font: { color: "#e4e4e4" } } : undefined,
+      // No drag-zoom or pan, on any axis.
       xaxis: { fixedrange: true, ...xaxisIn },
       yaxis: { fixedrange: true, ...yaxisIn },
+      ...(yaxis2In ? { yaxis2: { fixedrange: true, ...yaxis2In } } : {}),
       legend: narrow
         ? { ...legendIn, orientation: "h" as const, x: 0.5, xanchor: "center" as const, y: -0.08, yanchor: "top" as const }
         : { ...legendIn },
@@ -132,7 +134,7 @@ export function Plot(
       <Loading/>
     </>
   }
-  const { data, layout: _layout, soloMode: soloModeIn, ...plotProps } = props as { data: Data[], layout?: Partial<Layout>, soloMode?: 'fade' | 'hide' } & Omit<PltlyPlotProps, 'style' | 'data' | 'layout' | 'soloMode'>
+  const { data, layout: _layout, soloMode: soloModeIn, ...plotProps } = props
   // Legend-hover solo (pltly built-in). For stacked bars, `fade` leaves the
   // faded segments visibly in the stack — force `hide` so hovering a legend
   // item genuinely solos it. Caller can override.
@@ -141,7 +143,7 @@ export function Plot(
   return <>
     {h2}
     {sub}
-    <PltlyPlot
+    <SvgBackend
       data={data}
       soloMode={soloMode}
       fadeOpacity={FADE_OPACITY}

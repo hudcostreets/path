@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
-import { Data, Layout, Legend } from "plotly.js"
+import type { AnnotationLayout, Layout, Trace } from "pltly/svg"
 import { useActions } from "use-kbd"
 import { boolParam, useUrlState } from "use-prms"
 import { jumpToSection } from "use-prms/sections"
@@ -84,24 +84,24 @@ function hourlyByDirectionHref(): string {
 
 /** A built plot: its traces and layout, and the mode and legend order they resolved to. */
 export interface RidesPlotSpec {
-  data: Data[]
-  layout: Partial<Layout>
+  data: Trace[]
+  layout: Layout
   mode: PlotMode
   display: string[]
 }
 
 /** Bars (stacked by the layout's `barmode`) or lines, in trace order. `yearNum` fades other years' bars. */
-function seriesTraces(series: RidesSeries[], mode: PlotMode, { hovertemplate, yearNum = null }: { hovertemplate: string, yearNum?: number | null }): Data[] {
+function seriesTraces(series: RidesSeries[], mode: PlotMode, { hovertemplate, yearNum = null }: { hovertemplate: string, yearNum?: number | null }): Trace[] {
   return series.map(({ name, color, x, y, visible }) => {
     const shown = visible ? true : 'legendonly' as any
-    if (mode === "lines") return { name, x, y, type: "scatter", mode: "lines", line: { color }, hovertemplate, visible: shown } as Data
+    if (mode === "lines") return { name, x, y, type: "scatter", mode: "lines", line: { color }, hovertemplate, visible: shown } as Trace
     const opacity = yearNum ? x.map(m => m.getFullYear() === yearNum ? 1 : 0.15) : undefined
-    return { name, x, y, type: "bar", marker: { color, ...(opacity ? { opacity } : {}) }, hovertemplate, visible: shown } as Data
+    return { name, x, y, type: "bar", marker: { color, ...(opacity ? { opacity } : {}) }, hovertemplate, visible: shown } as Trace
   })
 }
 
 /** The 12-month rolling average of a stack's total (`RidesModel.avg`), over the bars. */
-function avgTrace(months: Date[], avg: (number | null)[]): Data {
+function avgTrace(months: Date[], avg: (number | null)[]): Trace {
   return {
     name: "12mo avg",
     x: months,
@@ -126,7 +126,7 @@ function endpointAnnotations(
   formatY: (v: number) => string,
   xRange: [number, number],
   legendRect?: RepelRectObstacle,
-): Partial<import("plotly.js").Annotations>[] {
+): AnnotationLayout[] {
   if (traces.length < 2) return []
   const n = traces[0].x.length
   if (n < 2) return []
@@ -221,7 +221,7 @@ function buildByStation(
           x0: 0, y0: 1, x1: 1, y1: 1,
           line: { color: '#777', width: 1 },
         }],
-        legend: { traceorder: m.legend } as Partial<Legend>,
+        legend: { traceorder: m.legend },
       },
     }
   }
@@ -246,7 +246,7 @@ function buildByStation(
         hoverformat: ",.0f",
         rangemode: 'tozero' as const,
       },
-      legend: { entrywidth: 100, traceorder: m.legend } as Partial<Legend>,
+      legend: { entrywidth: 100, traceorder: m.legend },
     },
   }
 }
@@ -329,7 +329,7 @@ export function buildByDayType(
         ...axes,
         barmode: "relative",
         xaxis: { ...axes.xaxis, range },
-        legend: { traceorder: m.legend } as Partial<Legend>,
+        legend: { traceorder: m.legend },
       },
     }
   }

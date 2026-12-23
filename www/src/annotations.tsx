@@ -8,7 +8,7 @@
  *
  *  The same station × month × day-type cells are excluded (by default) from
  *  "Recovery" (% of pre-COVID) baselines; see `noteExclusions`. */
-import type { Annotations, Layout, Shape } from "plotly.js"
+import type { AnnotationLayout, Layout, ShapeLayout } from "pltly/svg"
 import { Param, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { PLOT_NOTES, type PlotNote } from "./plot-notes"
@@ -63,12 +63,12 @@ export const noteNum = (n: PlotNote) => PLOT_NOTES.indexOf(n) + 1
 export function noteLayers(
   notes: PlotNote[],
   xRange?: [number, number],
-): { shapes: Partial<Shape>[], annotations: Partial<Annotations>[] } {
+): { shapes: ShapeLayout[], annotations: AnnotationLayout[] } {
   const dark = isDark()
   const fill = dark ? 'rgba(232, 200, 128, 0.10)' : 'rgba(200, 150, 40, 0.10)'
   const fg = dark ? '#e8c880' : '#8a6410'
-  const shapes: Partial<Shape>[] = []
-  const annotations: Partial<Annotations>[] = []
+  const shapes: ShapeLayout[] = []
+  const annotations: AnnotationLayout[] = []
   for (const n of notes) {
     const s = parseMonth(n.start)
     const e = parseMonth(n.end)
@@ -111,7 +111,7 @@ export function noteLayers(
 }
 
 /** Append `notes`' shapes/markers to a plot layout. */
-export function withNotes(layout: Partial<Layout>, notes: PlotNote[]): Partial<Layout> {
+export function withNotes(layout: Layout, notes: PlotNote[]): Layout {
   if (!notes.length) return layout
   const range = layout.xaxis?.range as (Date | string | number)[] | undefined
   const xRange: [number, number] | undefined = range && [new Date(range[0]).getTime(), new Date(range[1]).getTime()]

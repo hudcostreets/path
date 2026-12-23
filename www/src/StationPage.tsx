@@ -1,5 +1,5 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material"
-import { Data, Layout } from "plotly.js"
+import type { Layout, Trace } from "pltly/svg"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
@@ -160,7 +160,7 @@ function summarize(processed: ProcessedData, baselines: Map<string, StationBasel
 
 /** Monthly rank (1 = busiest) of `station` among all stations, by total rides
  *  summed over `dayTypes` (`stationRanks`). */
-function buildRank(processed: ProcessedData, station: string, dayTypes: string[]): { data: Data[], layout: Partial<Layout> } | null {
+function buildRank(processed: ProcessedData, station: string, dayTypes: string[]): { data: Trace[], layout: Layout } | null {
   const r = stationRanks(processed, station, dayTypes)
   if (!r) return null
   const { months, ranks, rides } = r
@@ -175,7 +175,7 @@ function buildRank(processed: ProcessedData, station: string, dayTypes: string[]
       line: { color: STATION_COLORS[station], width: 2, shape: "hv" },
       hovertemplate: `#%{y} of ${NUM_STATIONS} (%{customdata:,.0f} rides)<extra></extra>`,
       showlegend: false,
-    } as Data],
+    } as Trace],
     layout: {
       xaxis: { dtick: window.innerWidth < 600 ? "M24" : "M12", tickformat: "'%y", hoverformat: "%b '%y", tickangle: -45 },
       yaxis: {

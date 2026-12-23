@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Data, Layout, Legend } from "plotly.js"
+import type { Trace } from "pltly/svg"
 import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
 import { useUrlState } from "use-prms"
@@ -64,18 +64,18 @@ function useEZPassData() {
 // reflow on every selection change).
 const legendOnly = (s: BtSeries<unknown>) => s.visible ? {} : { visible: 'legendonly' as const }
 
-function barTraces(series: BtSeries[]): Data[] {
+function barTraces(series: BtSeries[]): Trace[] {
   return series.map(s => ({
     name: s.name, x: s.x, y: s.y, type: "bar", marker: { color: s.color }, hovertemplate, ...legendOnly(s),
-  }) as Data)
+  }) as Trace)
 }
 
-function vs2019Traces(series: BtSeries[], baselineEnd: Date): Data[] {
+function vs2019Traces(series: BtSeries[], baselineEnd: Date): Trace[] {
   return [
     ...series.map(s => ({
       name: s.name, x: s.x, y: s.y, type: "scatter", mode: "lines", line: { color: s.color, width: 2 },
       hovertemplate: hovertemplatePct, ...legendOnly(s),
-    }) as Data),
+    }) as Trace),
     {
       name: "2019 baseline",
       x: [new Date(2020, 0, 1), baselineEnd],
@@ -85,15 +85,15 @@ function vs2019Traces(series: BtSeries[], baselineEnd: Date): Data[] {
       line: { color: "#888", width: 1, dash: "dash" },
       showlegend: false,
       hoverinfo: "skip",
-    } as Data,
+    } as Trace,
   ]
 }
 
-function ezpassTraces(series: BtSeries<number>[]): Data[] {
+function ezpassTraces(series: BtSeries<number>[]): Trace[] {
   return series.map(s => ({
     name: s.name, x: s.x, y: s.y, type: "scatter", mode: "lines+markers", line: { color: s.color, width: 2 },
     marker: { color: s.color, size: 4 }, hovertemplate: hovertemplatePct, ...legendOnly(s),
-  }) as Data)
+  }) as Trace)
 }
 
 // --- Main traffic plot ---
@@ -229,7 +229,7 @@ function TrafficPlot({
         layout: {
           yaxis: { tickformat: ".0%", fixedrange: true },
           xaxis: { fixedrange: true, dtick: 1 },
-        } as Partial<Layout>,
+        },
       }
     }
 
@@ -249,7 +249,7 @@ function TrafficPlot({
             tickformat: "%b '%y",
             tickangle: -45,
           },
-        } as Partial<Layout>,
+        },
       }
     }
 
@@ -269,7 +269,7 @@ function TrafficPlot({
           ...(trace as any).marker,
           ...(yearOpacity ? { opacity: yearOpacity } : {}),
         },
-      } as Data
+      } as Trace
     })
 
     return {
@@ -287,15 +287,15 @@ function TrafficPlot({
           tickangle: -45,
           automargin: false,
         },
-        legend: { entrywidth: 80, traceorder: "reversed" } as Partial<Legend>,
-      } as Partial<Layout>,
+        legend: { entrywidth: 80, traceorder: "reversed" },
+      },
     }
   }, [allRows, ezpassRows, stackBy, timeRange, activeCrossings, activeTypes, isEZPass, isVs2019, activeYear])
 
   // The 12-month average over the stack (traffic only: shares of 2019 don't sum): the hovered or solo'd trace's, else
   // the visible stack's.
   const avg = plotProps.avg
-  const buildLinkedTraces = useCallback((active: Data | null): Data[] => {
+  const buildLinkedTraces = useCallback((active: Trace | null): Trace[] => {
     if (!avg || !avg.x.length) return []
     const allDates = avg.x
     const avg12 = active ? rollingAvg((active as any).y as number[], 12) : avg.y
@@ -312,7 +312,7 @@ function TrafficPlot({
       hovertemplate,
       showlegend: false,
       connectgaps: false,
-    } as Data]
+    } as Trace]
   }, [avg])
 
   // Title shows only the chart type; narrowing is in the chip-style
@@ -393,7 +393,7 @@ function TrafficPlot({
 
 // --- By-month plot (year traces, INFERNO) ---
 
-function highlightTraces(data: Data[], activeTrace: string | null): Data[] {
+function highlightTraces(data: Trace[], activeTrace: string | null): Trace[] {
   if (!activeTrace) return data
   return data.map(trace => {
     const isActive = trace.name === activeTrace
@@ -414,9 +414,9 @@ function highlightTraces(data: Data[], activeTrace: string | null): Data[] {
         textangle: 0,
         constraintext: 'none',
         cliponaxis: false,
-      } as Data
+      } as Trace
     }
-    return { ...trace, opacity: 0.3, zorder: 1 } as Data
+    return { ...trace, opacity: 0.3, zorder: 1 } as Trace
   })
 }
 
@@ -448,7 +448,7 @@ function BTMonthlyPlot({
       y,
       marker: { color: yearColor(year, minYear, maxYear, dark) },
       hovertemplate,
-    }) as Data)
+    }) as Trace)
   }, [allRows, crossings, types, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
@@ -474,7 +474,7 @@ function BTMonthlyPlot({
         onActiveTraceChange={setActiveYear}
         layout={{
           barmode: "group",
-          legend: { title: undefined, entrywidth: 60 } as Partial<Legend>,
+          legend: { entrywidth: 60 },
         }}
       />
     </div>
