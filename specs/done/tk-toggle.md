@@ -66,3 +66,14 @@ path asked tk for a shared toggle with a site-wide "icons or text" setting (tk's
 - e2e and unit tests pass; checked in Chrome in light and dark themes, and at phone width (the rows wrap without overflowing).
 
 [readme]: https://github.com/hudcostreets/tk/tree/main/js/packages/tk-toggle
+
+## What landed
+
+- `www/src/Toggle.tsx`: the `path:control-style` setting, the `Toggle` wrapper (path's `Tooltip` as `Tip`), and `WeekendToggle` / `TIME_RANGES`, which three pages share.
+- `ModeToggle` and `LegendModeToggle` take pltly's options ([`pltly-toggle-options.md`](pltly-toggle-options.md)): labels "Stacked" / "Grouped" / "Lines" and "Solo" / "Highlight", tips with the long names.
+- Every MUI `ToggleButtonGroup` became a `Toggle`, including `Airports.tsx`'s (not in the list above). There the Mode / Airport / Stack-by labels became each row's `legend`. Its several-airports picker allowed more than one choice, which a radio row can't, so it became a `tk-multi-select` `MultiSelect`, like the Stations and Crossings pickers.
+- Icons (`www/src/control-icons.tsx`): Entry / Exit and By Crossing / By Vehicle copied from hbt. A clock for 24h and a calendar page for Week are path's own: hbt's `ClockIcon` with the whole day filled drew a solid disc. The 24h / Week tips say "An average day / week, by hour". Weekend / Sat · Sun and the other text rows have no icon; hbt's ribbon icons didn't read as days.
+- Triggers: `controls:show` (Shift+I, group "Controls") in `AppActions.tsx`; the `SpeedDial`'s "Show button text / icons (Shift+I)", with an "Aa" or bars icon.
+- Styles: `--tk-tg-*` on `:root` and the theme selectors, plus `.tk-tg-option` font, uppercase and line height, so the rows look as MUI's did: 38.75px tall like the Notes button beside them, MUI's grays, path's selected tints. An icon option is a line of text tall (`.tk-tg-icon { height: 1.75em }`), so rows mixing icons and text line up. Under the legend, options stay compact (3px 6px). The MUI toggle rules in `index.scss` and `plot.scss` are gone.
+- The Notes buttons stay MUI `ToggleButton`s (step 8).
+- e2e: radios by role and name ("Stacked", not "Stacked bars"); the focus ring is checked on the focused radio's label (`solid`, tk's ring); `toggle.spec.ts` covers Shift+I (persisting across a reload, followed by a second tab) and arrow keys.

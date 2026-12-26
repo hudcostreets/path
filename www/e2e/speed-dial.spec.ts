@@ -17,6 +17,7 @@ test.describe('SpeedDial tooltips', () => {
       'Open command palette',
       'Shortcuts',
       'Theme: Dark (click to cycle)',
+      'Show button text (Shift+I)',
       'Hudson County Complete Streets',
       'GitHub',
       'Shortcuts',

@@ -71,8 +71,8 @@
   --tk-ms-hover: #f0f0f0;
 }
 // The themed `button` rules in `index.scss` (0,2,1) outrank the package's "only" buttons (0,1,0). Lowering them with
-// `:where()` (tk's suggestion) would also drop the fill from every MUI toggle, and give the standalone "Notes" toggle
-// MUI's dark text in dark mode; so the pill keeps these overrides.
+// `:where()` (tk's suggestion) would give the standalone "Notes" toggle (MUI) its dark text in dark mode; so the pill
+// keeps these overrides.
 :root[data-theme] .tk-ms-only {
   color: #999;
   background: rgba(255, 255, 255, 0.08);
@@ -180,6 +180,45 @@ html.clean {
 .kbd-speed-dial.kbd-speed-dial .kbd-speed-dial-chevron {
   color: var(--kbd-text);
   &:hover { color: var(--kbd-text); }
+}
+
+// `tk-toggle`'s rows, looking as MUI's small `ToggleButtonGroup`s did (and the "Notes" `ToggleButton` beside them still
+// does): 13px uppercase, 38.75px tall, MUI's grays, path's selected tints.
+:root {
+  --tk-tg-font-size: 0.8125rem;
+  --tk-tg-padding: 7px;
+  --tk-tg-icon-padding: 7px;
+  --tk-tg-radius: 4px;
+  --tk-tg-legend-fg: #888;
+  --tk-tg-legend-font-size: 0.9em;
+}
+:root[data-theme="light"] {
+  --tk-tg-bg: #f9f9f9;
+  --tk-tg-fg: rgba(0, 0, 0, 0.54);
+  --tk-tg-on-bg: #e2e4f3;
+  --tk-tg-on-fg: rgba(0, 0, 0, 0.87);
+  --tk-tg-hover-bg: rgba(0, 0, 0, 0.04);
+  --tk-tg-border: rgba(0, 0, 0, 0.12);
+}
+:root[data-theme="dark"] {
+  --tk-tg-bg: #2a2a3e;
+  --tk-tg-fg: #aaa;
+  --tk-tg-on-bg: #3a3a5a;
+  --tk-tg-on-fg: #e4e4e4;
+  --tk-tg-hover-bg: rgba(255, 255, 255, 0.06);
+  --tk-tg-border: #555;
+}
+.tk-tg-option {
+  font-family: Roboto, Helvetica, Arial, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.02857em;
+  text-transform: uppercase;
+  line-height: 1.75;
+}
+// An icon option as tall as a text one (a line of text), so a row mixing them lines up
+.tk-tg-icon {
+  height: 1.75em;
+  align-items: center;
 }
 
 // `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before
@@ -774,11 +813,14 @@ html.clean {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  .MuiToggleButtonGroup-root {
+  .tk-tg, .tk-tg-options {
     flex: 1 0 auto;
   }
-  .MuiToggleButton-root {
+  .tk-tg-option {
     flex: 1;
-    padding: 3px 6px;
+    &, &[data-icon] { padding: 3px 6px; }
+  }
+  .tk-tg-icon {
+    height: auto;
   }
 }

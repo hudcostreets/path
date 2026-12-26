@@ -1,5 +1,4 @@
 import React from "react"
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
@@ -10,6 +9,8 @@ import { keepPinPanel } from "./keep-pin"
 import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, legendModeParam } from "pltly/core"
+import { TIME_RANGES, Toggle } from "./Toggle"
+import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
@@ -336,37 +337,19 @@ function TrafficPlot({
         {...plotProps as any}
       />
       <div className="plot-toggles">
-        <ToggleButtonGroup
-          value={mode}
-          exclusive
-          size="small"
-          onChange={(_, v) => { if (v) setMode(v) }}
-        >
-          <ToggleButton value="traffic">Traffic</ToggleButton>
-          <ToggleButton value="vs2019">vs. 2019</ToggleButton>
-          <ToggleButton value="ezpass">E-ZPass</ToggleButton>
-        </ToggleButtonGroup>
+        <Toggle aria-label="Metric" value={mode} onChange={setMode} options={[
+          { value: "traffic", label: "Traffic" },
+          { value: "vs2019", label: "vs. 2019" },
+          { value: "ezpass", label: "E-ZPass" },
+        ]} />
         {!isEZPass && (
-          <ToggleButtonGroup
-            value={stackBy}
-            exclusive
-            size="small"
-            onChange={(_, v) => { if (v) setStackBy(v) }}
-          >
-            <ToggleButton value="crossing">By Crossing</ToggleButton>
-            <ToggleButton value="vehicle">By Vehicle</ToggleButton>
-          </ToggleButtonGroup>
+          <Toggle aria-label="Group by" value={stackBy} onChange={setStackBy} options={[
+            { value: "crossing", label: "By Crossing", icon: <CrossingIcon /> },
+            { value: "vehicle", label: "By Vehicle", icon: <CarIcon /> },
+          ]} />
         )}
         {!isVs2019 && !isEZPass && (
-          <ToggleButtonGroup
-            value={timeRange}
-            exclusive
-            size="small"
-            onChange={(_, v) => { if (v) setTimeRange(v) }}
-          >
-            <ToggleButton value="all">All Time</ToggleButton>
-            <ToggleButton value="recent">2020–Present</ToggleButton>
-          </ToggleButtonGroup>
+          <Toggle aria-label="Time range" value={timeRange} onChange={setTimeRange} options={TIME_RANGES} />
         )}
         {legendControls.inRow}
         <MultiSelect

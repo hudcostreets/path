@@ -20,7 +20,7 @@ async function legend(page: Page, id: 'hourly' | 'rides' = 'hourly'): Promise<st
 }
 
 const toggle = (page: Page, name: 'Weekend' | 'Sat · Sun', id: 'hourly' | 'rides' = 'hourly') =>
-  plot(page, id).getByRole('button', { name, exact: true })
+  plot(page, id).getByRole('radio', { name, exact: true })
 
 const HW = /[?&]hw(&|$)/
 const RW = /[?&]rw(&|$)/

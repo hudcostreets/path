@@ -3,11 +3,13 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useMemo } from "react"
 import type { Layout, Trace } from "pltly/svg"
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
+import { MultiSelect } from "tk-multi-select"
 import { codeParam, codesParam, useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { compressors } from "./parquet-compressors"
+import { keepPinPanel } from "./keep-pin"
 import { Plot } from "./plot-utils"
+import { Toggle } from "./Toggle"
 
 const AIRPORTS = ['EWR', 'JFK', 'LGA', 'SWF'] as const
 type Airport = typeof AIRPORTS[number]
@@ -350,31 +352,19 @@ export default function Airports() {
         {' '}Ground: For-Hire Vehicles data available from Jan 2023.
       </p>
       <div style={{ display: 'flex', gap: '1em', alignItems: 'center', marginBottom: '1em', flexWrap: 'wrap' }}>
-        <span style={{ display: 'flex', gap: '0.4em', alignItems: 'center' }}>
-          <span style={{ color: '#888', fontSize: '0.9em' }}>Mode</span>
-          <ToggleButtonGroup exclusive value={mode} onChange={(_, v) => v && setMode(v)} size="small">
-            {MODES.map(m => <ToggleButton key={m} value={m}>{MODE_LABELS[m]}</ToggleButton>)}
-          </ToggleButtonGroup>
-        </span>
-        <span style={{ display: 'flex', gap: '0.4em', alignItems: 'center' }}>
-          <span style={{ color: '#888', fontSize: '0.9em' }}>
-            {mode === 'ground' ? 'Airport' : 'Airports'}
-          </span>
-          {mode === 'ground'
-            ? <ToggleButtonGroup exclusive value={groundAirport} onChange={(_, v) => v && setAirports([v])} size="small">
-                {AIRPORTS.map(a => <ToggleButton key={a} value={a}>{a}</ToggleButton>)}
-              </ToggleButtonGroup>
-            : <ToggleButtonGroup value={airports} onChange={(_, v) => v.length && setAirports(v)} size="small">
-                {AIRPORTS.map(a => <ToggleButton key={a} value={a}>{a}</ToggleButton>)}
-              </ToggleButtonGroup>}
-        </span>
+        <Toggle legend="Mode" value={mode} onChange={setMode} options={MODES.map(m => ({ value: m, label: MODE_LABELS[m] }))} />
+        {mode === 'ground'
+          ? <Toggle legend="Airport" value={groundAirport} onChange={a => setAirports([a])} options={AIRPORTS.map(a => ({ value: a, label: a }))} />
+          : <MultiSelect
+              label="Airports"
+              panelProps={keepPinPanel}
+              empty="lock"
+              items={AIRPORTS.map(a => ({ value: a, color: AIRPORT_COLORS[a] }))}
+              selected={airports}
+              onChange={setAirports}
+            />}
         {mode !== 'ground' && (
-          <span style={{ display: 'flex', gap: '0.4em', alignItems: 'center' }}>
-            <span style={{ color: '#888', fontSize: '0.9em' }}>Stack by</span>
-            <ToggleButtonGroup exclusive value={stackBy} onChange={(_, v) => v && setStackBy(v)} size="small">
-              {STACK_BYS.map(s => <ToggleButton key={s} value={s}>{STACKBY_LABELS[s]}</ToggleButton>)}
-            </ToggleButtonGroup>
-          </span>
+          <Toggle legend="Stack by" value={stackBy} onChange={setStackBy} options={STACK_BYS.map(s => ({ value: s, label: STACKBY_LABELS[s] }))} />
         )}
       </div>
       {isLoading

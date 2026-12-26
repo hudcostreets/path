@@ -4,6 +4,7 @@ import { type ActionConfig, useActions } from "use-kbd"
 import { jumpToSection } from "use-prms/sections"
 import { routeSections } from "./sections"
 import { useTheme } from "./ThemeContext"
+import { show } from "./Toggle"
 
 /** Section ids' names, for "Go to …" actions. */
 const SECTION_NAMES: Record<string, string> = {
@@ -68,6 +69,13 @@ export function AppActions() {
         group: "Theme",
         keywords: ["theme", "mode", "system", "auto", "os"],
         handler: () => theme.current.setTheme("system"),
+      },
+      'controls:show': {
+        label: "Buttons: icons / text",
+        group: "Controls",
+        keywords: ["icons", "text", "labels", "buttons", "toggles"],
+        defaultBindings: ["shift+i"],
+        handler: show.toggle,
       },
     }
     for (const p of PAGES) {

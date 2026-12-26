@@ -7,15 +7,17 @@ import { HotkeysProvider, LookupModal, Omnibar, SequenceModal, ShortcutsModal, S
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom"
 import "use-kbd/styles.css"
 import "tk-multi-select/style.css"
+import "tk-toggle/style.css"
 import "tk-tooltip/style.css"
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.scss'
 import './plot.scss'
 import Body from './Body.mdx'
-import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
+import { ControlStyleIcon, HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
 import { AppActions } from './AppActions'
 import { AnchorTooltip, TitleTooltip, TooltipGroup } from './Tooltip'
+import { show } from './Toggle'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
@@ -75,8 +77,8 @@ if (new URLSearchParams(window.location.search).has('clean')) {
   applyTheme(actual)
 }
 
-/** Wraps the SpeedDial with a theme-cycler action that pulls live state from
- *  ThemeContext so the icon reflects the current theme. */
+/** Wraps the SpeedDial with live-state actions: the theme cycler (from ThemeContext, so the icon reflects the current
+ *  theme), and toggles' icons/text (`Toggle.tsx`'s `show`). */
 function AppSpeedDial() {
   const { theme, cycleTheme } = useTheme()
   const themeAction: SpeedDialAction = {
@@ -85,7 +87,14 @@ function AppSpeedDial() {
     icon: <ThemeCycleIcon theme={theme} />,
     onClick: cycleTheme,
   }
-  return <SpeedDial actions={[themeAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />
+  const to = show.useShow() === 'icons' ? 'text' : 'icons'
+  const controlsAction: SpeedDialAction = {
+    key: 'controls',
+    label: `Show button ${to} (Shift+I)`,
+    icon: <ControlStyleIcon to={to} />,
+    onClick: show.toggle,
+  }
+  return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />
 }
 
 // Module constant: use-prms memoizes on the mode's identity.

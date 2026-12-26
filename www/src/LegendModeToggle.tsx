@@ -1,31 +1,17 @@
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react"
 import type { LegendMode, PlotMode } from "pltly/core"
-import { SeriesIcon } from "pltly/react/svg"
+import { legendModeToggleOptions } from "pltly/react/svg"
 import { useNarrow } from "./plot-utils"
-import { Tooltip } from "./Tooltip"
-
-const MODES: { mode: LegendMode, label: string, tip: string }[] = [
-  { mode: "solo", label: "Solo", tip: "Solo: clicking a legend item hides the others" },
-  { mode: "highlight", label: "Highlight", tip: "Highlight: clicking a legend item fades the others" },
-]
+import { Toggle } from "./Toggle"
 
 /** SOLO / HIGHLIGHT, each icon drawn in the plot's current mode (`plotMode`): the clicked series alone, or with the
- *  others faded. */
+ *  others faded (pltly's options and tips). */
 export function LegendModeToggle({ value, onChange, plotMode }: {
   value: LegendMode
   onChange: (mode: LegendMode) => void
   plotMode: PlotMode
 }) {
-  return (
-    <ToggleButtonGroup size="small" exclusive value={value} onChange={(_, v: LegendMode | null) => v && onChange(v)} className="legend-mode-toggle">
-      {MODES.map(({ mode, label, tip }) => (
-        <Tooltip key={mode} content={tip}>
-          <ToggleButton value={mode} aria-label={label}><SeriesIcon mode={plotMode} show={mode} /></ToggleButton>
-        </Tooltip>
-      ))}
-    </ToggleButtonGroup>
-  )
+  return <Toggle options={legendModeToggleOptions(plotMode)} value={value} onChange={onChange} className="legend-mode-toggle" aria-label="Legend clicks" />
 }
 
 /** Px between the legend's box and the controls under it. */

@@ -1,4 +1,4 @@
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
+import { ToggleButton } from "@mui/material"
 import ReactJsonView from '@microlink/react-json-view'
 import { round } from "@rdub/base/math"
 import { useQuery } from "@tanstack/react-query"
@@ -25,6 +25,7 @@ import { MONTHLY_PQT_COLUMNS } from "./monthly-view"
 import { PLOT_NOTES, exclNotesParam } from "./plot-notes"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
+import { TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
 import {
   type GroupBy,
@@ -682,43 +683,22 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
       />
       {!clean && <>
         <div className="plot-toggles" data-pltly-keep-pin>
-          <ToggleButtonGroup
-            value={metric}
-            exclusive
-            size="small"
-            onChange={(_, v) => { if (v) setMetric(v) }}
-          >
-            <ToggleButton value="avg">Avg/Day</ToggleButton>
-            <ToggleButton value="total">Total</ToggleButton>
-            <ToggleButton value="pct2019">Recovery</ToggleButton>
-          </ToggleButtonGroup>
-          <ToggleButtonGroup
-            value={groupBy}
-            exclusive
-            size="small"
-            onChange={(_, v) => { if (v) setGroupBy(v) }}
-          >
-            <ToggleButton value="daytype">By Day Type</ToggleButton>
-            <ToggleButton value="station">By Station</ToggleButton>
-          </ToggleButtonGroup>
+          <Toggle aria-label="Metric" value={metric} onChange={setMetric} options={[
+            { value: "avg", label: "Avg/Day" },
+            { value: "total", label: "Total" },
+            { value: "pct2019", label: "Recovery" },
+          ]} />
+          <Toggle aria-label="Group by" value={groupBy} onChange={setGroupBy} options={[
+            { value: "daytype", label: "By Day Type" },
+            { value: "station", label: "By Station" },
+          ]} />
           {legendControls.inRow}
           {metric !== "pct2019" && (
-            <ToggleButtonGroup
-              value={effectiveTimeRange}
-              exclusive
-              size="small"
-              onChange={(_, v) => { if (v) setTimeRange(v) }}
-            >
-              <ToggleButton value="all">All Time</ToggleButton>
-              <ToggleButton value="recent">2020–Present</ToggleButton>
-            </ToggleButtonGroup>
+            <Toggle aria-label="Time range" value={effectiveTimeRange} onChange={setTimeRange} options={TIME_RANGES} />
           )}
 
           {splittable && (
-            <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
-              <ToggleButton value="merge">Weekend</ToggleButton>
-              <ToggleButton value="split">Sat · Sun</ToggleButton>
-            </ToggleButtonGroup>
+            <WeekendToggle split={splitWeekend} onChange={setSplitWeekend} />
           )}
           <DayTypeDropdown selected={selectedDayTypes} onChange={setSelectedDayTypes} />
           <MultiSelect

@@ -58,3 +58,16 @@ export function GhIcon() {
     </svg>
   )
 }
+
+/** What the toggles' icons/text action switches to: "Aa" for text, a row of bars for icons. */
+export function ControlStyleIcon({ to }: { to: 'icons' | 'text' }) {
+  return to === 'text'
+    ? <span style={{ fontSize: '0.8em', fontWeight: 600, lineHeight: 1 }}>Aa</span>
+    : (
+      <svg viewBox="0 0 20 16" style={{ width: '1.1em', height: '1em' }} fill="currentColor" aria-hidden>
+        <rect x="2" y="7" width="4" height="7" rx="0.8" />
+        <rect x="8" y="3" width="4" height="11" rx="0.8" />
+        <rect x="14" y="5" width="4" height="9" rx="0.8" />
+      </svg>
+    )
+}

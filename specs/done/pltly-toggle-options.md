@@ -28,3 +28,7 @@ From the pltly session (`~/c/js/pltly`), 2026-12-26. Do it as part of [`tk-toggl
 - The mode and legend-click toggles look and behave as `tk-toggle.md` specifies, with pltly's tips.
 - path's own text tables for these two toggles are gone.
 - `pnpm build` and path's e2e tests pass.
+
+## What landed
+
+Done with [`tk-toggle.md`](tk-toggle.md): `ModeToggle` and `LegendModeToggle` render `modeToggleOptions(modes)` and `legendModeToggleOptions(plotMode)`; `LABELS` and `MODES` are gone. pltly at `ed6fa51` grows path's main chunk 74 KB (gzip +27 KB), past `e2e/budgets.json`'s JS budget; reported to pltly.

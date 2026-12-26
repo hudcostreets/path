@@ -1,4 +1,3 @@
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
@@ -14,6 +13,8 @@ import { hourTicks } from "pltly/plotly"
 import { usePlotAreaWidth } from "pltly/react/svg"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
+import { Toggle, WeekendToggle } from "./Toggle"
+import { DayIcon, EnterIcon, LeaveIcon, WeekIcon } from "./control-icons"
 import type { SeriesOrder } from "./series-order"
 import { Plot, hovertemplate, useDark } from "./plot-utils"
 import { MultiSelect } from "tk-multi-select"
@@ -406,26 +407,23 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
       />
       <div className="plot-toggles" data-pltly-keep-pin>
         {groupBy !== "direction" && (
-          <ToggleButtonGroup size="small" exclusive value={direction} onChange={(_, v) => v && setDirection(v)}>
-            <ToggleButton value="entry">Entry</ToggleButton>
-            <ToggleButton value="exit">Exit</ToggleButton>
-          </ToggleButtonGroup>
+          <Toggle aria-label="Direction" value={direction} onChange={setDirection} options={[
+            { value: "entry", label: "Entry", icon: <EnterIcon /> },
+            { value: "exit", label: "Exit", icon: <LeaveIcon /> },
+          ]} />
         )}
-        <ToggleButtonGroup size="small" exclusive value={xAxis} onChange={(_, v) => v && setXAxis(v)}>
-          <ToggleButton value="day">24h</ToggleButton>
-          <ToggleButton value="week">Week</ToggleButton>
-        </ToggleButtonGroup>
-        <ToggleButtonGroup size="small" exclusive value={groupBy} onChange={(_, v) => v && setGroupBy(v)}>
-          {!station && <ToggleButton value="station">By Station</ToggleButton>}
-          <ToggleButton value="daytype">By Day Type</ToggleButton>
-          <ToggleButton value="direction">By Direction</ToggleButton>
-        </ToggleButtonGroup>
+        <Toggle aria-label="Hours" value={xAxis} onChange={setXAxis} options={[
+          { value: "day", label: "24h", icon: <DayIcon />, tip: "An average day, by hour" },
+          { value: "week", label: "Week", icon: <WeekIcon />, tip: "An average week, by hour" },
+        ]} />
+        <Toggle aria-label="Group by" value={groupBy} onChange={setGroupBy} options={[
+          ...station ? [] : [{ value: "station" as const, label: "By Station" }],
+          { value: "daytype", label: "By Day Type" },
+          { value: "direction", label: "By Direction" },
+        ]} />
         {legendControls.inRow}
         {splittable && (
-          <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
-            <ToggleButton value="merge">Weekend</ToggleButton>
-            <ToggleButton value="split">Sat · Sun</ToggleButton>
-          </ToggleButtonGroup>
+          <WeekendToggle split={splitWeekend} onChange={setSplitWeekend} />
         )}
         {!station && <>
           <MultiSelect

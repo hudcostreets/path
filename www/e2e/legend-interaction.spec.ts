@@ -376,7 +376,7 @@ test.describe('Pin survives consumer control toggles on /', () => {
     // Click Exit — outside the plot, re-renders it with new data.
     // This used to silently reset `visible` flags while bold stayed, so bold-only
     // assertions passed but the solo visual was wrong.
-    await page.getByRole('button', { name: 'Exit', exact: true }).click()
+    await page.getByRole('radio', { name: 'Exit', exact: true }).click()
     await page.waitForTimeout(600)
 
     expect(await legendFontWeightById(page, 'hourly', 'Journal Square')).not.toBe('')

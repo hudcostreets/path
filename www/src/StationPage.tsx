@@ -1,4 +1,4 @@
-import { ToggleButton, ToggleButtonGroup } from "@mui/material"
+import { ToggleButton } from "@mui/material"
 import type { Layout, Trace } from "pltly/svg"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { type CSSProperties, useCallback, useMemo } from "react"
@@ -9,6 +9,7 @@ import { DayTypeDropdown } from "./DayTypeDropdown"
 import HourlyPlot from "./HourlyPlot"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
+import { TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import MonthlyPlots from "./MonthlyPlots"
 import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
 import { buildByDayType, useRidesData } from "./RidesPlot"
@@ -332,10 +333,7 @@ function StationView({ info }: { info: StationInfo }) {
       <div className="plot-toggles station-controls">
         <DayTypeDropdown selected={dayTypes} onChange={setDayTypes} />
         {splittable && (
-          <ToggleButtonGroup size="small" exclusive value={splitWeekend ? "split" : "merge"} onChange={(_, v) => v && setSplitWeekend(v === "split")}>
-            <ToggleButton value="merge">Weekend</ToggleButton>
-            <ToggleButton value="split">Sat · Sun</ToggleButton>
-          </ToggleButtonGroup>
+          <WeekendToggle split={splitWeekend} onChange={setSplitWeekend} />
         )}
         <Tooltip content="Show/hide notes on service disruptions (a)">
           <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
@@ -364,14 +362,11 @@ function StationView({ info }: { info: StationInfo }) {
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />
         <div className="plot-toggles" data-pltly-keep-pin>
-          <ToggleButtonGroup value={metric} exclusive size="small" onChange={(_, v) => { if (v) setMetric(v) }}>
-            <ToggleButton value="avg">Avg/Day</ToggleButton>
-            <ToggleButton value="total">Total</ToggleButton>
-          </ToggleButtonGroup>
-          <ToggleButtonGroup value={timeRange} exclusive size="small" onChange={(_, v) => { if (v) setTimeRange(v) }}>
-            <ToggleButton value="all">All Time</ToggleButton>
-            <ToggleButton value="recent">2020–Present</ToggleButton>
-          </ToggleButtonGroup>
+          <Toggle aria-label="Metric" value={metric} onChange={setMetric} options={[
+            { value: "avg", label: "Avg/Day" },
+            { value: "total", label: "Total" },
+          ]} />
+          <Toggle aria-label="Time range" value={timeRange} onChange={setTimeRange} options={TIME_RANGES} />
           {legendControls.inRow}
         </div>
       </div>
