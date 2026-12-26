@@ -38,9 +38,8 @@ test.describe('toggles', () => {
 
   test('arrow keys move between a row\'s options and pick them', async ({ page }) => {
     await page.goto('/?p=h')
-    // Once use-prms' section spy has parked `?p=h`'s heading and focused it: until then, the focus it gives the heading
-    // at the end can take focus from a radio (it doesn't count keys in an input as the user taking over)
-    await expect(page.locator('#hourly')).toHaveAttribute('data-section-target', '', { timeout: 20_000 })
+    // No waiting for `?p=h`'s section spy to settle: when it does, it mustn't take focus from the radio (use-prms
+    // `fb3ff09`)
     const day = hours(page).getByRole('radio', { name: '24h', exact: true })
     const week = hours(page).getByRole('radio', { name: 'Week', exact: true })
     await day.focus()

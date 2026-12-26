@@ -43,7 +43,7 @@
     "tk-toggle": "github:hudcostreets/tk#a9931f3483534a346a110fd60a516cdd1cee0212&path:/js/packages/tk-toggle",
     "tk-tooltip": "github:hudcostreets/tk#a9931f3483534a346a110fd60a516cdd1cee0212&path:/js/packages/tk-tooltip",
     "use-kbd": "https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e",
-    "use-prms": "https://github.com/runsascoded/use-prms#5410079bc871d406382ecfdfbcdc6a3ec433e8b8"
+    "use-prms": "https://github.com/runsascoded/use-prms#2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
