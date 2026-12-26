@@ -1,7 +1,7 @@
 /** Pre-COVID "Recovery" baselines (per station × day type × calendar month),
  *  minus station-months affected by known service disruptions. */
 import { DAY_COL_DAYS, MONTHLY_COLS, type DayCol } from "./dayTypes"
-import type { PlotNote } from "./plot-notes"
+import type { DisruptionNote } from "./plot-notes"
 import type { StationBaseline, StationData } from "./rides-view"
 
 const { floor } = Math
@@ -10,11 +10,11 @@ const { floor } = Math
 export type Exclusion = { station: string, month: string, dayType: string }
 
 /** Every station × month × day-type cell covered by `notes`. */
-export function noteExclusions(notes: PlotNote[]): Exclusion[] {
+export function noteExclusions(notes: DisruptionNote[]): Exclusion[] {
   const exclusions: Exclusion[] = []
   for (const n of notes) {
-    const [y0, m0] = n.start.split('-').map(s => parseInt(s))
-    const [y1, m1] = n.end.split('-').map(s => parseInt(s))
+    const [y0, m0] = n.x0.split('-').map(s => parseInt(s))
+    const [y1, m1] = n.x1.split('-').map(s => parseInt(s))
     for (let ym = y0 * 12 + m0 - 1; ym <= y1 * 12 + m1 - 1; ym++) {
       const month = `${floor(ym / 12)}-${String(ym % 12 + 1).padStart(2, '0')}`
       for (const station of n.stations) {

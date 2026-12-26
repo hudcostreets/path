@@ -1,6 +1,7 @@
 import { ToggleButton } from "@mui/material"
 import type { Layout, Trace } from "pltly/svg"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
+import { useNotes } from "pltly/react/svg"
 import { type CSSProperties, useCallback, useMemo } from "react"
 import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { boolParam, useUrlState } from "use-prms"
@@ -38,7 +39,7 @@ import {
 } from "./stations"
 import { InfoTip, Tooltip } from "./Tooltip"
 import { computeBaselines } from "./baselines"
-import { PlotNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { DisruptionNotes, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { DEFAULT_EXCLUSIONS } from "./plot-notes"
 import {
   BASELINE_LABEL,
@@ -262,12 +263,12 @@ function StationView({ info }: { info: StationInfo }) {
   const recovery = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
     const { data, layout } = buildByDayType(processed, baselines, "pct2019", dayTypes, stations, "recent", null, { splitWeekend })
-    return { data, layout: withNotes(layout, recentNotes) }
+    return { data, layout: withNotes(layout, recentNotes, dark) }
   }, [processed, baselines, dayTypes, stations, recentNotes, splitWeekend, dark])
   const rides = useMemo(() => {
     if (!processed || !baselines || !dayTypes.length) return null
     const { data, layout: layout0, mode, display } = buildByDayType(processed, baselines, metric, dayTypes, stations, timeRange, null, { mode: modeReq, order, splitWeekend })
-    const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes)
+    const layout = withNotes(layout0, timeRange === "recent" ? recentNotes : notes, dark)
     return {
       mode,
       display,
@@ -294,8 +295,10 @@ function StationView({ info }: { info: StationInfo }) {
   const rank = useMemo(() => {
     if (!processed || !dayTypes.length) return null
     const r = buildRank(processed, station, dayTypes)
-    return r && { data: r.data, layout: withNotes(r.layout, notes) }
-  }, [processed, station, dayTypes, notes])
+    return r && { data: r.data, layout: withNotes(r.layout, notes, dark) }
+  }, [processed, station, dayTypes, notes, dark])
+  // One list (below the rank plot) for all three plots' notes: `recentNotes` is a subset of `notes`.
+  const notesState = useNotes(notes)
 
   const lines = stationLines(station)
   const noop = useMemo(() => () => {}, [])
@@ -347,6 +350,7 @@ function StationView({ info }: { info: StationInfo }) {
           extraMarginLeft={10}
           title={RECOVERY_TITLE}
           subtitle={RECOVERY_SUBTITLE}
+          {...notesState.handlers}
           {...(recovery ?? {})}
         />
       </div>
@@ -359,6 +363,7 @@ function StationView({ info }: { info: StationInfo }) {
           subtitle={stationRidesSubtitle(ridesMode, dayTypes)}
           onTraceReorder={onTraceReorder}
           legendRow={legendControls.legendRow}
+          {...notesState.handlers}
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />
         <div className="plot-toggles" data-pltly-keep-pin>
@@ -376,9 +381,10 @@ function StationView({ info }: { info: StationInfo }) {
           id="rank"
           title={RANK_TITLE}
           subtitle={rankSubtitle(dayTypes)}
+          {...notesState.handlers}
           {...(rank ?? {})}
         />
-        <PlotNotes notes={notes} show={showNotes} />
+        <DisruptionNotes state={notesState} show={showNotes} dark={dark} />
       </div>
 
       <MonthlyPlots

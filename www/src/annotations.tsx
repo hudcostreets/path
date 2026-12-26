@@ -1,18 +1,21 @@
 /** Hand-curated notes on service disruptions that explain anomalies in the
  *  monthly ridership data (e.g. WTC weekend ridership doubling while the
- *  33rd St line was closed on weekends). Rendered as shaded x-ranges with
- *  numbered markers on time-series plots, plus a numbered list below the plot.
+ *  33rd St line was closed on weekends), drawn by pltly's plot notes: shaded
+ *  month ranges with numbered markers on time-series plots, and the notes'
+ *  text below the plot, opened by hovering or clicking a marker (or a month a
+ *  note covers), or all at once from the summary line.
  *
- *  An annotation is shown only when the plot includes one of its `dayTypes`
- *  and one of its `stations`, and its months overlap the plotted range.
+ *  A note is shown only when the plot includes one of its `dayTypes` and one
+ *  of its `stations`, and its months overlap the plotted range.
  *
  *  The same station × month × day-type cells are excluded (by default) from
  *  "Recovery" (% of pre-COVID) baselines; see `noteExclusions`. */
-import type { AnnotationLayout, Layout, ShapeLayout } from "pltly/svg"
+import { withNotes as withNoteLayers } from "pltly/plotly"
+import { PlotNotes, type NotesState } from "pltly/react/svg"
 import { Param, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
-import { PLOT_NOTES, type PlotNote } from "./plot-notes"
-import { isDark } from "./ThemeContext"
+import { PLOT_NOTES, type DisruptionNote } from "./plot-notes"
+import { NoNativeTitles } from "./Tooltip"
 
 /** `?A` (valueless) hides annotations; default: shown (param omitted) */
 const showNotesParam: Param<boolean> = {
@@ -44,117 +47,43 @@ export function relevantNotes(
   stations: readonly string[],
   dayTypes: readonly string[],
   range?: [Date, Date],
-): PlotNote[] {
+): DisruptionNote[] {
   return PLOT_NOTES.filter(n =>
     n.dayTypes.some(dt => dayTypes.includes(dt))
     && n.stations.some(s => stations.includes(s))
-    && (!range || (parseMonth(n.start) <= range[1] && parseMonth(n.end) >= range[0]))
+    && (!range || (parseMonth(n.x0) <= range[1] && parseMonth(n.x1) >= range[0]))
   )
 }
 
-/** Stable 1-based number for `n`, shared by plot markers and `PlotNotes`
+/** Stable 1-based number for `n`, shared by plot markers and `DisruptionNotes`
  *  lists (so one list can serve several plots on a page). */
-export const noteNum = (n: PlotNote) => PLOT_NOTES.indexOf(n) + 1
+export const noteNum = (n: DisruptionNote) => PLOT_NOTES.indexOf(n) + 1
 
-/** Plotly shapes (shaded month ranges) + numbered markers for `notes`. Data
- *  points sit on the 1st of each month, so each band spans ±½ month around
- *  its first and last points. Bands are clipped to `xRange` (when the plot
- *  has one), so each marker stays centered over the visible part. */
-export function noteLayers(
-  notes: PlotNote[],
-  xRange?: [number, number],
-): { shapes: ShapeLayout[], annotations: AnnotationLayout[] } {
-  const dark = isDark()
-  const fill = dark ? 'rgba(232, 200, 128, 0.10)' : 'rgba(200, 150, 40, 0.10)'
-  const fg = dark ? '#e8c880' : '#8a6410'
-  const shapes: ShapeLayout[] = []
-  const annotations: AnnotationLayout[] = []
-  for (const n of notes) {
-    const s = parseMonth(n.start)
-    const e = parseMonth(n.end)
-    let x0 = new Date(s.getFullYear(), s.getMonth() - 1, 16).getTime()
-    let x1 = new Date(e.getFullYear(), e.getMonth(), 16).getTime()
-    if (xRange) {
-      x0 = Math.max(x0, xRange[0])
-      x1 = Math.min(x1, xRange[1])
-      if (x0 >= x1) continue
-    }
-    shapes.push({
-      type: 'rect',
-      xref: 'x',
-      yref: 'paper',
-      x0,
-      x1,
-      y0: 0,
-      y1: 1,
-      fillcolor: fill,
-      line: { width: 0 },
-      layer: 'below',
-    })
-    annotations.push({
-      xref: 'x',
-      yref: 'paper',
-      x: (x0 + x1) / 2,
-      y: 1,
-      yanchor: 'top',
-      text: `${noteNum(n)}`,
-      font: { size: 11, color: fg },
-      bordercolor: fg,
-      borderwidth: 1,
-      borderpad: 2,
-      showarrow: false,
-      hovertext: `${n.title} (${fmtRange(n)})`,
-      captureevents: true,
-    })
-  }
-  return { shapes, annotations }
+/** `layout` with `notes`' bands (each month a note covers, ±½ month around its point) and numbered markers (`noteNum`),
+ *  clipped to the plot's x range. */
+export function withNotes<L extends object>(layout: L, notes: readonly DisruptionNote[], dark: boolean): L {
+  return withNoteLayers(layout, notes, { period: 'month', marker: 'number', number: noteNum, dark })
 }
 
-/** Append `notes`' shapes/markers to a plot layout. */
-export function withNotes(layout: Layout, notes: PlotNote[]): Layout {
-  if (!notes.length) return layout
-  const range = layout.xaxis?.range as (Date | string | number)[] | undefined
-  const xRange: [number, number] | undefined = range && [new Date(range[0]).getTime(), new Date(range[1]).getTime()]
-  const { shapes, annotations } = noteLayers(notes, xRange)
-  return {
-    ...layout,
-    shapes: [...shapes, ...(layout.shapes ?? [])],
-    annotations: [...annotations, ...(layout.annotations ?? [])],
-  }
-}
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-function fmtMonth(m: string): string {
-  const [y, mo] = m.split('-')
-  return `${MONTHS[parseInt(mo) - 1]} '${y.slice(2)}`
-}
-
-export function fmtRange(n: PlotNote): string {
-  return `${fmtMonth(n.start)}–${fmtMonth(n.end)}`
-}
-
-/** Collapsible numbered list matching the plot markers from `noteLayers`.
- *  Always one summary line while notes are shown (`show`), whatever `notes`
- *  holds: selection changes (e.g. pinning a legend item) then never shift
- *  the plots below. */
-export function PlotNotes({ notes, show }: { notes: PlotNote[], show: boolean }) {
+/** The open notes' text, numbered as the plots' markers, under a summary line that opens or closes them all. `state`:
+ *  `useNotes(notes)`, whose `handlers` go on each plot drawing `notes`, so hovering a marker or a month a note covers
+ *  opens it, and clicking a marker pins it. Always
+ *  one line while notes are shown (`show`), whatever `state` holds: selection changes (e.g. pinning a legend item)
+ *  then never shift the plots below. */
+export function DisruptionNotes({ state, show, dark }: { state: NotesState<DisruptionNote>, show: boolean, dark: boolean }) {
   if (!show) return null
+  const { notes } = state
   return (
-    <details className="plot-notes">
-      <summary>
-        {notes.length
-          ? `Notes on service disruptions (${notes.map(noteNum).join(', ')})`
-          : 'No service-disruption notes for this view'}
-      </summary>
-      <ol>
-        {notes.map(n => (
-          <li key={n.id} value={noteNum(n)}>
-            <strong>{n.title}</strong> <span className="plot-note-range">({fmtRange(n)})</span>: {n.body}
-            {n.refs.map(r => <span key={r.url}> <a href={r.url} target="_blank" rel="noopener">{r.label}</a></span>)}
-          </li>
-        ))}
-      </ol>
-    </details>
+    // pltly's note headers have native `title`s ("Pin open" / "Unpin")
+    <NoNativeTitles>
+      <PlotNotes
+        state={state}
+        number={noteNum}
+        dark={dark}
+        className="plot-notes"
+        summary={`Notes on service disruptions (${notes.map(noteNum).join(', ')})`}
+        empty="No service-disruption notes for this view"
+      />
+    </NoNativeTitles>
   )
 }

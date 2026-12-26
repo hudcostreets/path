@@ -26,3 +26,17 @@ pltly reads a range note's `x0` / `x1`, so rename `PLOT_NOTES`' `start` / `end` 
 Bump with `pds gh pltly -r fe195b29eb38fc65027e4e73b043eac5849d98cd` (path is on `41db4b1`, so check the bump's other changes too). On a station page and the rides plot, on both backends: bands and numbers where they were (Sandy's starting at the axis's left edge), and the list's numbers matching the markers.
 
 [spec]: https://github.com/runsascoded/pltly/blob/main/specs/done/plot-notes.md
+
+## What landed
+
+- pltly was already at `ed6fa51` (the `tk-toggle` work's bump), which includes `fe195b2`.
+- `plot-notes.ts`: `PlotNote` is now `DisruptionNote`, pltly's `RangeNote` plus path's fields; `start` / `end` became `x0` / `x1` (also in `relevantNotes`, `noteExclusions` and its test). Each note has `severity: 'caveat'`, whose colors are path's old ones (ink `#8a6410` / `#e8c880`, a tan band).
+- `annotations.tsx`:
+  - `withNotes(layout, notes, dark)` calls pltly's with `{ period: 'month', marker: 'number', number: noteNum, dark }`.
+  - `DisruptionNotes({ state, show, dark })` wraps `PlotNotes`. It keeps the old summary text, with the numbers ("Notes on service disruptions (1, 2, 3, 4, 5)"), and the "No service-disruption notes for this view" line. It strips pltly's native "Pin open" / "Unpin" titles (`NoNativeTitles`).
+  - `noteLayers` / `fmtRange` / path's `PlotNotes` are gone. The Disruptions picker's labels use `noteDates`, so `Jul '18 – Oct '18` now has spaces around the dash.
+- One `useNotes(notes)` per page, its `handlers` on every plot drawing notes. The station page has a single list below the rank plot for its three plots (the recovery plot's `recentNotes` are a subset). Hovering a marker or a covered month opens a note (pltly's defaults).
+- Not in the spec: the Notes `ToggleButton` takes the `tk-toggle` rows' colors (`plot.scss`). Its selected state had matched an unselected option in dark mode, on prod too.
+- Both backends: path draws only with the SVG one now.
+- e2e: `plot-notes.spec.ts` checks the band edges and numbers (rides, station recovery clipped to 2020+, rank), the summary line, hover and pin, and `?A`. `multi-select.spec.ts` was updated for `noteDates`' labels.
+- Size: main chunk +6.7 KB (1076.2 → 1082.9 KB min).

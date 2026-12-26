@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { PlotNote } from './plot-notes'
+import type { DisruptionNote } from './plot-notes'
 import { computeBaselines, noteExclusions } from './baselines'
 import { MONTHLY_COLS, type MetricDayTypeCol } from './dayTypes'
 import type { StationData } from './rides-view'
 
 describe('noteExclusions', () => {
   it('expands notes into station × month × day-type cells (across a year boundary)', () => {
-    const note: PlotNote = {
-      id: 'x', code: 'x', start: '2018-11', end: '2019-01', title: '', body: '', refs: [],
+    const note: DisruptionNote = {
+      id: 'x', code: 'x', x0: '2018-11', x1: '2019-01', title: '', body: '', refs: [],
       stations: ['WTC', 'Exchange Place'], dayTypes: ['sunday', 'holiday'],
     }
     const cells = noteExclusions([note]).map(({ station, month, dayType }) => `${station}|${month}|${dayType}`)

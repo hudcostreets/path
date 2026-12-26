@@ -9,7 +9,8 @@ import type { AnnotationLayout, Layout, Trace } from "pltly/svg"
 import { useActions } from "use-kbd"
 import { boolParam, useUrlState } from "use-prms"
 import { jumpToSection } from "use-prms/sections"
-import { type PlotMode, modeParam, resolveMode } from "pltly/core"
+import { type PlotMode, modeParam, noteDates, resolveMode } from "pltly/core"
+import { useNotes } from "pltly/react/svg"
 import { repelLabels } from "pltly/plotly"
 import type { RepelLineObstacle, RepelPoint, RepelRectObstacle } from "pltly/plotly"
 import { Plot, clean, hovertemplate, hovertemplatePct, isDark, url, useDark } from "./plot-utils"
@@ -19,7 +20,7 @@ import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
 import { StationPageLink, stationRowLink } from "./StationLinks"
 import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
-import { PlotNotes, fmtRange, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
+import { DisruptionNotes, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
 import { MONTHLY_PQT_COLUMNS } from "./monthly-view"
 import { PLOT_NOTES, exclNotesParam } from "./plot-notes"
@@ -620,9 +621,10 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
       : buildByDayType(processed, baselines, metric, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear ?? null, view)
   }, [processed, baselines, metric, groupBy, selectedDayTypes, selectedStations, effectiveTimeRange, activeYear, modeReq, order, splitWeekend, dark])
   const plotProps = useMemo(
-    () => built ? { data: built.data, layout: withNotes(built.layout, notes) } : {},
-    [built, notes],
+    () => built ? { data: built.data, layout: withNotes(built.layout, notes, dark) } : {},
+    [built, notes, dark],
   )
+  const notesState = useNotes(notes)
   const mode = built?.mode ?? resolveMode(modeReq, modes)
   // Dragging a legend item reorders the series (`?ro`).
   const onTraceReorder = useCallback(
@@ -679,6 +681,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         externalActiveTrace={externalActiveTrace}
         onTraceReorder={onTraceReorder}
         legendRow={legendControls.legendRow}
+        {...notesState.handlers}
         {...plotProps}
       />
       {!clean && <>
@@ -714,7 +717,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
           </Tooltip>
         </div>
-        <PlotNotes notes={notes} show={showNotes} />
+        <DisruptionNotes state={notesState} show={showNotes} dark={dark} />
         {metric === "pct2019" && (
           <div className="plot-toggles baseline-controls" data-pltly-keep-pin style={{ flexWrap: 'wrap', gap: '0.5em', alignItems: 'center' }}>
             <span style={{ fontSize: '0.85em' }}>Baseline:</span>
@@ -736,7 +739,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
                 label="Disruptions"
                 panelProps={keepPinPanel}
                 empty="allow"
-                items={baselineNotes.map(n => ({ value: n.code, label: `${noteNum(n)}. ${n.title} (${fmtRange(n)})` }))}
+                items={baselineNotes.map(n => ({ value: n.code, label: `${noteNum(n)}. ${n.title} (${noteDates(n)})` }))}
                 selected={exclNotes}
                 // Only the listed notes' codes come back; keep the rest (notes outside the baseline window).
                 onChange={codes => setExclNotes([...exclNotes.filter(c => !baselineNotes.some(n => n.code === c)), ...codes])}

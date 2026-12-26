@@ -220,6 +220,16 @@ html.clean {
   height: 1.75em;
   align-items: center;
 }
+// The "Notes" `ToggleButton` (MUI) beside the rows, in their colors: MUI's own selected tint is lost to the `button` rule
+.plot-toggles .MuiToggleButton-root.MuiButtonBase-root {
+  color: var(--tk-tg-fg);
+  background-color: var(--tk-tg-bg);
+  border-color: var(--tk-tg-border);
+  &.Mui-selected {
+    color: var(--tk-tg-on-fg);
+    background-color: var(--tk-tg-on-bg);
+  }
+}
 
 // `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before
 :root {
@@ -777,25 +787,10 @@ html.clean {
   }
 }
 
+// pltly's `PlotNotes` (`DisruptionNotes`): its own inline styles, in path's muted text
 .plot-notes {
-  font-size: 0.8rem;
   color: #888;
   margin: 0.3em 0;
-  summary {
-    cursor: pointer;
-    width: fit-content;
-  }
-  ol {
-    margin: 0.3em 0;
-    padding-left: 1.8em;
-  }
-  li {
-    margin: 0.15em 0;
-  }
-  strong {
-    color: var(--text-color, inherit);
-    font-weight: 600;
-  }
 }
 
 // SOLO / HIGHLIGHT icons under a plot's legend (`UnderLegend`): a zero-height anchor after the plot, and the icons
