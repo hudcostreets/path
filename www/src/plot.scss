@@ -182,18 +182,13 @@ html.clean {
   &:hover { color: var(--kbd-text); }
 }
 
-// Floating UI tooltips
-.fui-tooltip {
-  --tooltip-bg: #333;
-  background: var(--tooltip-bg);
-  color: #eee;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  padding: 0.4em 0.7em;
-  border-radius: 4px;
-  max-width: 280px;
-  z-index: 1000;
-  pointer-events: none;
+// `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before
+:root {
+  --tk-tip-bg: #333;
+  --tk-tip-fg: #eee;
+  --tk-tip-border: transparent;
+  --tk-tip-max-width: 280px;
+  --tk-tip-padding: 0.4em 0.7em;
 }
 .info-icon {
   display: inline-flex;

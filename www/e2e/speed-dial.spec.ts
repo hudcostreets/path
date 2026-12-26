@@ -12,7 +12,7 @@ test.describe('SpeedDial tooltips', () => {
   test('each tooltip sits level with the button the pointer moved to', async ({ page }) => {
     await page.goto('/')
     const dial = page.locator('.kbd-speed-dial')
-    const tip = page.locator('.fui-tooltip')
+    const tip = page.getByRole('tooltip')
     const labels = [
       'Open command palette',
       'Shortcuts',

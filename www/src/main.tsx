@@ -7,6 +7,7 @@ import { HotkeysProvider, LookupModal, Omnibar, SequenceModal, ShortcutsModal, S
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom"
 import "use-kbd/styles.css"
 import "tk-multi-select/style.css"
+import "tk-tooltip/style.css"
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.scss'
@@ -14,7 +15,7 @@ import './plot.scss'
 import Body from './Body.mdx'
 import { HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
 import { AppActions } from './AppActions'
-import { AnchorTooltip } from './Tooltip'
+import { AnchorTooltip, TitleTooltip, TooltipGroup } from './Tooltip'
 import { StationNavActions } from './StationIndex'
 import { applyTheme, ThemeProvider, useTheme } from './ThemeContext'
 import { useRouteMeta } from './useRouteMeta'
@@ -127,6 +128,8 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <MuiThemeProvider theme={theme}>
         <QueryClientProvider client={queryClient}>
+          {/* Once one tip is open, a neighbor's opens at once, so scanning a row of toggles or a legend doesn't wait at each */}
+          <TooltipGroup>
           <HotkeysProvider>
             <BrowserRouter>
               <SectionSpy />
@@ -181,7 +184,7 @@ createRoot(document.getElementById('root')!).render(
             <SequenceModal />
             {/* SpeedDial's "Shortcuts" builtin calls `ctx.openModal()`, which
                 the `ShortcutsModal` listens for — without this it noops. */}
-            <ShortcutsModal />
+            <ShortcutsModal TooltipComponent={TitleTooltip} />
             {/* `LookupModal` registers the `__hotkeys:lookup` action +
                 its default `meta+shift+k` binding; without it that key
                 combo (and the "Key lookup" search-by-action-name modal)
@@ -189,6 +192,7 @@ createRoot(document.getElementById('root')!).render(
             <LookupModal />
             <AppSpeedDial />
           </HotkeysProvider>
+          </TooltipGroup>
         </QueryClientProvider>
       </MuiThemeProvider>
     </ThemeProvider>

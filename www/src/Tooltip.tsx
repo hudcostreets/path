@@ -1,94 +1,35 @@
-import { ReactElement, ReactNode, Ref, RefObject, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef } from "react"
 import {
-  useFloating,
-  autoUpdate,
-  offset,
-  flip,
-  shift,
-  useHover,
-  useFocus,
-  useDismiss,
-  useRole,
-  useInteractions,
-  useMergeRefs,
-  FloatingPortal,
-  arrow,
-  FloatingArrow,
-  Placement,
-} from "@floating-ui/react"
+  AnchorTooltip as TkAnchorTooltip,
+  Tooltip as TkTooltip,
+  TitleTooltip as TkTitleTooltip,
+  type AnchorTooltipProps,
+  type TooltipProps,
+} from "tk-tooltip"
 
-export function Tooltip({ children, content, placement = "top" }: {
-  children: ReactNode
-  content: ReactNode
-  placement?: Placement
-}) {
-  const [isOpen, setIsOpen] = useState(false)
-  const arrowRef = useRef<SVGSVGElement>(null)
-  const { refs, floatingStyles, context } = useFloating({
-    open: isOpen,
-    onOpenChange: setIsOpen,
-    placement,
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(8), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
-  })
-  const hover = useHover(context, { move: false })
-  const focus = useFocus(context)
-  const dismiss = useDismiss(context)
-  const role = useRole(context, { role: "tooltip" })
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role])
-  // Keep the child's own handlers and ref (file-tree's controls have `onClick`s), alongside the tooltip's.
-  const child = isValidElement(children) ? children as ReactElement<Record<string, unknown>> & { ref?: Ref<Element> } : null
-  const ref = useMergeRefs([refs.setReference, child?.ref])
+export { TooltipGroup } from "tk-tooltip"
 
-  return (
-    <>
-      {child
-        ? cloneElement(child, { ref, ...getReferenceProps(child.props) })
-        : <span ref={refs.setReference} {...getReferenceProps()}>{children}</span>
-      }
-      {isOpen && (
-        <FloatingPortal>
-          <div
-            ref={refs.setFloating}
-            style={floatingStyles}
-            {...getFloatingProps()}
-            className="fui-tooltip"
-            data-pltly-keep-pin
-          >
-            {content}
-            <FloatingArrow ref={arrowRef} context={context} fill="var(--tooltip-bg, #333)" />
-          </div>
-        </FloatingPortal>
-      )}
-    </>
-  )
+/** Every tip keeps pltly's pinned trace (`data-pltly-keep-pin`: a click in it isn't a click outside the plot), and
+ *  has an arrow. */
+const KEEP_PIN = { 'data-pltly-keep-pin': '' }
+
+/** tk-tooltip's `Tooltip` returns its `children` alone when there's no `content`, so its declared return type is React
+ *  19's `ReactNode` (with `bigint` and `Promise`), which React 18's types don't accept as a component's. Until tk
+ *  declares it as an element, say so here. */
+const TkTip = TkTooltip as unknown as (props: TooltipProps) => ReactElement | null
+
+export function Tooltip(props: TooltipProps) {
+  return <TkTip arrow tipProps={KEEP_PIN} {...props} />
 }
 
-/** A tooltip over an element whose hover someone else tracks: use-kbd's `SpeedDial` (`TooltipRenderer`), which
- *  otherwise falls back to native `title`s. */
-export function AnchorTooltip({ title, anchor, placement = "left" }: {
-  title: string
-  anchor: HTMLElement
-  placement?: Placement
-}) {
-  const arrowRef = useRef<SVGSVGElement>(null)
-  const { refs, floatingStyles, context } = useFloating({
-    open: true,
-    placement,
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(8), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
-  })
-  // Moving the pointer from one SpeedDial button to the next keeps this tooltip mounted with a new `anchor`.
-  // `useFloating`'s `elements.reference` option keeps positioning against the first element it got, so set it here.
-  useLayoutEffect(() => { refs.setReference(anchor) }, [refs, anchor])
-  return (
-    <FloatingPortal>
-      <div ref={refs.setFloating} style={floatingStyles} className="fui-tooltip" role="tooltip" data-pltly-keep-pin>
-        {title}
-        <FloatingArrow ref={arrowRef} context={context} fill="var(--tooltip-bg, #333)" />
-      </div>
-    </FloatingPortal>
-  )
+/** use-kbd's `SpeedDial` slot (`TooltipRenderer`), which otherwise falls back to native `title`s. */
+export function AnchorTooltip(props: AnchorTooltipProps) {
+  return <TkAnchorTooltip arrow tipProps={KEEP_PIN} {...props} />
+}
+
+/** use-kbd's `ShortcutsModal` slot (`TooltipComponent`). */
+export function TitleTooltip(props: Omit<TooltipProps, 'content'> & { title: ReactNode }) {
+  return <TkTitleTooltip arrow tipProps={KEEP_PIN} {...props} />
 }
 
 /** Moves third-party markup's native `title`s (slow, unstyled browser tooltips) under `ref` to `aria-label`s, as
