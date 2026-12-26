@@ -35,3 +35,9 @@ hbt and two other sites also mark `/assets/*` `immutable` for a year in a `_head
 - If the chunk keeps failing, the page reloads only once, not in a loop.
 
 [hbt fix]: https://github.com/hudcostreets/hudson-transit/commit/b443186
+
+## What landed
+
+- `www/src/main.tsx`: the listener as given, just before `createRoot(…).render`.
+- `www/e2e/chunk-reload.spec.ts`: 404s the first request for the `Airports` chunk, then checks that `/airports` loads twice and renders its heading. A second test 404s it every time and checks for one reload, not a loop. Vite fires `vite:preloadError` only from a build's dynamic imports, so both skip on the dev server and run against `pnpm preview` (`CI=1`), as `path-data deploy` does. Both failed against a build without the listener, then passed with it.
+- Neither implementation note applies yet. path has no `_headers`, so `/assets/*` isn't `immutable`. CI's e2e run tests the local build before `wrangler deploy`, not production after it, so there's no `await-deploy.sh`.
