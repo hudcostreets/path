@@ -1,6 +1,6 @@
 {
-  "js_bundle_kb": 1880,
-  "css_bundle_kb": 68,
+  "js_bundle_kb": 1960,
+  "css_bundle_kb": 74,
   "path_load_ms": 10000,
   "bt_load_ms": 15000,
   "transfer_kb": 5000,
