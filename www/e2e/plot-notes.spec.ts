@@ -59,6 +59,8 @@ test.describe('plot notes', () => {
 
     await summary(page).click()
     expect(await open(page)).toEqual(OPEN_ALL)
+    // Floating tips only: no native `title`s
+    await expect(page.locator('.plot-notes [title]')).toHaveCount(0)
     await summary(page).click()
     expect(await open(page)).toEqual([])
   })

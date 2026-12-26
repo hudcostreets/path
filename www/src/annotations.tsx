@@ -15,7 +15,6 @@ import { PlotNotes, type NotesState } from "pltly/react/svg"
 import { Param, useUrlState } from "use-prms"
 import { useActions } from "use-kbd"
 import { PLOT_NOTES, type DisruptionNote } from "./plot-notes"
-import { NoNativeTitles } from "./Tooltip"
 
 /** `?A` (valueless) hides annotations; default: shown (param omitted) */
 const showNotesParam: Param<boolean> = {
@@ -74,16 +73,13 @@ export function DisruptionNotes({ state, show, dark }: { state: NotesState<Disru
   if (!show) return null
   const { notes } = state
   return (
-    // pltly's note headers have native `title`s ("Pin open" / "Unpin")
-    <NoNativeTitles>
-      <PlotNotes
-        state={state}
-        number={noteNum}
-        dark={dark}
-        className="plot-notes"
-        summary={`Notes on service disruptions (${notes.map(noteNum).join(', ')})`}
-        empty="No service-disruption notes for this view"
-      />
-    </NoNativeTitles>
+    <PlotNotes
+      state={state}
+      number={noteNum}
+      dark={dark}
+      className="plot-notes"
+      summary={`Notes on service disruptions (${notes.map(noteNum).join(', ')})`}
+      empty="No service-disruption notes for this view"
+    />
   )
 }
