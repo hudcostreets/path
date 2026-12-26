@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef } from "react"
+import { type ReactNode, type RefObject, useEffect, useRef } from "react"
 import {
   AnchorTooltip as TkAnchorTooltip,
   Tooltip as TkTooltip,
@@ -13,13 +13,8 @@ export { TooltipGroup } from "tk-tooltip"
  *  has an arrow. */
 const KEEP_PIN = { 'data-pltly-keep-pin': '' }
 
-/** tk-tooltip's `Tooltip` returns its `children` alone when there's no `content`, so its declared return type is React
- *  19's `ReactNode` (with `bigint` and `Promise`), which React 18's types don't accept as a component's. Until tk
- *  declares it as an element, say so here. */
-const TkTip = TkTooltip as unknown as (props: TooltipProps) => ReactElement | null
-
 export function Tooltip(props: TooltipProps) {
-  return <TkTip arrow tipProps={KEEP_PIN} {...props} />
+  return <TkTooltip arrow tipProps={KEEP_PIN} {...props} />
 }
 
 /** use-kbd's `SpeedDial` slot (`TooltipRenderer`), which otherwise falls back to native `title`s. */

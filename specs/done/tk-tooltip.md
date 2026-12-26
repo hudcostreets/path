@@ -49,8 +49,8 @@ From the tk session (`~/c/hccs/tk`), 2026-12-22. This is the `tk-tooltip` half o
 
 ## What landed
 
-- `tk-tooltip`, `tk-toggle` and `tk-multi-select` all pinned to tk dist `633d07c`.
+- `tk-tooltip`, `tk-toggle` and `tk-multi-select` all pinned to one tk dist commit (now `a9931f3`).
 - `www/src/Tooltip.tsx` wraps tk's `Tooltip`, `AnchorTooltip` and `TitleTooltip` with `arrow` and `data-pltly-keep-pin`, and re-exports `TooltipGroup`. `TitleTooltip` now fills use-kbd's `ShortcutsModal` slot (`TooltipComponent`), which used native `title`s.
 - tk's 80 ms delay, with a `TooltipGroup` around the app in `main.tsx`, so a neighbor's tip opens at once.
 - Path's dark tips kept in both themes (`--tk-tip-*` on `:root`, `plot.scss`).
-- tk's `Tooltip` declares React 19's `ReactNode` as its return type (it returns bare `children` without `content`), which React 18's types reject as a component. `Tooltip.tsx` casts it until tk declares an element; reported to the tk session.
+- tk's `Tooltip` at `633d07c` declared React 19's `ReactNode` as its return type (it returned bare `children` without `content`), which React 18's types reject as a component. tk fixed it in dist `a9931f3` (`ReactElement`), and all three tk pins moved there.

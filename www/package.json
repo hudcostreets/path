@@ -39,9 +39,9 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.1",
-    "tk-multi-select": "github:hudcostreets/tk#633d07c449d1d5826514a9ecb78e2abf815458e1&path:/js/packages/tk-multi-select",
-    "tk-toggle": "github:hudcostreets/tk#633d07c449d1d5826514a9ecb78e2abf815458e1&path:/js/packages/tk-toggle",
-    "tk-tooltip": "github:hudcostreets/tk#633d07c449d1d5826514a9ecb78e2abf815458e1&path:/js/packages/tk-tooltip",
+    "tk-multi-select": "github:hudcostreets/tk#a9931f3483534a346a110fd60a516cdd1cee0212&path:/js/packages/tk-multi-select",
+    "tk-toggle": "github:hudcostreets/tk#a9931f3483534a346a110fd60a516cdd1cee0212&path:/js/packages/tk-toggle",
+    "tk-tooltip": "github:hudcostreets/tk#a9931f3483534a346a110fd60a516cdd1cee0212&path:/js/packages/tk-tooltip",
     "use-kbd": "https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e",
     "use-prms": "https://github.com/runsascoded/use-prms#5410079bc871d406382ecfdfbcdc6a3ec433e8b8"
   },
