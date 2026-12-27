@@ -182,8 +182,8 @@ html.clean {
   &:hover { color: var(--kbd-text); }
 }
 
-// `tk-toggle`'s rows, looking as MUI's small `ToggleButtonGroup`s did (and the "Notes" `ToggleButton` beside them still
-// does): 13px uppercase, 38.75px tall, MUI's grays, path's selected tints.
+// `tk-toggle`'s rows and the "Notes" `ToggleButton`, looking as MUI's small `ToggleButtonGroup`s did: 13px uppercase,
+// 38.75px tall, MUI's grays, path's selected tints. A pressed button's border stays the rows' gray.
 :root {
   --tk-tg-font-size: 0.8125rem;
   --tk-tg-padding: 7px;
@@ -191,6 +191,7 @@ html.clean {
   --tk-tg-radius: 4px;
   --tk-tg-legend-fg: #888;
   --tk-tg-legend-font-size: 0.9em;
+  --tk-tg-on-border: var(--tk-tg-border);
 }
 :root[data-theme="light"] {
   --tk-tg-bg: #f9f9f9;
@@ -208,7 +209,7 @@ html.clean {
   --tk-tg-hover-bg: rgba(255, 255, 255, 0.06);
   --tk-tg-border: #555;
 }
-.tk-tg-option {
+.tk-tg-option, .tk-tg-button {
   font-family: Roboto, Helvetica, Arial, sans-serif;
   font-weight: 500;
   letter-spacing: 0.02857em;
@@ -219,16 +220,6 @@ html.clean {
 .tk-tg-icon {
   height: 1.75em;
   align-items: center;
-}
-// The "Notes" `ToggleButton` (MUI) beside the rows, in their colors: MUI's own selected tint is lost to the `button` rule
-.plot-toggles .MuiToggleButton-root.MuiButtonBase-root {
-  color: var(--tk-tg-fg);
-  background-color: var(--tk-tg-bg);
-  border-color: var(--tk-tg-border);
-  &.Mui-selected {
-    color: var(--tk-tg-on-fg);
-    background-color: var(--tk-tg-on-bg);
-  }
 }
 
 // `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before

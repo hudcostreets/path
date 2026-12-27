@@ -1,4 +1,4 @@
-import { showSetting, Toggle as TkToggle, type ToggleProps } from "tk-toggle"
+import { showSetting, Toggle as TkToggle, ToggleButton as TkToggleButton, type ToggleButtonProps, type ToggleProps } from "tk-toggle"
 import { Tooltip } from "./Tooltip"
 
 /** Whether toggles show their icons or their text, site-wide: Shift+I, or the `SpeedDial`'s "Aa" action. Kept in
@@ -8,6 +8,16 @@ export const show = showSetting("path:control-style")
 /** `tk-toggle`'s row of radios, with path's tips and the site's icons/text setting. */
 export function Toggle<V extends string>(props: ToggleProps<V>) {
   return <TkToggle Tip={Tooltip} show={show.useShow()} {...props} />
+}
+
+/** `tk-toggle`'s on/off button, with path's tips and the site's icons/text setting. */
+export function ToggleButton(props: ToggleButtonProps) {
+  return <TkToggleButton Tip={Tooltip} show={show.useShow()} {...props} />
+}
+
+/** Notes on service disruptions, on the plots: on or off (also the `a` key). */
+export function NotesButton({ pressed, onChange }: { pressed: boolean, onChange: (pressed: boolean) => void }) {
+  return <ToggleButton label="Notes" tip="Show/hide notes on service disruptions (a)" pressed={pressed} onChange={onChange} />
 }
 
 /** All the data, or since COVID. */

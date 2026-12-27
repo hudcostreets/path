@@ -25,6 +25,7 @@ test.describe('Focus ring', () => {
     const stack = page.locator('.under-legend .mode-toggle').first().getByRole('radio', { name: 'Stacked', exact: true })
     await stack.waitFor({ timeout: 20_000 })
     const mode = await outlines(page, stack, stack.locator('xpath=ancestor::label[1]'))
-    expect({ notes, mode }).toEqual({ notes: ['none', 'auto'], mode: ['none', 'solid'] })
+    // Both are tk-toggle's (`ToggleButton`, `Toggle`), whose keyboard ring is a solid outline
+    expect({ notes, mode }).toEqual({ notes: ['none', 'solid'], mode: ['none', 'solid'] })
   })
 })

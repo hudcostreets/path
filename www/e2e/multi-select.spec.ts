@@ -23,9 +23,12 @@ async function open(page: Page, label: string): Promise<Locator> {
 
 type State = 'on' | 'off' | 'some'
 
+/** An item's row: not the "All …" checkbox at the top, which is a row too (`.tk-ms-all`) */
+const ROW = '.tk-ms-row:not(.tk-ms-all)'
+
 /** Each row's checkbox, by label: checked, unchecked, or indeterminate (a partly selected group). */
 async function rows(dropdown: Locator): Promise<Record<string, State>> {
-  return dropdown.locator('.tk-ms-row').evaluateAll(els => Object.fromEntries(els.map(el => {
+  return dropdown.locator(ROW).evaluateAll(els => Object.fromEntries(els.map(el => {
     const input = el.querySelector('input')!
     const state = input.indeterminate ? 'some' : input.checked ? 'on' : 'off'
     return [el.querySelector('label')!.textContent!.trim(), state]
@@ -42,7 +45,7 @@ test.describe('MultiSelect', () => {
     const days = await open(page, 'Day Types')
     expect(await rows(days)).toEqual({ Weekday: 'on', Weekend: 'on', Saturday: 'on', Sunday: 'on', Holiday: 'off' })
     // Rows in list order: the group where its first member would be, its members indented under it.
-    expect(await days.locator('.tk-ms-row').evaluateAll(els => els.map(el => [el.querySelector('label')!.textContent, el.hasAttribute('data-nested')])))
+    expect(await days.locator(ROW).evaluateAll(els => els.map(el => [el.querySelector('label')!.textContent, el.hasAttribute('data-nested')])))
       .toEqual([['Weekday', false], ['Weekend', false], ['Saturday', true], ['Sunday', true], ['Holiday', false]])
 
     await days.getByLabel('Sunday', { exact: true }).uncheck()

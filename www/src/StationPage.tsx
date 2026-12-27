@@ -1,4 +1,3 @@
-import { ToggleButton } from "@mui/material"
 import type { Layout, Trace } from "pltly/svg"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { useNotes } from "pltly/react/svg"
@@ -10,7 +9,7 @@ import { DayTypeDropdown } from "./DayTypeDropdown"
 import HourlyPlot from "./HourlyPlot"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
-import { TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
+import { NotesButton, TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import MonthlyPlots from "./MonthlyPlots"
 import { H2, Plot, url as allPqtUrl, useDark } from "./plot-utils"
 import { buildByDayType, useRidesData } from "./RidesPlot"
@@ -338,9 +337,7 @@ function StationView({ info }: { info: StationInfo }) {
         {splittable && (
           <WeekendToggle split={splitWeekend} onChange={setSplitWeekend} />
         )}
-        <Tooltip content="Show/hide notes on service disruptions (a)">
-          <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
-        </Tooltip>
+        <NotesButton pressed={showNotes} onChange={setShowNotes} />
         <span className="station-controls-note">applies to all plots below</span>
       </div>
 

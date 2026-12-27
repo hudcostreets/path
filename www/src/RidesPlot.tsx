@@ -1,4 +1,3 @@
-import { ToggleButton } from "@mui/material"
 import ReactJsonView from '@microlink/react-json-view'
 import { round } from "@rdub/base/math"
 import { useQuery } from "@tanstack/react-query"
@@ -26,7 +25,7 @@ import { MONTHLY_PQT_COLUMNS } from "./monthly-view"
 import { PLOT_NOTES, exclNotesParam } from "./plot-notes"
 import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
-import { TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
+import { NotesButton, TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
 import {
   type GroupBy,
@@ -713,9 +712,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             groupSections={[{ heading: "Lines", groups: LINE_GROUPS }, { heading: "Regions", groups: REGION_GROUPS }]}
             renderLink={stationRowLink}
           />
-          <Tooltip content="Show/hide notes on service disruptions (a)">
-            <ToggleButton value="notes" size="small" selected={showNotes} onChange={() => setShowNotes(!showNotes)}>Notes</ToggleButton>
-          </Tooltip>
+          <NotesButton pressed={showNotes} onChange={setShowNotes} />
         </div>
         <DisruptionNotes state={notesState} show={showNotes} dark={dark} />
         {metric === "pct2019" && (

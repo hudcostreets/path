@@ -1,7 +1,5 @@
 import { MDXProvider } from "@mdx-js/react"
-import { createTheme, ThemeProvider as MuiThemeProvider } from "@mui/material"
 import A from "@rdub/base/a"
-import { Theme } from "@rdub/icons/Tooltip"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { HotkeysProvider, LookupModal, Omnibar, SequenceModal, ShortcutsModal, SpeedDial, type SpeedDialAction } from "use-kbd"
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom"
@@ -39,8 +37,6 @@ const components = {
 }
 
 const queryClient = new QueryClient()
-
-const theme = createTheme(Theme)
 
 const staticSpeedDialActions: SpeedDialAction[] = [
   {
@@ -146,80 +142,78 @@ window.addEventListener('vite:preloadError', () => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <MuiThemeProvider theme={theme}>
-        <QueryClientProvider client={queryClient}>
-          {/* Once one tip is open, a neighbor's opens at once, so scanning a row of toggles or a legend doesn't wait at each */}
-          <TooltipGroup>
-          <HotkeysProvider>
-            <BrowserRouter>
-              <SectionSpy />
-              <RouteMeta />
-              <StationNavActions />
-              <AppActions />
-              <Routes>
-                <Route path="/banner" element={
-                  <Suspense fallback={null}>
-                    <BannerPage />
-                  </Suspense>
-                } />
-                <Route path="/bt" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <BridgeTunnel />
-                  </Suspense>
-                } />
-                <Route path="/map" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <StationsMap />
-                  </Suspense>
-                } />
-                <Route path="/live" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <LivePage />
-                  </Suspense>
-                } />
-                <Route path="/airports" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <Airports />
-                  </Suspense>
-                } />
-                <Route path="/station" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <StationsIndexPage />
-                  </Suspense>
-                } />
-                <Route path="/station/:slug" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <StationPage />
-                  </Suspense>
-                } />
-                <Route path="/files/*" element={
-                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
-                    <FilesPage />
-                  </Suspense>
-                } />
-                <Route index element={
-                  <MDXProvider components={components}>
-                    <Body />
-                  </MDXProvider>
-                } />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-            <Omnibar />
-            <SequenceModal />
-            {/* SpeedDial's "Shortcuts" builtin calls `ctx.openModal()`, which
-                the `ShortcutsModal` listens for — without this it noops. */}
-            <ShortcutsModal TooltipComponent={TitleTooltip} />
-            {/* `LookupModal` registers the `__hotkeys:lookup` action +
-                its default `meta+shift+k` binding; without it that key
-                combo (and the "Key lookup" search-by-action-name modal)
-                is unbound. */}
-            <LookupModal />
-            <AppSpeedDial />
-          </HotkeysProvider>
-          </TooltipGroup>
-        </QueryClientProvider>
-      </MuiThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        {/* Once one tip is open, a neighbor's opens at once, so scanning a row of toggles or a legend doesn't wait at each */}
+        <TooltipGroup>
+        <HotkeysProvider>
+          <BrowserRouter>
+            <SectionSpy />
+            <RouteMeta />
+            <StationNavActions />
+            <AppActions />
+            <Routes>
+              <Route path="/banner" element={
+                <Suspense fallback={null}>
+                  <BannerPage />
+                </Suspense>
+              } />
+              <Route path="/bt" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <BridgeTunnel />
+                </Suspense>
+              } />
+              <Route path="/map" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <StationsMap />
+                </Suspense>
+              } />
+              <Route path="/live" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <LivePage />
+                </Suspense>
+              } />
+              <Route path="/airports" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <Airports />
+                </Suspense>
+              } />
+              <Route path="/station" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <StationsIndexPage />
+                </Suspense>
+              } />
+              <Route path="/station/:slug" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <StationPage />
+                </Suspense>
+              } />
+              <Route path="/files/*" element={
+                <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                  <FilesPage />
+                </Suspense>
+              } />
+              <Route index element={
+                <MDXProvider components={components}>
+                  <Body />
+                </MDXProvider>
+              } />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+          <Omnibar />
+          <SequenceModal />
+          {/* SpeedDial's "Shortcuts" builtin calls `ctx.openModal()`, which
+              the `ShortcutsModal` listens for — without this it noops. */}
+          <ShortcutsModal TooltipComponent={TitleTooltip} />
+          {/* `LookupModal` registers the `__hotkeys:lookup` action +
+              its default `meta+shift+k` binding; without it that key
+              combo (and the "Key lookup" search-by-action-name modal)
+              is unbound. */}
+          <LookupModal />
+          <AppSpeedDial />
+        </HotkeysProvider>
+        </TooltipGroup>
+      </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
 )

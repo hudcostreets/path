@@ -219,7 +219,9 @@ button {
   cursor: pointer;
   transition: border-color 0.25s;
 }
-button:hover {
+// These skip tk-toggle's `ToggleButton` (here and in each theme below): it draws its own states, and its one-class rules
+// would lose to these.
+button:not(.tk-tg-button):hover {
   border-color: #646cff;
 }
 // Keyboard focus only: a clicked button keeps focus, and shouldn't wear a ring for it.
@@ -233,7 +235,7 @@ button:focus-visible {
   a:hover {
     color: #747bff;
   }
-  button {
+  button:not(.tk-tg-button) {
     background-color: #f9f9f9;
   }
   .loading {
@@ -250,7 +252,7 @@ button:focus-visible {
   a:hover {
     color: #a5b4fc;
   }
-  button {
+  button:not(.tk-tg-button) {
     background-color: #2a2a3e;
     color: #e4e4e4;
   }
