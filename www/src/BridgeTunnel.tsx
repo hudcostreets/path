@@ -12,7 +12,7 @@ import { type LegendMode, legendModeParam } from "pltly/core"
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, YEAR_LEGEND, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -230,6 +230,7 @@ function TrafficPlot({
         layout: {
           yaxis: { tickformat: ".0%", fixedrange: true },
           xaxis: { fixedrange: true, dtick: 1 },
+          legend: COMPACT_LEGEND,
         },
       }
     }
@@ -250,6 +251,7 @@ function TrafficPlot({
             tickformat: "%b '%y",
             tickangle: -45,
           },
+          legend: COMPACT_LEGEND,
         },
       }
     }
@@ -288,7 +290,7 @@ function TrafficPlot({
           tickangle: -45,
           automargin: false,
         },
-        legend: { entrywidth: 80, traceorder: "reversed" },
+        legend: { ...COMPACT_LEGEND, traceorder: "reversed" },
       },
     }
   }, [allRows, ezpassRows, stackBy, timeRange, activeCrossings, activeTypes, isEZPass, isVs2019, activeYear])
@@ -457,7 +459,7 @@ function BTMonthlyPlot({
         onActiveTraceChange={setActiveYear}
         layout={{
           barmode: "group",
-          legend: YEAR_LEGEND,
+          legend: COMPACT_LEGEND,
         }}
       />
     </div>

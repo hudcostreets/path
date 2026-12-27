@@ -3,7 +3,7 @@ import { parquetRead } from "hyparquet"
 import { bufferFromUrl } from "./parquet-buffer"
 import { useEffect, useMemo, useState } from "react"
 import type { Trace } from "pltly/svg"
-import { Plot, YEAR_LEGEND, hovertemplate, isDark, url, useDark } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import {
   MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
   monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
@@ -89,7 +89,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
             tickvals: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             ticktext: MONTH_LABELS,
           },
-          legend: YEAR_LEGEND,
+          legend: COMPACT_LEGEND,
         }}
       />
     </div>

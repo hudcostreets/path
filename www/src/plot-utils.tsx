@@ -89,9 +89,9 @@ type PlotOwnProps = {
   extraMarginLeft?: number
 }
 
-/** A legend with an item per year (15 and counting): narrow swatches, set close to their labels. On phones, `Plot` puts
- *  it at the figure's bottom, in rows that balance and fill the figure's width (pltly's `rows`): 5 a row at 412 px. */
-export const YEAR_LEGEND = { itemwidth: 12, itemtextgap: 4, rows: 'fill' } as const
+/** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, in rows that
+ *  balance and fill the figure's width (pltly's `rows`): at 412 px, 15 years go 5 a row, and 6 crossings 3. */
+export const COMPACT_LEGEND = { itemwidth: 12, itemtextgap: 4, rows: 'fill' } as const
 
 /** Track `window.innerWidth < threshold` as reactive React state. Subscribes
  *  via `matchMedia` — which DevTools responsive-mode toggles fire reliably,
@@ -133,7 +133,7 @@ export function Plot(
       hoverlabel: dark ? { bgcolor: "#2a2a3e", bordercolor: "#8a8ab8", font: { color: "#e4e4e4" } } : undefined,
       // No drag-zoom or pan, on any axis.
       // A legend in the bottom margin overlaps the x tick labels unless they claim their own margin
-      xaxis: { fixedrange: true, ...(filledRows ? { automargin: true } : {}), ...xaxisIn },
+      xaxis: { fixedrange: true, ...xaxisIn, ...(filledRows ? { automargin: true } : {}) },
       yaxis: { fixedrange: true, ...yaxisIn },
       ...(yaxis2In ? { yaxis2: { fixedrange: true, ...yaxis2In } } : {}),
       legend: filledRows
