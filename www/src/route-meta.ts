@@ -117,6 +117,13 @@ export const ROUTE_METAS: RouteMeta[] = [
     ogImage: HOME.ogImage,
   },
   ...STATION_INFO.map(stationMeta),
+  {
+    path: '/data',
+    title: `Port Authority and NJ Transit Data${SITE_SUFFIX}`,
+    description: 'Where to find each dataset: PATH ridership and live trains, bridge and tunnel traffic, and airport traffic from the Port Authority, beside NJ Transit’s rail data. What each covers, where it comes from, and links.',
+    ogTitle: 'Port Authority and NJ Transit Data',
+    ogImage: HOME.ogImage,
+  },
   FILES,
 ]
 

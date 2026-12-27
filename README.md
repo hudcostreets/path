@@ -15,6 +15,8 @@ Cleaned + plotted [PANYNJ][PA data] PATH faregate + hourly ridership.
 - `www/public/entries_vs_exits.pqt` — per (ym, station), avg entries + exits per day-type
 - `www/public/hourly.pqt` — the browser-served hourly parquet (zstd, int32-downcast)
 
+[pa.hccs.dev/data](https://pa.hccs.dev/data) lists each dataset (what it covers, where it comes from, links), beside NJ Transit's from [njt.hccs.dev](https://njt.hccs.dev/data). Its rows are [`www/src/catalog.ts`](www/src/catalog.ts), served at `/catalog.json` ([tk-catalog]'s format) for other sites' Data pages.
+
 Larger artifacts (parquets, PDFs, the pie-map GIF/MP4) are DVX-tracked (`.dvc` pointers in git, blobs on R2); `dvx pull` fetches the current versions.
 
 ## Pipeline
@@ -56,6 +58,7 @@ gs -o merged.pdf \
 (cf. [SO](https://stackoverflow.com/a/28455147/544236))
 
 
+[tk-catalog]: https://github.com/hudcostreets/tk/tree/main/js/packages/tk-catalog
 [`data/all.pqt`]: data/all.pqt
 [`data/all.xlsx`]: data/all.xlsx
 [PA data]: https://www.panynj.gov/path/en/about/stats.html

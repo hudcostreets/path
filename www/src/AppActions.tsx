@@ -27,6 +27,8 @@ const PAGES: { path: string, label: string, keywords: string[] }[] = [
   { path: "/map", label: "Pie map", keywords: ["map", "pie", "entries", "exits"] },
   { path: "/bt", label: "Bridge & Tunnel traffic", keywords: ["bridges", "tunnels", "b&t", "vehicles"] },
   { path: "/airports", label: "Airports", keywords: ["airports", "ewr", "jfk", "lga", "flights"] },
+  { path: "/live", label: "Live trains", keywords: ["live", "trains", "map", "realtime", "arrivals"] },
+  { path: "/data", label: "Data catalog", keywords: ["data", "datasets", "catalog", "sources", "njt", "nj transit"] },
   { path: "/files", label: "Data files", keywords: ["files", "data", "download", "pdf", "parquet", "reports"] },
 ]
 

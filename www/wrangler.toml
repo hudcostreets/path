@@ -40,6 +40,8 @@ run_worker_first = [
     "/map",
     "/airports",
     "/live",
+    "/data",
+    "/catalog.json",
     "/station",
     "/station/*",
     "/files",

@@ -69,6 +69,7 @@ describe('ROUTE_METAS', () => {
       '/live',
       '/station',
       ...STATION_INFO.map(i => `/station/${i.slug}`),
+      '/data',
       '/files',
     ])
   })
@@ -80,6 +81,7 @@ describe('ROUTE_METAS', () => {
       'live.html',
       'station.html',
       ...STATION_INFO.map(i => `station/${i.slug}.html`),
+      'data.html',
       'files.html',
     ])
   })

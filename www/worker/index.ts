@@ -8,6 +8,7 @@
  * `run_worker_first` (`wrangler.toml`) sends only page routes, `/og/*` and `/api/*` here; assets and data skip the Worker.
  */
 import { createHandlers } from '@rdub/file-tree/server'
+import { CATALOG } from '../src/catalog'
 import { type DvxManifest, DvxStore, cacheControl, dvxInfo } from './files'
 import FILES from './files.json'
 import { type LiveEnv, live, liveTrains } from './live'
@@ -59,6 +60,10 @@ export default {
         }
         if (url.pathname === '/og/review') {
             return reviewPage(url.origin)
+        }
+        if (url.pathname === '/catalog.json') {
+            // For other sites' Data pages (`tk-catalog`), which fetch it from their own origins
+            return Response.json(CATALOG, { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' } })
         }
         if (url.pathname.startsWith('/api/')) {
             if (url.pathname === '/api/dvx') return withCaching(dvxResponse(url), url)
