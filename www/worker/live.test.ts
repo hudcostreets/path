@@ -11,7 +11,10 @@ const env = {
     },
 } as never
 
-interface Placed { line: string, target: string, station?: string, from?: string, to?: string, frac?: number }
+interface Placed {
+    line: string, target: string, frac?: number
+    station?: string, stationName?: string, from?: string, fromName?: string, to?: string, toName?: string
+}
 const where = (tr: Placed) => `${tr.line} →${tr.target}: ${tr.station ? `at ${tr.station}` : `${tr.from}→${tr.to} ${Math.round(tr.frac! * 100)}%`}`
 
 describe('/api/live/trains', () => {
@@ -30,6 +33,11 @@ describe('/api/live/trains', () => {
             .toEqual([200, 'public, max-age=86400', '*'])
         const body = await res.json<{ t: number, trains: Placed[] }>()
         expect(body.t).toBe(t)
+        expect([body.trains[0], body.trains[1]].map(({ station, stationName, from, fromName, to, toName }) => ({ station, stationName, from, fromName, to, toName })))
+            .toEqual([
+                { station: 'NWK', stationName: 'Newark', from: undefined, fromName: undefined, to: undefined, toName: undefined },
+                { station: undefined, stationName: undefined, from: 'HAR', fromName: 'Harrison', to: 'JSQ', toName: 'Journal Square' },
+            ])
         // The trains `trains.test.ts` finds in this minute's last lists. Two are placed from arrivals seen during the
         // minute, not back from their next stop by the schedule: at Harrison at 12:12:10 (16% of the way to Journal
         // Square, due 12:21:37), and at Exchange Place at 12:11:48 (72% of the way to Grove Street, due 12:14:26).

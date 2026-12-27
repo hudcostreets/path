@@ -6,7 +6,7 @@
  *   minutes, for a client that links and places trains itself (`/live`).
  * - `/api/live/trains`: every train, linked and placed (`src/live/trains.ts`), now or with `?t=<epoch seconds>` then.
  */
-import { type Snapshot, HISTORY, LINES, arrive, known, locate, trains } from '../src/live/trains'
+import { type Snapshot, HISTORY, LINES, STATIONS, arrive, known, locate, trains } from '../src/live/trains'
 
 const RIDEPATH = 'https://www.panynj.gov/bin/portauthority/ridepath.json'
 const PREFIX = 'live/ridepath/v1/'
@@ -111,13 +111,15 @@ export async function live(url: URL, env: LiveEnv): Promise<Response> {
 const NAMES = new Map(LINES.map(l => [l.id, l.name]))
 const r5 = (x: number) => round(x * 1e5) / 1e5
 
-/** Trains at `t` (epoch seconds) from `snapshots`, in a shape for other sites: no internal fields, rounded coordinates */
+/** Trains at `t` (epoch seconds) from `snapshots`, in a shape for other sites: no internal fields, station names, rounded coordinates */
 export function placed(snapshots: Snapshot[], t: number) {
     return trains(known(snapshots)(t), t).map(tr => {
         const { station, from, to, frac, lon, lat } = locate(tr, t)
         return {
             line: tr.line, name: NAMES.get(tr.line), colors: tr.colors, target: tr.target, headsign: tr.headsign, dir: tr.dir,
-            ...station ? { station } : { from, to, frac: round(frac * 1000) / 1000 },
+            ...station
+                ? { station, stationName: STATIONS[station].name }
+                : { from, to, fromName: STATIONS[from!].name, toName: STATIONS[to!].name, frac: round(frac * 1000) / 1000 },
             lon: r5(lon), lat: r5(lat),
             stops: tr.stops.map(({ station, at }) => ({ station, at: round(at) })),
             arrive: round(arrive(tr)),
