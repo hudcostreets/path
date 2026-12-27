@@ -8,11 +8,11 @@ import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
 import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { type LegendMode, legendModeParam } from "pltly/core"
+import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode } from "pltly/core"
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, COMPACT_LEGEND, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, barsAsLine, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -23,6 +23,7 @@ import {
   stackTotals, trafficRows, trafficSeries, trafficTitle, vehicleTypesParam, vs2019Series,
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
+import { ModeToggle } from "./ModeToggle"
 
 const REGION_GROUPS: StationGroup[] = [
   { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },
@@ -68,6 +69,12 @@ const legendOnly = (s: BtSeries<unknown>) => s.visible ? {} : { visible: 'legend
 function barTraces(series: BtSeries[]): Trace[] {
   return series.map(s => ({
     name: s.name, x: s.x, y: s.y, type: "bar", marker: { color: s.color }, hovertemplate, ...legendOnly(s),
+  }) as Trace)
+}
+
+function lineTraces(series: BtSeries[]): Trace[] {
+  return series.map(s => ({
+    name: s.name, x: s.x, y: s.y, type: "scatter", mode: "lines", line: { color: s.color, width: 2 }, hovertemplate, ...legendOnly(s),
   }) as Trace)
 }
 
@@ -128,10 +135,17 @@ function TrafficPlot({
   const isEZPass = mode === "ezpass"
   const isVs2019 = mode === "vs2019"
   const isTraffic = mode === "traffic"
-  // SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on narrow screens) in
-  // the controls.
+  // Traffic stacks or draws lines (`?bm`); shares of 2019 and E-ZPass rates don't sum, so they're lines. No grouped bars:
+  // 186 months of 6 crossings would be 1px bars.
+  const [plotModeReq, setPlotMode] = useUrlState<PlotMode | null>("bm", modeParam)
+  const plotModes: PlotMode[] = isTraffic ? ["stack", "lines"] : ["lines"]
+  const plotMode = resolveMode(plotModeReq, plotModes)
+  const stacked = plotMode === "stack"
+  // The plot's mode, and SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on
+  // narrow screens) in the controls.
   const legendControls = useLegendControls([
-    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={isTraffic ? "stack" : "lines"} />,
+    plotModes.length > 1 && <ModeToggle key="mode" modes={plotModes} value={plotMode} onChange={setPlotMode} />,
+    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={plotMode} />,
   ])
 
   // `selected` is the URL-bound canonical state for each dim; `active` is
@@ -257,11 +271,13 @@ function TrafficPlot({
     }
 
     const series = trafficSeries(allRows, sel)
-    // The y axis fits the visible stack (a sole Lincoln would look tiny against all crossings' max).
-    const stackMax = Math.max(0, ...stackTotals(series))
+    // The y axis fits the visible stack, or lines (a sole Lincoln would look tiny against all crossings' max).
+    const yMax = stacked
+      ? Math.max(0, ...stackTotals(series))
+      : Math.max(0, ...series.filter(s => s.visible).flatMap(s => s.y.filter((v): v is number => v !== null)))
     const isRecent = timeRange === "recent"
     const yearNum = activeYear ? parseInt(activeYear) : null
-    const traces = barTraces(series).map(trace => {
+    const traces = stacked ? barTraces(series).map(trace => {
       const dates = (trace as any).x as Date[]
       const yearOpacity = yearNum
         ? dates.map(d => d.getFullYear() === yearNum ? 1 : 0.15)
@@ -273,14 +289,14 @@ function TrafficPlot({
           ...(yearOpacity ? { opacity: yearOpacity } : {}),
         },
       } as Trace
-    })
+    }) : lineTraces(series)
 
     return {
       data: traces,
-      avg: { x: series[0]?.x ?? [], y: stackAvg(series) },
+      avg: { x: series[0]?.x ?? [], y: stacked ? stackAvg(series) : null },
       layout: {
-        barmode: "stack",
-        yaxis: { fixedrange: true, automargin: false, autorange: false, range: [0, stackMax * 1.05] },
+        ...(stacked ? { barmode: "stack" as const } : {}),
+        yaxis: { fixedrange: true, automargin: false, autorange: false, range: [0, yMax * 1.05] },
         xaxis: {
           fixedrange: true,
           range: [isRecent ? new Date(2019, 11, 1) : new Date(2011, 0, 1), rightEdge],
@@ -293,15 +309,16 @@ function TrafficPlot({
         legend: { ...COMPACT_LEGEND, traceorder: "reversed" },
       },
     }
-  }, [allRows, ezpassRows, stackBy, timeRange, activeCrossings, activeTypes, isEZPass, isVs2019, activeYear])
+  }, [allRows, ezpassRows, stackBy, timeRange, activeCrossings, activeTypes, isEZPass, isVs2019, activeYear, stacked])
 
-  // The 12-month average over the stack (traffic only: shares of 2019 don't sum): the hovered or solo'd trace's, else
-  // the visible stack's.
+  // The 12-month average (traffic only: shares of 2019 don't sum): the hovered or solo'd trace's, else, stacked, the
+  // visible stack's.
   const avg = plotProps.avg
   const buildLinkedTraces = useCallback((active: Trace | null): Trace[] => {
     if (!avg || !avg.x.length) return []
+    if (!active && !avg.y) return []
     const allDates = avg.x
-    const avg12 = active ? rollingAvg((active as any).y as number[], 12) : avg.y
+    const avg12 = active ? rollingAvg((active as any).y as number[], 12) : avg.y!
     const avgColor = active
       ? blendAvgColor((active as any).marker?.color ?? '#888', 0.5)
       : (isDark() ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)")
@@ -378,24 +395,33 @@ function TrafficPlot({
 
 // --- By-month plot (year traces, INFERNO) ---
 
-function highlightTraces(data: Trace[], activeTrace: string | null): Trace[] {
+function highlightTraces(data: Trace[], activeTrace: string | null, mode: PlotMode): Trace[] {
   if (!activeTrace) return data
   return data.map(trace => {
     const isActive = trace.name === activeTrace
     if (isActive) {
       const yRaw = (trace as any).y
       const y: number[] = Array.isArray(yRaw) ? yRaw : Object.values(yRaw).filter((v): v is number => typeof v === 'number')
+      const text = y.map(v => {
+        if (v <= 0) return ''
+        if (v >= 1_000_000) return `<b>${(v / 1_000_000).toFixed(1)}M</b>`
+        return `<b>${Math.round(v / 1000)}k</b>`
+      })
+      const textfont = { color: isDark() ? '#e4e4e4' : '#333', size: 11 }
+      if (mode === "lines") {
+        const { line, marker } = trace as any
+        return {
+          ...trace, zorder: 100, line: { ...line, width: 4 }, marker: { ...marker, size: 7 },
+          mode: 'lines+markers+text', text, textposition: 'top center', textfont, cliponaxis: false,
+        } as Trace
+      }
       return {
         ...trace,
         width: 0.25,
         zorder: 100,
-        text: y.map(v => {
-          if (v <= 0) return ''
-          if (v >= 1_000_000) return `<b>${(v / 1_000_000).toFixed(1)}M</b>`
-          return `<b>${Math.round(v / 1000)}k</b>`
-        }),
+        text,
         textposition: 'outside',
-        textfont: { color: isDark() ? '#e4e4e4' : '#333', size: 11 },
+        textfont,
         textangle: 0,
         constraintext: 'none',
         cliponaxis: false,
@@ -419,6 +445,12 @@ function BTMonthlyPlot({
   onActiveYearChange?: (year: string | null) => void
 }) {
   const dark = useDark()
+  // Grouped bars or a line per year (`?mm`)
+  const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
+  const mode = resolveMode(modeReq, BY_MONTH_MODES)
+  const legendControls = useLegendControls([
+    <ModeToggle key="mode" modes={BY_MONTH_MODES} value={mode} onChange={setMode} />,
+  ])
   // Aggregate allRows by year + calendar month, filtered by crossings/types
   const plotData = useMemo(() => {
     if (!allRows) return null
@@ -426,7 +458,7 @@ function BTMonthlyPlot({
     if (years.length === 0) return null
     const minYear = years[0].year
     const maxYear = years[years.length - 1].year
-    return years.map(({ year, y }) => ({
+    const bars = years.map(({ year, y }) => ({
       name: String(year),
       type: "bar",
       x: MONTHS,
@@ -434,7 +466,8 @@ function BTMonthlyPlot({
       marker: { color: yearColor(year, minYear, maxYear, dark) },
       hovertemplate,
     }) as Trace)
-  }, [allRows, crossings, types, dark])
+    return mode === "lines" ? bars.map(barsAsLine) : bars
+  }, [allRows, crossings, types, dark, mode])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -443,8 +476,8 @@ function BTMonthlyPlot({
   }, [activeYear, onActiveYearChange])
 
   const styledData = useMemo(
-    () => plotData ? highlightTraces(plotData, activeYear) : null,
-    [plotData, activeYear],
+    () => plotData ? highlightTraces(plotData, activeYear, mode) : null,
+    [plotData, activeYear, mode],
   )
 
   return (
@@ -457,11 +490,13 @@ function BTMonthlyPlot({
         disableLegendHover
         disableSoloTrace
         onActiveTraceChange={setActiveYear}
+        legendRow={legendControls.legendRow}
         layout={{
-          barmode: "group",
+          ...(mode === "group" ? { barmode: "group" as const } : {}),
           legend: COMPACT_LEGEND,
         }}
       />
+      {legendControls.inRow && <div className="plot-toggles">{legendControls.inRow}</div>}
     </div>
   )
 }

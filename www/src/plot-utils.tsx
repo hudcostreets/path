@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
-import { type AnnotationLayout, type Layout, figureOf } from "pltly/svg"
+import { type AnnotationLayout, type Layout, type Trace, figureOf } from "pltly/svg"
 
-import { FADE_OPACITY } from 'pltly/core'
+import { FADE_OPACITY, type PlotMode } from 'pltly/core'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { isDark, useDark } from './ThemeContext'
@@ -87,6 +87,16 @@ type PlotOwnProps = {
   /** Extra left margin (px) on top of the default, for wide y-tick labels
    *  (e.g. "140%"). */
   extraMarginLeft?: number
+}
+
+/** A plot with a series per year over the 12 months: grouped bars, or a line per year (`?mm`). Years don't sum, so no
+ *  stack. */
+export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
+
+/** A year's bars as a line in their color (`BY_MONTH_MODES`' lines) */
+export function barsAsLine(trace: Trace): Trace {
+  const { marker, ...rest } = trace as Trace & { marker: { color: string } }
+  return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in

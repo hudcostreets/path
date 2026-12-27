@@ -69,4 +69,42 @@ test.describe('legend controls', () => {
     await expect(rides.locator('.under-legend')).toHaveCount(0)
     expect(await rides.locator('.mode-toggle').count()).toBe(0)
   })
+
+  test('B&T traffic, wide: stacked bars or lines (`?bm`); shares of 2019 are lines only', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/bt')
+    const traffic = plot(page, 'traffic')
+    expect(await offsetFromLegend(traffic)).toEqual([0, 6])
+    const under = traffic.locator('.under-legend')
+    expect(await radios(under, 'mode-toggle')).toEqual([['Stacked', true], ['Lines', false]])
+    // A bar trace per crossing, and the stack's 12-month average
+    expect(await marks(traffic)).toEqual({ bars: 6, scatter: 1 })
+    await traffic.getByRole('radio', { name: 'Lines', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]bm=l(&|$)/)
+    expect(await radios(under, 'mode-toggle')).toEqual([['Stacked', false], ['Lines', true]])
+    await expect.poll(() => marks(traffic)).toEqual({ bars: 0, scatter: 6 })
+    expect(await radios(under, 'legend-mode-toggle')).toEqual([['Solo', true], ['Highlight', false]])
+    await traffic.getByRole('radio', { name: 'vs. 2019', exact: true }).click()
+    await expect(traffic.locator('.mode-toggle')).toHaveCount(0)
+  })
+
+  test('by month, wide: grouped bars or a line per year (`?mm`)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/?p=m')
+    const monthly = plot(page, 'monthly')
+    expect(await offsetFromLegend(monthly)).toEqual([0, 6])
+    const under = monthly.locator('.under-legend')
+    expect(await radios(under, 'mode-toggle')).toEqual([['Grouped', true], ['Lines', false]])
+    const years = await monthly.locator('.pltly-legend-item').count()
+    expect(await marks(monthly)).toEqual({ bars: years, scatter: 0 })
+    await monthly.getByRole('radio', { name: 'Lines', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]mm=l(&|$)/)
+    await expect.poll(() => marks(monthly)).toEqual({ bars: 0, scatter: years })
+  })
 })
+
+/** A plot's traces, by how they're drawn. */
+const marks = (container: Locator) => container.evaluate(el => ({
+  bars: el.querySelectorAll('.pltly-bars').length,
+  scatter: el.querySelectorAll('.pltly-scatter').length,
+}))
