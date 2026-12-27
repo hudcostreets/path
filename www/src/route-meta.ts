@@ -103,6 +103,13 @@ export const ROUTE_METAS: RouteMeta[] = [
     ogImage: HOME.ogImage,
   },
   {
+    path: '/live',
+    title: `PATH Trains, Live${SITE_SUFFIX}`,
+    description: 'Every PATH train on a map, placed from the Port Authority\'s arrival predictions, updated every few seconds.',
+    ogTitle: 'PATH Trains, Live',
+    ogImage: HOME.ogImage,
+  },
+  {
     path: '/station',
     title: `PATH Stations – PATH Ridership${SITE_SUFFIX}`,
     description: 'Per-station PATH ridership: history, recovery vs. pre-COVID, rank among the 13 stations, and hourly profiles.',

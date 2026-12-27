@@ -32,6 +32,7 @@ const StationsMap = lazy(() => import('./StationsMap'))
 const StationPage = lazy(() => import('./StationPage'))
 const StationsIndexPage = lazy(() => import('./StationPage').then(m => ({ default: m.StationsIndexPage })))
 const FilesPage = lazy(() => import('./FilesPage'))
+const LivePage = lazy(() => import('./LivePage'))
 
 const components = {
   a: A,
@@ -169,6 +170,11 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="/map" element={
                   <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
                     <StationsMap />
+                  </Suspense>
+                } />
+                <Route path="/live" element={
+                  <Suspense fallback={<div className="loading" style={{ height: 450 }}>Loading...</div>}>
+                    <LivePage />
                   </Suspense>
                 } />
                 <Route path="/airports" element={

@@ -1,6 +1,6 @@
 # Live PATH trains, and an archive for replays
 
-**Status:** Phase 1 is live: the archive starts 2026-12-27 17:11 UTC. Phase 2 (trains from predictions) is in progress.
+**Status:** Phase 1 is live: the archive starts 2026-12-27 17:11 UTC. Phases 2 and 3 (trains from predictions; `/api/live` and the `/live` map) are built and tested locally, not yet deployed.
 
 ## Why
 
@@ -76,23 +76,27 @@ live/ridepath/v1/{YYYY-MM-DD}/{HH-MM}.json.gz      # UTC minute of the tick
 
 ## Phase 2: trains from predictions
 
-Pure functions in `www/src/live/`, used by the map and by the builders of derived tables.
+Pure functions in `www/src/live/trains.ts`, used by the map and later by the builders of derived tables. Tests: `trains.test.ts`, on hand-traced cases and every train in one archived minute (`fixtures/2026-12-27T17-12.json`).
 
-- **Lines:** each line and direction has an ordered list of stations, with the scheduled running time between each pair, from PATH's GTFS. A prediction's line is its `lineColor` plus `target`.
-- **Chaining a snapshot into trains:** walk each line's stations in order. A prediction at station *b* with ETA *e* is the same train as one at the previous station *a* with ETA ≈ *e* − T(*a*, *b*). One that matches nothing at *a* is a train between *a* and *b*, a fraction 1 − *e*/T(*a*, *b*) of the way along.
-- **Tracking over time:** the same train should show up in the next snapshot, its ETAs lower by the time that passed. Tracking covers what a single snapshot can't:
-  - Running into a terminal, which lists only departures: extrapolate from when the train left the previous station.
-  - Dwell times.
-  - Observed arrival times: the moment a train's ETA at a station runs out, or it drops off the list.
-- **Tests:** on real snapshots from the archive, with expectations checked by hand against a train or two followed through a few minutes.
+- **Network** (`network.json`, from PATH's GTFS by `www/scripts/path-network.py`): stations, the track between adjacent ones (from the most-used shape), and each line's median scheduled running times in both directions. The GTFS is Trillium's (`data.trilliumtransit.com/gtfs/path-nj-us/path-nj-us.zip`; the panynj URL 404s), feed version 22-May-2025, valid to 2026-06-01.
+- **Predictions:** an arrival time `lastUpdated` + `secondsToArrival`, fixed across snapshots. `freshest` takes each station and direction's newest list, since a fetch can return older content than the one before.
+- **Linking** (`trains`): group predictions by line color and terminal, pick the line whose stations cover them best, and walk its stations in order. A prediction is the same train as an open one if its time is near that train's projected arrival by the schedule; otherwise it's a new train, between this station and the previous one. A station lists only its next 2–4 trains across all lines, so a train past the previous station's last listing is carried on, not dropped.
+  - Terminals list only departures, many far off. A train waiting at a terminal is kept only if it leaves before the line's next train in arrives there (`dropTurns`); later departures are that train turning.
+  - Predictions more than 5 minutes stale are dropped (one listed train was 50 minutes old).
+- **History** (`arrivals`, `known`): a train has reached a station when it was at the front of a list and the next list doesn't have it. Lists drop it from ~75 s after its time (when it's leaving; ~30 s is typical) to ~75 s before, so up to 90 s early counts (`EARLY`). Past arrivals (15 minutes, `HISTORY`) place trains no station lists any more: on their way into a terminal. Without them, a train vanishes after its last listing station and its terminal's next departure shows as already waiting there.
+- **Placing** (`locate`): between two listed stops, by their times over the scheduled running times; before the first, back along the schedule; after the last, forward to the terminal.
 
 ## Phase 3: live map
 
-- **`/api/live`** on `pa-www`: `ridepath.json` through a ≤10 s subrequest cache, plus the last few minutes from the archive, so a client can track trains from its first frame.
-  - Avoid `caches.default` for this. njt found that on `hccs.dev` a cache hit's `max-age` comes back as the zone's 4 h Browser Cache TTL (njt `7b8deea`).
-  - Clients fetch with `cache: 'no-store'`.
-- **Map:** Leaflet, which the site already uses (`StationsMap.tsx`). Trains are dots on the lines' GTFS shapes, in line colors, moved every second by their ETA countdown. Clicking a train shows its line, destination and next stops.
-- **Where:** its own page (`/live`) to start. Whether it also goes at the top of the home page is an open question (njt put its live buses there).
+- **`/api/live`** on `pa-www` (`www/worker/live.ts`): `{ now, snapshot, error?, history }`.
+  - `snapshot`: `ridepath.json`, fetched with `cf.cacheTtl: 5`, so a colo shares one fetch per 5 s (the source changes every ~16 s).
+  - `?history=<minutes>` (≤ 30) adds the archived snapshots of those minutes, read through an R2 binding (`LIVE`, bucket `path`; deploying with path's token works without R2 permission, as `path-live`'s did). The current and previous minute usually aren't written yet, so a first load misses arrivals in the last ~2 minutes.
+  - Under `wrangler dev` the binding is an empty local bucket, so minutes older than 150 s are read from `data.pa.hccs.dev` instead.
+  - `cache-control: no-store`, and no `caches.default` (njt `7b8deea`: on `hccs.dev` a cache hit's `max-age` comes back as the zone's 4 h Browser Cache TTL). 15 minutes of history is ~360 KB of JSON before compression.
+- **`/live`** (`www/src/LivePage.tsx`): Leaflet over the Stadia tiles, the track in gray, stations as hollow dots. Polls every 15 s (the first poll asks for 15 minutes of history) and keeps 20 minutes of snapshots. Every second it links and places the trains and moves the markers, which ease between positions. Markers sit to the right of their direction of travel, so passing trains don't overlap, and trains stopped together fan out. Hover shows line, destination, where it is and its next stops. Below the map, a table of every train; on phones it drops the line names for their colors.
+- `pnpm dev` proxies `/api` to `pnpm worker` (`wrangler dev` on 8859).
+- **Where:** its own page to start. Whether it also goes at the top of the home page is an open question (njt put its live buses there).
+- **Not yet:** a link to `/live` from the home page or the SpeedDial; an OG card.
 
 ## Phase 4: replays and tables
 

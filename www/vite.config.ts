@@ -11,6 +11,8 @@ export default defineConfig({
     port: 8858,
     host: true,
     allowedHosts: true,  // trusted-tailnet dev server, reached by bare MagicDNS name (e.g. `m3`)
+    // The Worker's routes (`/api/live`, `/api/files`), from `pnpm worker` (`wrangler dev`)
+    proxy: { '/api': 'http://localhost:8859' },
   },
   plugins: [
     react(),
