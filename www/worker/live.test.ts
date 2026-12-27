@@ -18,7 +18,10 @@ interface Placed {
 const where = (tr: Placed) => `${tr.line} →${tr.target}: ${tr.station ? `at ${tr.station}` : `${tr.from}→${tr.to} ${Math.round(tr.frac! * 100)}%`}`
 
 describe('/api/live/trains', () => {
-    afterEach(() => { vi.unstubAllGlobals() })
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        vi.useRealTimers()
+    })
 
     it('?t= places trains then, from the archive', async () => {
         // Minutes not in the bucket are looked for on the public host (`wrangler dev`'s bucket is empty); none are there
@@ -64,6 +67,31 @@ describe('/api/live/trains', () => {
             '16-57', '16-58', '16-59', '17-00', '17-01', '17-02', '17-03', '17-04', '17-05', '17-06', '17-07', '17-08',
             '17-09', '17-10', '17-11', '17-13',
         ].map(m => `${m}.json.gz`))
+    })
+
+    it('shares `?t=` a minute or more old through the edge cache, for 15 s; not newer', async () => {
+        vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+        const t = MINUTE.polls[MINUTE.polls.length - 1].at
+        vi.useFakeTimers({ toFake: ['Date'], now: (t + 90) * 1000 })
+        const stored = new Map<string, Response>()
+        const cache = {
+            match: async (key: string) => stored.get(key),
+            // As on hccs.dev: what comes back has the zone's Browser Cache TTL for its max-age
+            put: async (key: string, res: Response) => {
+                const kept = new Response(res.body, res)
+                kept.headers.set('cache-control', 'max-age=14400')
+                stored.set(key, kept)
+            },
+        } as never
+        const url = new URL(`https://pa.hccs.dev/api/live/trains?t=${t}`)
+        const first = await liveTrains(url, env, cache)
+        const second = await liveTrains(url, env, cache)
+        const recent = new URL(`https://pa.hccs.dev/api/live/trains?t=${t + 45}`)
+        const third = await liveTrains(recent, env, cache)
+        expect([first, second, third].map(r => r.headers.get('cache-control'))).toEqual(['public, max-age=15', 'public, max-age=15', 'no-store'])
+        expect([...stored.keys()]).toEqual([url.href])
+        const [a, b] = await Promise.all([first.json<{ trains: unknown[] }>(), second.json<{ trains: unknown[] }>()])
+        expect([b, a.trains.length]).toEqual([a, 16])
     })
 
     it('rejects a `t` that isn\'t past', async () => {

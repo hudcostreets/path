@@ -129,16 +129,33 @@ export function placed(snapshots: Snapshot[], t: number) {
 
 /** Seconds old a `t` can be before its answer is final: by then its minutes are written */
 const SETTLED = 300
+/** `?t=` at least this old (s) is shared between viewers for 15 s: everyone asking for the same moment (njt's map asks
+ *  for a minute ago, in 15 s steps) gets one answer. Its minutes are archived by then, bar possibly one being written. */
+const SHARED = 60
 
-export async function liveTrains(url: URL, env: LiveEnv): Promise<Response> {
+/** The edge cache (`caches.default`), or a stand-in */
+export type EdgeCache = Pick<Cache, 'match' | 'put'>
+
+export async function liveTrains(url: URL, env: LiveEnv, cache?: EdgeCache): Promise<Response> {
     const now = Date.now()
     const tParam = url.searchParams.get('t')
     if (tParam !== null) {
         const t = Number(tParam)
         if (!Number.isFinite(t) || t > now / 1000) return json({ error: `t=${tParam}: not a past epoch second` }, 400, NO_STORE)
+        const age = now / 1000 - t
+        const cacheControl = age > SETTLED ? 'public, max-age=86400' : age >= SHARED ? 'public, max-age=15' : NO_STORE
+        const shared = cacheControl === NO_STORE ? undefined : cache
+        const hit = await shared?.match(url.href)
+        if (hit) {
+            // On hccs.dev, a hit's max-age comes back as the zone's Browser Cache TTL (4 h): restore ours
+            const res = new Response(hit.body, hit)
+            res.headers.set('cache-control', cacheControl)
+            return res
+        }
         const snapshots = (await archived(env, (t - HISTORY - 60) * 1000, t * 1000, now)).filter(s => newest(s) <= t)
-        const settled = now / 1000 - t > SETTLED
-        return json({ t, trains: placed(snapshots, t) }, 200, settled ? 'public, max-age=86400' : NO_STORE)
+        const res = json({ t, trains: placed(snapshots, t) }, 200, cacheControl)
+        await shared?.put(url.href, res.clone())
+        return res
     }
     const [{ snapshot, error }, history] = await Promise.all([
         current(),

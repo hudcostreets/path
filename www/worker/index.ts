@@ -63,7 +63,7 @@ export default {
         if (url.pathname.startsWith('/api/')) {
             if (url.pathname === '/api/dvx') return withCaching(dvxResponse(url), url)
             if (url.pathname === '/api/live') return live(url, env)
-            if (url.pathname === '/api/live/trains') return liveTrains(url, env)
+            if (url.pathname === '/api/live/trains') return liveTrains(url, env, caches.default)
             const res = url.pathname.startsWith(`${FILES_API}/`) ? await files.handle(request) : null
             return res ? withCaching(res, url) : Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }
