@@ -12,7 +12,7 @@ import { type LegendMode, legendModeParam } from "pltly/core"
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { Plot, YEAR_LEGEND, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -457,7 +457,7 @@ function BTMonthlyPlot({
         onActiveTraceChange={setActiveYear}
         layout={{
           barmode: "group",
-          legend: { entrywidth: 60 },
+          legend: YEAR_LEGEND,
         }}
       />
     </div>

@@ -89,6 +89,10 @@ type PlotOwnProps = {
   extraMarginLeft?: number
 }
 
+/** A legend with an item per year (15 and counting): narrow swatches, set close to their labels. On phones, `Plot` puts
+ *  it at the figure's bottom, in rows that balance and fill the figure's width (pltly's `rows`): 5 a row at 412 px. */
+export const YEAR_LEGEND = { itemwidth: 12, itemtextgap: 4, rows: 'fill' } as const
+
 /** Track `window.innerWidth < threshold` as reactive React state. Subscribes
  *  via `matchMedia` — which DevTools responsive-mode toggles fire reliably,
  *  unlike `window.resize` which it skips. */
@@ -122,17 +126,23 @@ export function Plot(
   // this wrapper would re-lay out the plot on every hover.
   const mergedLayout = useMemo<Layout>(() => {
     const { xaxis: xaxisIn, yaxis: yaxisIn, yaxis2: yaxis2In, legend: legendIn, ...rest } = userLayout ?? {}
+    const filledRows = narrow && !!legendIn?.rows
     return {
       margin,
       hovermode: "x unified" as const,
       hoverlabel: dark ? { bgcolor: "#2a2a3e", bordercolor: "#8a8ab8", font: { color: "#e4e4e4" } } : undefined,
       // No drag-zoom or pan, on any axis.
-      xaxis: { fixedrange: true, ...xaxisIn },
+      // A legend in the bottom margin overlaps the x tick labels unless they claim their own margin
+      xaxis: { fixedrange: true, ...(filledRows ? { automargin: true } : {}), ...xaxisIn },
       yaxis: { fixedrange: true, ...yaxisIn },
       ...(yaxis2In ? { yaxis2: { fixedrange: true, ...yaxis2In } } : {}),
-      legend: narrow
-        ? { ...legendIn, orientation: "h" as const, x: 0.5, xanchor: "center" as const, y: -0.08, yanchor: "top" as const }
-        : { ...legendIn },
+      legend: filledRows
+        // As wide as the figure (the plot area is narrower by the y-axis labels), at its bottom edge, reserving its
+        // height there. Both refs: plotly's container x with paper y reserves more on each redraw.
+        ? { ...legendIn, orientation: "h" as const, xref: "container" as const, yref: "container" as const, x: 0.5, xanchor: "center" as const, y: 0, yanchor: "bottom" as const }
+        : narrow
+          ? { ...legendIn, orientation: "h" as const, x: 0.5, xanchor: "center" as const, y: -0.08, yanchor: "top" as const }
+          : { ...legendIn },
       ...rest,
     }
   }, [narrow, userLayout, margin, dark])
