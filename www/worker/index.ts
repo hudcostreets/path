@@ -2,15 +2,15 @@
  * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`, stamps OG meta into HTML responses per page
  * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/section-dogi.md`). Also serves
  * `/api/files/*`: `@rdub/file-tree`'s list / get over the DVX-tracked files, behind the `/files` browser (`files.ts`);
- * `/api/dvx?path=`, a file's `.dvc` and versions, for its `.dvc` page there; and `/api/live`, PATH's arrival predictions
- * now and recently, for the live map (`live.ts`).
+ * `/api/dvx?path=`, a file's `.dvc` and versions, for its `.dvc` page there; and `/api/live` and `/api/live/trains`,
+ * PATH's arrival predictions and trains, now or then (`live.ts`).
  *
  * `run_worker_first` (`wrangler.toml`) sends only page routes, `/og/*` and `/api/*` here; assets and data skip the Worker.
  */
 import { createHandlers } from '@rdub/file-tree/server'
 import { type DvxManifest, DvxStore, cacheControl, dvxInfo } from './files'
 import FILES from './files.json'
-import { type LiveEnv, live } from './live'
+import { type LiveEnv, live, liveTrains } from './live'
 import { md5Url } from './og/dvc'
 import { reviewPage } from './og/review'
 import { type OgMeta, cardOgMeta, pageCard, routeOgMeta } from './og/routes'
@@ -63,6 +63,7 @@ export default {
         if (url.pathname.startsWith('/api/')) {
             if (url.pathname === '/api/dvx') return withCaching(dvxResponse(url), url)
             if (url.pathname === '/api/live') return live(url, env)
+            if (url.pathname === '/api/live/trains') return liveTrains(url, env)
             const res = url.pathname.startsWith(`${FILES_API}/`) ? await files.handle(request) : null
             return res ? withCaching(res, url) : Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }
