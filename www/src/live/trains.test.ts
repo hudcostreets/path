@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import MINUTE from "./fixtures/2026-12-27T17-12.json"
 import {
   type Location, type Snapshot, type Train,
-  LINES, freshest, locate, pattern, predictions, runSecs, trains,
+  LINES, arrivals, freshest, known, locate, pattern, predictions, runSecs, trains,
 } from "./trains"
 
 const line = (id: string) => LINES.find(l => l.id === id)!
@@ -48,6 +48,57 @@ describe("freshest", () => {
       snap("EXP", 170, "2026-12-27T11:00:50-05:00"),
     ])
     expect(ps.map(p => `${p.station} ${hms(p.at)}`)).toEqual(["GRV 11:01:20", "EXP 11:03:40"])
+  })
+})
+
+describe("arrivals and known", () => {
+  const snap = (station: string, lineColor: string, target: string, lastUpdated: string, ...secs: number[]): Snapshot => ({ results: [{
+    consideredStation: station,
+    destinations: [{ label: target === "33S" ? "ToNY" : "ToNJ", messages: secs.map(s => message(target, s, lineColor, lastUpdated)) }],
+  }] })
+  const grv = (lastUpdated: string, ...secs: number[]) => snap("GRV", "D93A30", "NWK", `2026-12-27T${lastUpdated}-05:00`, ...secs)
+  const show = (ps: { station: string, at: number }[]) => ps.map(p => `${p.station} ${hms(p.at)}`)
+  const snaps = [
+    grv("11:00:00", 60, 360),
+    // The same two trains
+    grv("11:00:16", 44, 344),
+    // The 11:01 train is gone, and the list was made after it was due
+    grv("11:01:30", 270, 570),
+  ]
+
+  it("a train first in one list and gone from the next, made after it was due, has arrived", () => {
+    expect(show(arrivals(snaps))).toEqual(["GRV 11:01:00"])
+  })
+
+  it("a list may drop a train shortly before its time; one dropped earlier than `EARLY` hasn't arrived", () => {
+    expect([
+      // Due 11:01:00; dropped by a list made at 11:00:19, 41 s before
+      arrivals([grv("11:00:00", 60, 360), grv("11:00:19", 341)]),
+      // Due 11:03:00; dropped 164 s before
+      arrivals([grv("11:00:00", 180, 480), grv("11:00:16", 464)]),
+    ].map(show)).toEqual([["GRV 11:01:00"], []])
+  })
+
+  it("`known`: each station's newest list, and what arrived in the last `HISTORY` seconds, up to `t`", () => {
+    const at = known(snaps)
+    expect([sec("11:00:50"), sec("11:01:40"), sec("11:16:01")].map(t => show(at(t)))).toEqual([
+      ["GRV 11:06:00", "GRV 11:11:00"],
+      ["GRV 11:06:00", "GRV 11:11:00", "GRV 11:01:00"],
+      ["GRV 11:06:00", "GRV 11:11:00"],
+    ])
+  })
+
+  it("places a train that has left every station listing it, on its way into the terminal", () => {
+    // 33rd Street lists only departures, so once a train leaves 23rd Street, only its arrival there says it's coming
+    const at = known([
+      snap("23S", "FF9900", "33S", "2026-12-27T11:00:00-05:00", 60),
+      snap("23S", "FF9900", "33S", "2026-12-27T11:01:30-05:00", 390),
+    ])
+    const t = sec("11:02:00")
+    expect(summary(trains(at(t), t), t)).toEqual([
+      "JSQ-33S →33S: 23S→33S 33%; 23S 11:01:00",
+      "JSQ-33S →33S: NEW→CHR 75%; 23S 11:08:00",
+    ])
   })
 })
 
