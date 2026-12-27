@@ -1,6 +1,6 @@
 # Live PATH trains, and an archive for replays
 
-**Status:** proposal, 2026-12-27. Phase 1 (poller and archive) in progress.
+**Status:** Phase 1 is live: the archive starts 2026-12-27 17:11 UTC. Phase 2 (trains from predictions) is in progress.
 
 ## Why
 
@@ -56,7 +56,7 @@ live/ridepath/v1/{YYYY-MM-DD}/{HH-MM}.json.gz      # UTC minute of the tick
 ```
 
 - **Every minute stands alone:** its first poll's body is always stored, even when it's the same as the previous minute's last one.
-- **Encoding:** objects are stored gzipped, with `content-encoding: gzip` and `content-type: application/json`. Browsers decode them transparently; `curl` saves the gzip unless given `--compressed`.
+- **Encoding:** objects are stored gzipped, with `content-encoding: gzip` and `content-type: application/json`. Through `data.pa.hccs.dev`, a client that doesn't accept gzip (plain `curl`) gets JSON, and browsers decode it transparently. The S3 API returns the gzip bytes.
 - **Size:** about 4 snapshots a minute at ~10 KB each, about 6 KB gzipped. That's ~9 MB/day, ~3 GB/yr, or about $0.05/mo of R2. The 1,440 writes a day (43k/mo) fall within the account's free Class A operations, which ctbk and njt share.
 - **Lessons from njt and ctbk ([njt's archive spec]):**
   - The poller only fetches and writes. Parsing into trains and tables happens elsewhere.
@@ -64,6 +64,13 @@ live/ridepath/v1/{YYYY-MM-DD}/{HH-MM}.json.gz      # UTC minute of the tick
   - A failed poll is recorded as an error, never as empty.
   - Writes use `onlyIf` so that a retried tick can't overwrite a minute.
 - **No separate heartbeat object.** A missing minute means Cloudflare skipped the tick or it crashed; the Worker's logs tell which. That halves the writes. Health checks and Slack alerts come in Phase 1b.
+
+**As deployed** (2026-12-27):
+- The first tick ran about 10 minutes after the first deploy (Cloudflare allows up to 15 for a new cron).
+- Ticks start about 51 s past the minute, so minute `HH-MM`'s object covers `HH:MM:51` to `HH:MM+1:42` and lands then. Each poll's `at` has the exact times.
+- Ticks run all over: Denver, London, Prague and Miami in the first ten minutes. The feed is a public web JSON cached for 15 s, so where it's fetched from shouldn't change what we get; `colo` is recorded in case it does.
+- **Requesting a minute before it exists caches the 404 at the edge for a few minutes.** Readers of recent minutes should read R2 directly (a binding, as `/api/live` will) or add a query string.
+- Finished minutes are served with `max-age=14400`, the zone's Browser Cache TTL. They never change, so that's fine.
 
 **Phase 1b: health.** A check that posts to the repo's Slack channel when no minute has landed for 10 min, and replies when minutes resume. It probably belongs in `path-clock`, which already runs every minute and talks to Slack.
 
