@@ -2,7 +2,7 @@
 # per-page / per-section OG meta into the SPA's HTML and draws the section cards (`/og/<kind>.png`). Build `dist/`
 # first (`pnpm build`); `wrangler deploy` ships whatever `dist/` holds.
 #
-# prod: `pa-www`, at pa.hccs.dev (path.hudcostreets.org joins once hudcostreets.org's nameservers are Cloudflare's).
+# prod: `pa-www`, at pa.hccs.dev and path.hudcostreets.org.
 # dev:  `pa-www-dev`, at dev.pa.hccs.dev (`wrangler deploy --env dev`).
 name = "pa-www"
 main = "worker/index.ts"
@@ -10,9 +10,16 @@ compatibility_date = "2025-04-01"
 # Keep the workers.dev addresses (and version preview URLs) alongside custom domains; wrangler turns them off once
 # `routes` exist. Envs inherit this.
 workers_dev = true
-# Workers Custom Domains: deploying creates each one's DNS record and certificate. Envs inherit `routes` unless they set
-# their own, as `env.dev` does.
-routes = [{ pattern = "pa.hccs.dev", custom_domain = true }]
+# Envs inherit `routes` unless they set their own, as `env.dev` does.
+# - pa.hccs.dev: a Workers Custom Domain; deploying creates its DNS record and certificate.
+# - path.hudcostreets.org: hudcostreets.org's DNS is at Squarespace, so it can't be a Custom Domain. It's a Cloudflare
+#   for SaaS custom hostname on `hccs.dev` instead, CNAMEd (at Squarespace) to `pa-saas.hccs.dev`, a proxied
+#   `AAAA 100::` record; this zone route sends it to the Worker. The custom hostname and that record were added once,
+#   in the dashboard: this token has no DNS or SSL permissions on the zone, which crashes shares.
+routes = [
+    { pattern = "pa.hccs.dev", custom_domain = true },
+    { pattern = "path.hudcostreets.org/*", zone_name = "hccs.dev" },
+]
 
 [dev]
 port = 8859
