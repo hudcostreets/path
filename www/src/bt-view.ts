@@ -279,18 +279,20 @@ export function trafficTitle(mode: BtMode, stackBy: StackBy): string {
 export const MONTHLY_TITLE = "Monthly traffic, by month"
 
 /** The by-month plot's years: each a count per calendar month (0 where none), less years without any. */
-export function monthlyByYear(rows: readonly TrafficRow[], crossings: readonly string[], types: readonly string[]): { year: number, y: number[] }[] {
+/** Each year's monthly totals; `null` for a month not reported (yet): no bar, and a gap in a line. */
+export function monthlyByYear(rows: readonly TrafficRow[], crossings: readonly string[], types: readonly string[]): { year: number, y: (number | null)[] }[] {
   const activeCrossings = crossings.length > 0 ? crossings : CROSSINGS
   const activeTypes = types.length > 0 ? types : VEHICLE_TYPES
-  const sums = new Map<number, number[]>()
+  const sums = new Map<number, (number | null)[]>()
   for (const r of rows) {
     if (!activeCrossings.includes(r.crossing) || !activeTypes.includes(r.type)) continue
     let ys = sums.get(r.year)
-    if (!ys) sums.set(r.year, ys = new Array(12).fill(0))
-    ys[MONTH_ORDER[r.month] - 1] += r.count
+    if (!ys) sums.set(r.year, ys = new Array(12).fill(null))
+    const i = MONTH_ORDER[r.month] - 1
+    ys[i] = (ys[i] ?? 0) + r.count
   }
   return [...sums.entries()]
     .sort(([a], [b]) => a - b)
-    .filter(([, ys]) => ys.some(v => v !== 0))
+    .filter(([, ys]) => ys.some(v => v !== null && v !== 0))
     .map(([year, y]) => ({ year, y }))
 }

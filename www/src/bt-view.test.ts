@@ -103,16 +103,16 @@ describe("ezpassRows / ezpassSeries", () => {
 })
 
 describe("monthlyByYear", () => {
-  it("each year's months (0 where none), for the selected crossings and types", () => {
+  it("each year's months (null where none), for the selected crossings and types", () => {
     expect(monthlyByYear(ROWS, [], [])).toEqual([
       { year: 2019, y: MONTHS.map((_, i) => 1650 + 10 * i) },
       { year: 2020, y: MONTHS.map((_, i) => 1770 + 10 * i) },
-      { year: 2021, y: [1890, 1900, ...Array(10).fill(0)] },
+      { year: 2021, y: [1890, 1900, ...Array(10).fill(null)] },
     ])
     expect(monthlyByYear(ROWS, ["Holland Tunnel"], ["Trucks"])).toEqual([
       { year: 2019, y: Array(12).fill(50) },
       { year: 2020, y: Array(12).fill(50) },
-      { year: 2021, y: [50, 50, ...Array(10).fill(0)] },
+      { year: 2021, y: [50, 50, ...Array(10).fill(null)] },
     ])
   })
 })

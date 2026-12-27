@@ -23,8 +23,8 @@ const ALL_RAW = [
 ]
 const ROWS: MonthlyRow[] = monthlyRows(ALL_RAW)
 const WSU = ["weekday", "saturday", "sunday"]
-/** Jan–Dec, with `vs` at the (1-based) months given. */
-const months = (vs: Record<number, number>) => Array.from({ length: 12 }, (_, i) => vs[i + 1] ?? 0)
+/** Jan–Dec, with `vs` at the (1-based) months given, `null` (no data) at the rest. */
+const months = (vs: Record<number, number>) => Array.from({ length: 12 }, (_, i) => vs[i + 1] ?? null)
 
 describe("monthlyRows", () => {
   it("splits the month, and reads each metric × day-type column", () => {

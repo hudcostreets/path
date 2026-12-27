@@ -40,8 +40,8 @@ export interface MonthlySeries {
   /** The year, as the legend names it. */
   name: string
   color: string
-  /** Per calendar month, Jan–Dec; 0 where the data has none. */
-  y: number[]
+  /** Per calendar month, Jan–Dec; `null` where the data has none. */
+  y: (number | null)[]
 }
 
 /** One series per year with data: each month's metric, summed over the stations and the selected day types' columns
@@ -66,8 +66,9 @@ export function monthlySeries(
   const minYear = Math.min(...years)
   const maxYear = Math.max(...years)
   return years.flatMap(year => {
-    const y = Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? 0)
-    if (y.every(v => v === 0)) return []
+    // `null` for a month not reported (yet): no bar, and a gap in a line
+    const y = Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? null)
+    if (y.every(v => !v)) return []
     return [{ year, name: String(year), color: yearColor(year, minYear, maxYear, dark), y }]
   })
 }

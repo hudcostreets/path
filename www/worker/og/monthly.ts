@@ -60,8 +60,8 @@ export function monthlySummary(series: MonthlySeries[], unit: string): string {
     if (!last) return ''
     // A year with data has a month of it (`monthlySeries` drops the rest).
     let i = 11
-    while (i > 0 && !(last.y[i] > 0)) i--
-    const v = last.y[i]
+    while (i > 0 && !last.y[i]) i--
+    const v = last.y[i] ?? 0
     const vs = (year: number) => {
         const base = series.find(s => s.year === year)?.y[i]
         return base ? `${signedPct(v / base - 1, 1)} vs ${monthYear(i, year)}` : null
@@ -71,7 +71,7 @@ export function monthlySummary(series: MonthlySeries[], unit: string): string {
     let peak = { year: last.year, i, v }
     for (const s of series) {
         s.y.forEach((y, j) => {
-            if (y > peak.v) peak = { year: s.year, i: j, v: y }
+            if (y !== null && y > peak.v) peak = { year: s.year, i: j, v: y }
         })
     }
     return `${latest} Highest: ${monthYear(peak.i, peak.year)} (${si(peak.v)}).`
@@ -100,7 +100,7 @@ export function monthlyChart(series: MonthlySeries[]): string {
     const legendItems = series.map(s => ({ label: s.name, color: s.color }))
     const legendW = legendWidth(legendItems.map(it => it.label), LEGEND)
     const chartW = BODY.w - legendW - 28
-    const max = Math.max(0, ...series.flatMap(s => s.y))
+    const max = Math.max(0, ...series.flatMap(s => s.y.filter((y): y is number => y !== null)))
     const xLabelH = LABEL + 14
     const ax = yAxis(max, BODY.x, BODY.y, chartW, BODY.h, LABEL, xLabelH, TICKS)
     const slot = ax.plotW / 12
