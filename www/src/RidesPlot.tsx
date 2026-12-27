@@ -23,7 +23,6 @@ import { DisruptionNotes, noteNum, relevantNotes, useShowNotes, withNotes } from
 import { computeBaselines, noteExclusions } from "./baselines"
 import { MONTHLY_PQT_COLUMNS } from "./monthly-view"
 import { PLOT_NOTES, exclNotesParam } from "./plot-notes"
-import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { NotesButton, TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import { ridesModes, ridesOrderParam, ridesReorder } from "./rides-modes"
@@ -630,10 +629,6 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
     (dragged: string[]) => { if (built) setOrder(ridesReorder(groupBy, order, built.display, dragged)) },
     [built, groupBy, order, setOrder],
   )
-  const legendControls = useLegendControls([
-    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
-  ])
-
   const title = useMemo(() => ridesTitle({ metric, groupBy, baselineYears }), [metric, groupBy, baselineYears])
 
   // Pin = `activeStations.length === 1`. Map full station name → pltly's
@@ -679,7 +674,6 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         onSoloTraceChange={handleSoloTraceChange}
         externalActiveTrace={externalActiveTrace}
         onTraceReorder={onTraceReorder}
-        legendRow={legendControls.legendRow}
         {...notesState.handlers}
         {...plotProps}
       />
@@ -694,7 +688,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
             { value: "daytype", label: "By Day Type" },
             { value: "station", label: "By Station" },
           ]} />
-          {legendControls.inRow}
+          {modes.length > 1 && <ModeToggle modes={modes} value={mode} onChange={setMode} />}
           {metric !== "pct2019" && (
             <Toggle aria-label="Time range" value={effectiveTimeRange} onChange={setTimeRange} options={TIME_RANGES} />
           )}

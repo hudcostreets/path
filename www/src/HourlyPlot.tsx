@@ -204,10 +204,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
     [drawn, groupBy, order, setOrder],
   )
   // Mode and (home only) SOLO / HIGHLIGHT icons, under the legend.
-  const legendControls = useLegendControls([
-    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={mode} onChange={setMode} />,
-    !station && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={mode} />,
-  ])
+  const legendControls = useLegendControls(!station && <LegendModeToggle value={legendMode} onChange={setLegendMode} plotMode={mode} />)
   // The plot area's width sets the tick density, and whether every bar gets a value label.
   const container = useRef<HTMLDivElement>(null)
   const plotWidth = usePlotAreaWidth(container, plotWidthGuess)
@@ -405,6 +402,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
         legendRow={legendControls.legendRow}
         layout={layout}
       />
+      {legendControls.belowPlot}
       <div className="plot-toggles" data-pltly-keep-pin>
         {groupBy !== "direction" && (
           <Toggle aria-label="Direction" value={direction} onChange={setDirection} options={[
@@ -421,7 +419,7 @@ export default function HourlyPlot({ activeStations, onActiveStationsChange, act
           { value: "daytype", label: "By Day Type" },
           { value: "direction", label: "By Direction" },
         ]} />
-        {legendControls.inRow}
+        {modes.length > 1 && <ModeToggle modes={modes} value={mode} onChange={setMode} />}
         {splittable && (
           <WeekendToggle split={splitWeekend} onChange={setSplitWeekend} />
         )}

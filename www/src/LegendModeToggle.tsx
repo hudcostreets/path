@@ -60,12 +60,13 @@ export function UnderLegend({ children }: { children: ReactNode }) {
   )
 }
 
-/** A plot's legend controls (its mode, SOLO / HIGHLIGHT; falsy entries skipped): under the legend on wide screens
- *  (`legendRow`, for the `Plot`), or in the controls row (`inRow`) on narrow ones, where the legend runs horizontally
- *  below the plot. */
-export function useLegendControls(controls: (ReactElement | false | null)[]): { legendRow?: ReactNode, inRow?: ReactNode } {
+/** Controls for what clicking the legend does (SOLO / HIGHLIGHT), kept by the legend, apart from the plot's other
+ *  controls: under its box on wide screens (`legendRow`, for the `Plot`), or, where the legend runs horizontally along
+ *  the figure's bottom (narrow screens), centered under the figure (`belowPlot`, for right after the `Plot`). */
+export function useLegendControls(control: ReactElement | false | null): { legendRow?: ReactNode, belowPlot?: ReactNode } {
   const narrow = useNarrow()
-  const shown = controls.filter(c => !!c)
-  if (!shown.length) return {}
-  return narrow ? { inRow: shown } : { legendRow: <UnderLegend>{shown}</UnderLegend> }
+  if (!control) return {}
+  return narrow
+    ? { belowPlot: <div className="below-legend" data-pltly-keep-pin>{control}</div> }
+    : { legendRow: <UnderLegend>{control}</UnderLegend> }
 }

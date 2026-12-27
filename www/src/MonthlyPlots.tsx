@@ -3,7 +3,6 @@ import { parquetRead } from "hyparquet"
 import { type PlotMode, modeParam, resolveMode } from "pltly/core"
 import { useEffect, useMemo, useState } from "react"
 import { useUrlState } from "use-prms"
-import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import {
   MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
@@ -57,9 +56,6 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
   // Grouped bars or a line per year (`?mm`)
   const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
   const mode = resolveMode(modeReq, BY_MONTH_MODES)
-  const legendControls = useLegendControls([
-    <ModeToggle key="mode" modes={BY_MONTH_MODES} value={mode} onChange={setMode} />,
-  ])
   const style = useMemo(() => activeStyle(mode), [mode])
 
   const plotData = useMemo(() => {
@@ -94,7 +90,6 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
         data={plotData ?? undefined}
         onActiveTraceChange={setActiveYear}
         activeStyle={style}
-        legendRow={legendControls.legendRow}
         layout={{
           ...(mode === "group" ? { barmode: "group" as const } : {}),
           xaxis: {
@@ -105,7 +100,9 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
           legend: COMPACT_LEGEND,
         }}
       />
-      {legendControls.inRow && <div className="plot-toggles">{legendControls.inRow}</div>}
+      <div className="plot-toggles">
+        <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
+      </div>
     </div>
   )
 }

@@ -7,7 +7,6 @@ import { boolParam, useUrlState } from "use-prms"
 import { DAY_TYPES, MONTHLY_COLS, WEEKEND, dayTypesParam } from "./dayTypes"
 import { DayTypeDropdown } from "./DayTypeDropdown"
 import HourlyPlot from "./HourlyPlot"
-import { useLegendControls } from "./LegendModeToggle"
 import { ModeToggle } from "./ModeToggle"
 import { NotesButton, TIME_RANGES, Toggle, WeekendToggle } from "./Toggle"
 import MonthlyPlots from "./MonthlyPlots"
@@ -288,9 +287,6 @@ function StationView({ info }: { info: StationInfo }) {
     (dragged: string[]) => { if (rides) setOrder(ridesReorder("daytype", order, rides.display, dragged)) },
     [rides, order, setOrder],
   )
-  const legendControls = useLegendControls([
-    modes.length > 1 && <ModeToggle key="mode" modes={modes} value={ridesMode} onChange={setMode} />,
-  ])
   const rank = useMemo(() => {
     if (!processed || !dayTypes.length) return null
     const r = buildRank(processed, station, dayTypes)
@@ -359,7 +355,6 @@ function StationView({ info }: { info: StationInfo }) {
           title={stationRidesTitle(metric)}
           subtitle={stationRidesSubtitle(ridesMode, dayTypes)}
           onTraceReorder={onTraceReorder}
-          legendRow={legendControls.legendRow}
           {...notesState.handlers}
           {...(rides ? { data: rides.data, layout: rides.layout } : {})}
         />
@@ -369,7 +364,7 @@ function StationView({ info }: { info: StationInfo }) {
             { value: "total", label: "Total" },
           ]} />
           <Toggle aria-label="Time range" value={timeRange} onChange={setTimeRange} options={TIME_RANGES} />
-          {legendControls.inRow}
+          {modes.length > 1 && <ModeToggle modes={modes} value={ridesMode} onChange={setMode} />}
         </div>
       </div>
 

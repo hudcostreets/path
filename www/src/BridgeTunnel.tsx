@@ -141,12 +141,9 @@ function TrafficPlot({
   const plotModes: PlotMode[] = isTraffic ? ["stack", "lines"] : ["lines"]
   const plotMode = resolveMode(plotModeReq, plotModes)
   const stacked = plotMode === "stack"
-  // The plot's mode, and SOLO / HIGHLIGHT (traffic and % of 2019): icons under the legend, or (a horizontal legend, on
-  // narrow screens) in the controls.
-  const legendControls = useLegendControls([
-    plotModes.length > 1 && <ModeToggle key="mode" modes={plotModes} value={plotMode} onChange={setPlotMode} />,
-    (isTraffic || isVs2019) && <LegendModeToggle key="legend" value={legendMode} onChange={setLegendMode} plotMode={plotMode} />,
-  ])
+  // The legend's series: crossings or vehicle types (`?g`); E-ZPass rates are only by crossing.
+  const dim: StackBy = isEZPass ? "crossing" : stackBy
+  const legendControls = useLegendControls(<LegendModeToggle value={legendMode} onChange={setLegendMode} plotMode={plotMode} />)
 
   // `selected` is the URL-bound canonical state for each dim; `active` is
   // "what to actually use" (falls back to all when nothing is selected).
@@ -178,19 +175,19 @@ function TrafficPlot({
   const transientTraceName = hoverTraceName ?? activeTraceName
   const effectiveCrossings = useMemo(() => {
     if (externalHoverCrossing) return [externalHoverCrossing]
-    if (transientTraceName && stackBy === "crossing") {
+    if (transientTraceName && dim === "crossing") {
       const full = ABBREV_TO_CROSSING[transientTraceName]
       if (full) return [full]
     }
     return activeCrossings
-  }, [externalHoverCrossing, transientTraceName, stackBy, activeCrossings])
+  }, [externalHoverCrossing, transientTraceName, dim, activeCrossings])
   const effectiveTypes = useMemo(() => {
-    if (transientTraceName && stackBy === "vehicle") {
+    if (transientTraceName && dim === "vehicle") {
       const full = ABBREV_TO_TYPE[transientTraceName]
       if (full) return [full]
     }
     return activeTypes
-  }, [transientTraceName, stackBy, activeTypes])
+  }, [transientTraceName, dim, activeTypes])
 
   useEffect(() => {
     onEffectiveChange?.({ crossings: effectiveCrossings, types: effectiveTypes })
@@ -203,7 +200,7 @@ function TrafficPlot({
   // HIGHLIGHT mode: pltly's solo follows transient activeTraceName.
   const soloTrace = useMemo<string | null>(() => {
     if (legendMode === "highlight") return activeTraceName
-    if (stackBy === "crossing") {
+    if (dim === "crossing") {
       return selectedCrossings.length === 1
         ? CROSSING_ABBREV[selectedCrossings[0]] ?? null
         : null
@@ -211,7 +208,7 @@ function TrafficPlot({
     return selectedTypes.length === 1
       ? VEHICLE_TYPE_ABBREV[selectedTypes[0]] ?? null
       : null
-  }, [legendMode, stackBy, selectedCrossings, selectedTypes, activeTraceName])
+  }, [legendMode, dim, selectedCrossings, selectedTypes, activeTraceName])
 
   const handleSoloTraceChange = useCallback((name: string | null) => {
     if (legendMode === "highlight") {
@@ -223,18 +220,18 @@ function TrafficPlot({
     // state as dropdown "Only X" / dropdown checkbox. Re-clicking the
     // currently-solo'd LI clears the narrowing (pltly emits `null`).
     if (name === null) {
-      if (stackBy === "crossing") setSelectedCrossings([...CROSSINGS])
+      if (dim === "crossing") setSelectedCrossings([...CROSSINGS])
       else setSelectedTypes([...VEHICLE_TYPES])
       return
     }
-    if (stackBy === "crossing") {
+    if (dim === "crossing") {
       const full = ABBREV_TO_CROSSING[name]
       if (full) setSelectedCrossings([full])
     } else {
       const full = ABBREV_TO_TYPE[name]
       if (full) setSelectedTypes([full])
     }
-  }, [legendMode, stackBy, setSelectedCrossings, setSelectedTypes])
+  }, [legendMode, dim, setSelectedCrossings, setSelectedTypes])
 
   const plotProps = useMemo(() => {
     if (isEZPass) {
@@ -350,11 +347,12 @@ function TrafficPlot({
         soloTrace={soloTrace}
         onSoloTraceChange={handleSoloTraceChange}
         onHoverTraceChange={setHoverTraceName}
-        externalActiveTrace={stackBy === "crossing" ? externalHoverAbbrev : null}
+        externalActiveTrace={dim === "crossing" ? externalHoverAbbrev : null}
         disableSoloDismiss
         legendRow={legendControls.legendRow}
         {...plotProps as any}
       />
+      {legendControls.belowPlot}
       <div className="plot-toggles">
         <Toggle aria-label="Metric" value={mode} onChange={setMode} options={[
           { value: "traffic", label: "Traffic" },
@@ -370,7 +368,7 @@ function TrafficPlot({
         {!isVs2019 && !isEZPass && (
           <Toggle aria-label="Time range" value={timeRange} onChange={setTimeRange} options={TIME_RANGES} />
         )}
-        {legendControls.inRow}
+        {plotModes.length > 1 && <ModeToggle modes={plotModes} value={plotMode} onChange={setPlotMode} />}
         <MultiSelect
           label="Crossings"
           panelProps={keepPinPanel}
@@ -448,9 +446,6 @@ function BTMonthlyPlot({
   // Grouped bars or a line per year (`?mm`)
   const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
   const mode = resolveMode(modeReq, BY_MONTH_MODES)
-  const legendControls = useLegendControls([
-    <ModeToggle key="mode" modes={BY_MONTH_MODES} value={mode} onChange={setMode} />,
-  ])
   // Aggregate allRows by year + calendar month, filtered by crossings/types
   const plotData = useMemo(() => {
     if (!allRows) return null
@@ -490,13 +485,14 @@ function BTMonthlyPlot({
         disableLegendHover
         disableSoloTrace
         onActiveTraceChange={setActiveYear}
-        legendRow={legendControls.legendRow}
         layout={{
           ...(mode === "group" ? { barmode: "group" as const } : {}),
           legend: COMPACT_LEGEND,
         }}
       />
-      {legendControls.inRow && <div className="plot-toggles">{legendControls.inRow}</div>}
+      <div className="plot-toggles">
+        <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
+      </div>
     </div>
   )
 }

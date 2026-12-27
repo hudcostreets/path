@@ -19,10 +19,10 @@ test.describe('Focus ring', () => {
   test('rings controls focused by keyboard, not by click', async ({ page }) => {
     await page.goto('/station/grove-street')
     const notes = await outlines(page, page.getByRole('button', { name: 'Notes', exact: true }))
-    // The hourly plot's mode icons, under its legend (wide screens only).
-    await page.setViewportSize({ width: 1280, height: 900 })
+    // The hourly plot's mode icons, in its controls row
     await page.goto('/?p=h')
-    const stack = page.locator('.under-legend .mode-toggle').first().getByRole('radio', { name: 'Stacked', exact: true })
+    const hourly = page.locator(`xpath=(//*[@id='hourly']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+    const stack = hourly.locator('.plot-toggles .mode-toggle').getByRole('radio', { name: 'Stacked', exact: true })
     await stack.waitFor({ timeout: 20_000 })
     const mode = await outlines(page, stack, stack.locator('xpath=ancestor::label[1]'))
     // Both are tk-toggle's (`ToggleButton`, `Toggle`), whose keyboard ring is a solid outline

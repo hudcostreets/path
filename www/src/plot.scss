@@ -790,8 +790,8 @@ html.clean {
   position: relative;
   height: 0;
 }
-// Legend controls (`UnderLegend`): as wide as the legend (or its widest group); mode and SOLO / HIGHLIGHT share a row
-// when they fit, else each takes a full-width row. Buttons split their group's width.
+// SOLO / HIGHLIGHT under the legend (`UnderLegend`): as wide as the legend (or the toggle, if wider), its buttons
+// splitting that width.
 .under-legend {
   position: absolute;
   z-index: 1;
@@ -805,6 +805,19 @@ html.clean {
   .tk-tg-option {
     flex: 1;
     &, &[data-icon] { padding: 3px 6px; }
+  }
+  .tk-tg-icon {
+    height: auto;
+  }
+}
+// SOLO / HIGHLIGHT on narrow screens (`useLegendControls`' `belowPlot`): centered under the figure, so under its
+// legend, which runs along the figure's bottom, centered too.
+.below-legend {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+  .tk-tg-option {
+    &, &[data-icon] { padding: 3px 8px; }
   }
   .tk-tg-icon {
     height: auto;
