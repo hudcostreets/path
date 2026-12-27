@@ -1,0 +1,19 @@
+# Archives PATH's live arrival predictions (`ridepath.json`) to R2, one object a minute. See `specs/live-trains.md`.
+name = "path-live"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+# Public at https://data.pa.hccs.dev/live/…
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "path"
+
+[dev]
+port = 8862
+
+[observability]
+enabled = true
