@@ -89,9 +89,10 @@ type PlotOwnProps = {
   extraMarginLeft?: number
 }
 
-/** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, in rows that
- *  balance and fill the figure's width (pltly's `rows`): at 412 px, 15 years go 5 a row, and 6 crossings 3. */
-export const COMPACT_LEGEND = { itemwidth: 12, itemtextgap: 4, rows: 'fill' } as const
+/** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in
+ *  balanced rows of columns as wide as the widest item, so the swatches line up (pltly's `rows`): at 412 px, 15 years go
+ *  5 a row, and 6 crossings 3. */
+export const COMPACT_LEGEND = { itemwidth: 12, itemtextgap: 4, rows: 'balanced' } as const
 
 /** Track `window.innerWidth < threshold` as reactive React state. Subscribes
  *  via `matchMedia` — which DevTools responsive-mode toggles fire reliably,
