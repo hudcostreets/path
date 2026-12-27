@@ -130,7 +130,8 @@ test.describe('legend controls', () => {
     expect(await marks(monthly)).toEqual({ bars: years, scatter: 0 })
     await monthly.getByRole('radio', { name: 'Lines', exact: true }).click()
     await expect(page).toHaveURL(/[?&]mm=l(&|$)/)
-    await expect.poll(() => marks(monthly)).toEqual({ bars: 0, scatter: years })
+    // A line per year, and the months' mean
+    await expect.poll(() => marks(monthly)).toEqual({ bars: 0, scatter: years + 1 })
   })
 })
 

@@ -9,7 +9,7 @@ import {
   monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
-import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, barsAsLine, hovertemplate, isDark, url, useDark } from "./plot-utils"
+import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, byMonthLayout, byMonthTraces, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import type { Trace } from "pltly/svg"
 
 // The active year's styling (its bars narrowed, or its line widened, with
@@ -68,7 +68,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       marker: { color },
       hovertemplate,
     }) as Trace)
-    return mode === "lines" ? bars.map(barsAsLine) : bars
+    return byMonthTraces(bars, mode, dark)
   }, [allRows, stations, dayTypes, metric, dark, mode])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
@@ -91,7 +91,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
         onActiveTraceChange={setActiveYear}
         activeStyle={style}
         layout={{
-          ...(mode === "group" ? { barmode: "group" as const } : {}),
+          ...byMonthLayout(mode),
           xaxis: {
             tickmode: "array" as const,
             tickvals: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],

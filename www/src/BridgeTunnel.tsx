@@ -12,7 +12,7 @@ import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, barsAsLine, blendAvgColor, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, blendAvgColor, byMonthLayout, byMonthTraces, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -425,6 +425,8 @@ function highlightTraces(data: Trace[], activeTrace: string | null, mode: PlotMo
         cliponaxis: false,
       } as Trace
     }
+    // The months' mean (no legend item) stays as it is
+    if (trace.showlegend === false) return trace
     return { ...trace, opacity: 0.3, zorder: 1 } as Trace
   })
 }
@@ -461,7 +463,7 @@ function BTMonthlyPlot({
       marker: { color: yearColor(year, minYear, maxYear, dark) },
       hovertemplate,
     }) as Trace)
-    return mode === "lines" ? bars.map(barsAsLine) : bars
+    return byMonthTraces(bars, mode, dark)
   }, [allRows, crossings, types, dark, mode])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
@@ -486,7 +488,7 @@ function BTMonthlyPlot({
         disableSoloTrace
         onActiveTraceChange={setActiveYear}
         layout={{
-          ...(mode === "group" ? { barmode: "group" as const } : {}),
+          ...byMonthLayout(mode),
           legend: COMPACT_LEGEND,
         }}
       />

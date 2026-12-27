@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
-import { type AnnotationLayout, type Layout, type Trace, figureOf } from "pltly/svg"
+import { type AnnotationLayout, type Layout, type Trace, figureOf, groupMeans } from "pltly/svg"
 
 import { FADE_OPACITY, type PlotMode } from 'pltly/core'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
@@ -97,6 +97,35 @@ export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
 export function barsAsLine(trace: Trace): Trace {
   const { marker, ...rest } = trace as Trace & { marker: { color: string } }
   return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
+}
+
+/** Years left out of the by-month plots' monthly means: PATH ridership collapsed in 2020–21, and bridge and tunnel
+ *  traffic dipped with it. */
+export const MEAN_SKIPPED_YEARS = ['2020', '2021']
+
+/** A by-month plot's traces in its mode (from a bar trace per year, named for it), with each month's mean over the years
+ *  but `MEAN_SKIPPED_YEARS`: grouped, a line across each month's bars (pltly's `groupmeans`, in `byMonthLayout`); as
+ *  lines, a dotted line through the means. */
+export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Trace[] {
+  const counted = bars.map(t => MEAN_SKIPPED_YEARS.includes(String(t.name)) ? { ...t, groupmean: false } : t)
+  if (mode !== 'lines') return counted
+  const means = groupMeans(counted)
+  return [...bars.map(barsAsLine), {
+    name: 'avg (excl. 2020–21)',
+    type: 'scatter',
+    mode: 'lines',
+    x: means.map(m => m.pos),
+    y: means.map(m => m.mean),
+    line: { color: dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)', width: 3, dash: 'dot' },
+    showlegend: false,
+    hovertemplate,
+  } as Trace]
+}
+
+/** A by-month plot's layout for `byMonthTraces`: grouped bars with their months' mean lines, the mean in the hover box's
+ *  title. */
+export function byMonthLayout(mode: PlotMode): Partial<Layout> {
+  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: 'avg %{groupmean:,.0f} (excl. 2020–21)' } } : {}
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in
