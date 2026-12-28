@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readdirSync, statSync, readFileSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { gzipSync } from 'zlib'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const budgets = JSON.parse(readFileSync(join(__dirname, 'budgets.json'), 'utf-8'))
@@ -11,7 +12,27 @@ const budgets = JSON.parse(readFileSync(join(__dirname, 'budgets.json'), 'utf-8'
 test.describe('Bundle size budgets', () => {
   const assetsDir = join(__dirname, '../dist/assets')
 
-  test('JS bundle size', () => {
+  // What every visit downloads before anything renders: `index.html`'s entry script and the chunks it preloads,
+  // gzipped (as served; Cloudflare's zstd is about as small). Lazy chunks (routes, the stations map, pdf.js, …) don't
+  // count, so moving code into one lowers this.
+  test('First-load JS size (gzipped)', () => {
+    let html: string
+    try {
+      html = readFileSync(join(__dirname, '../dist/index.html'), 'utf-8')
+    } catch {
+      test.skip(true, 'dist/ not built — run `pnpm build` first')
+      return
+    }
+    const srcs = [...html.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"|<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)].map(m => m[1] ?? m[2])
+    expect(srcs.length).toBeGreaterThan(0)
+    const gz = srcs.reduce((sum, src) => sum + gzipSync(readFileSync(join(__dirname, '../dist', src)), { level: 9 }).length, 0)
+    const kb = Math.round(gz / 1024)
+    console.log(`  First-load JS: ${kb}KB gzipped, ${srcs.length} file(s) (budget: ${budgets.entry_js_gzip_kb}KB)`)
+    expect(kb).toBeLessThan(budgets.entry_js_gzip_kb)
+  })
+
+  // Every chunk, lazy ones included, uncompressed: a looser cap on what the site ships.
+  test('Total JS size', () => {
     let totalSize = 0
     try {
       const jsFiles = readdirSync(assetsDir).filter(f => f.endsWith('.js'))
@@ -21,8 +42,8 @@ test.describe('Bundle size budgets', () => {
       return
     }
     const kb = Math.round(totalSize / 1024)
-    console.log(`  JS bundle: ${kb}KB (budget: ${budgets.js_bundle_kb}KB)`)
-    expect(kb).toBeLessThan(budgets.js_bundle_kb)
+    console.log(`  Total JS: ${kb}KB (budget: ${budgets.js_total_kb}KB)`)
+    expect(kb).toBeLessThan(budgets.js_total_kb)
   })
 
   test('CSS bundle size', () => {
