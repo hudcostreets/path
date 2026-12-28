@@ -107,7 +107,8 @@ export const ROUTE_METAS: RouteMeta[] = [
     title: `PATH Trains, Live${SITE_SUFFIX}`,
     description: 'Every PATH train on a map, placed from the Port Authority\'s arrival predictions, updated every few seconds.',
     ogTitle: 'PATH Trains, Live',
-    ogImage: HOME.ogImage,
+    // A moment's trains on the map (`scripts/capture-og.ts`, DVX-tracked as `og-live.jpg`); JPG, as tiles dominate.
+    ogImage: `${ORIGIN}/og-live.jpg`,
   },
   {
     path: '/station',

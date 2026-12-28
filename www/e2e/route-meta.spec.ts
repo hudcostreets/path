@@ -133,6 +133,7 @@ test.describe('served HTML has per-route meta', () => {
       ['/og.png', 200, 'image/png'],
       ['/og-bt.png', 200, 'image/png'],
       ['/og-map.jpg', 200, 'image/jpeg'],
+      ['/og-live.jpg', 200, 'image/jpeg'],
     ])
   })
 })

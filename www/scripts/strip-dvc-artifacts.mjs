@@ -5,7 +5,7 @@
 // into `dist/` are dead weight. Also strip every `.dvc` sidecar copied along.
 //
 // Keep-list: files that must be served from `path.hudcostreets.org` directly.
-//   - `og.png`, `og-bt.png`, `og-map.jpg`: social-media OG fetchers hit the
+//   - `og.png`, `og-bt.png`, `og-map.jpg`, `og-live.jpg`: social-media OG fetchers hit the
 //     canonical URL, not S3.
 // The pie-map .gif/.mp4 used to be here too, but they now live at stable
 // `s3://hudcostreets/path/pie-map-24h.{gif,mp4}` URLs (published by the
@@ -23,6 +23,7 @@ const KEEP = new Set([
   'og.png',
   'og-bt.png',
   'og-map.jpg',
+  'og-live.jpg',
 ])
 
 async function main() {

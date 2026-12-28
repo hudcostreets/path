@@ -1,15 +1,16 @@
 #!/usr/bin/env -S npx tsx
 /**
- * Capture 1200×630 `og:image` PNGs by screenshotting live routes at
- * `?clean` (chrome hidden). Writes to `www/public/og-<slug>.png`; each
- * output is DVX-tracked and referenced from `src/route-meta.ts`.
+ * Capture 1200×630 `og:image`s by screenshotting live routes at
+ * `?clean` (chrome hidden). Writes to `www/public/og-<slug>.png` (or `.jpg`,
+ * per `format`); each output is DVX-tracked and referenced from
+ * `src/route-meta.ts`.
  *
  * Playwright-based (vs. plotly-Python for `og.png`) because the target
  * routes render maps + Leaflet tiles + station pies — nontrivial to
  * reproduce server-side.
  *
  * Usage:
- *   npx tsx scripts/capture-og.ts               # default: /bt and /map
+ *   npx tsx scripts/capture-og.ts               # default: /bt, /map and /live
  *   npx tsx scripts/capture-og.ts --port 8858
  *   npx tsx scripts/capture-og.ts --route /bt   # single route
  */
@@ -37,6 +38,10 @@ type RouteSpec = {
   settleMs: number
   // Optional extra URL params (`?clean` is always included).
   extraParams?: string
+  // JPG (q85) where map tiles dominate: about half PNG's size, no visible loss.
+  format?: 'png' | 'jpg'
+  // The card's own layout, styled in before the page's scripts lay it out (so a map fits its stations to the card).
+  css?: string
 }
 
 const ROUTES: RouteSpec[] = [
@@ -54,6 +59,29 @@ const ROUTES: RouteSpec[] = [
     readySelector: '.station-pie',
     settleMs: 2500,
     extraParams: '&ym=25-01,25-12',  // freeze the range so the preview is stable
+  },
+  {
+    path: '/live',
+    slug: 'live',
+    // Trains placed from `/api/live`'s predictions; then the tiles settle.
+    readySelector: '.live-train',
+    settleMs: 2500,
+    format: 'jpg',
+    // The map fills the card, the title over its top left, its trains a bit bigger; no train count (its "as of" time
+    // would date the card), note, table or zoom buttons.
+    // (`html`-prefixed: the page's own styles load later, with its chunk.)
+    css: `
+      html #root { width: 100%; max-width: none; }
+      html .live-page { max-width: none; margin: 0; padding: 0; position: relative; }
+      html .live-train span { width: 20px; height: 20px; margin: -3px; border-width: 3px; }
+      html .live-map { aspect-ratio: auto; height: ${HEIGHT}px; max-height: none; border-radius: 0; }
+      html .live-status, html .live-note, html .live-trains, html .leaflet-control-zoom { display: none !important; }
+      html.clean .live-page h1 { display: block !important; }
+      html .live-page h1 {
+        position: absolute; top: 22px; left: 24px; z-index: 1000; margin: 0; padding: 4px 14px; border-radius: 8px;
+        background: rgba(26, 26, 46, .85); font-size: 2.6rem;
+      }
+    `,
   },
 ]
 
@@ -77,11 +105,19 @@ async function capture(spec: RouteSpec) {
       viewport: { width: WIDTH, height: HEIGHT },
       colorScheme: 'dark',
     })
+    if (spec.css) {
+      await page.addInitScript(css => document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = css
+        document.head.append(style)
+      }), spec.css)
+    }
     await page.goto(url, { waitUntil: 'load' })
     await page.waitForSelector(spec.readySelector, { timeout: 20_000 })
     await page.waitForTimeout(spec.settleMs)
-    const out = join(OUT, `og-${spec.slug}.png`)
-    await page.screenshot({ path: out, fullPage: false })
+    const jpg = spec.format === 'jpg'
+    const out = join(OUT, `og-${spec.slug}.${jpg ? 'jpg' : 'png'}`)
+    await page.screenshot({ path: out, fullPage: false, ...jpg ? { type: 'jpeg' as const, quality: 85 } : {} })
     console.log(`  → ${out}`)
   } finally {
     await browser.close()
