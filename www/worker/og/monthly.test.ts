@@ -30,8 +30,8 @@ function meta(q: string, station?: typeof GROVE) {
     return monthlyMeta(p, monthlySeries(ROWS, p))
 }
 
-const MEAN = 'rgba(230,237,243,0.9)'
-const UNDER = 'rgba(13,17,23,0.6)'
+const MEAN = '#e6edf3'
+const UNDER = 'rgba(13,17,23,0.8)'
 
 /** The SVG's polylines: stroke, width, dash, point count, and whether flat (every point's y the same). */
 function polylines(svg: string) {
@@ -158,7 +158,7 @@ describe('monthlyChart', () => {
         const nov = (year: string) => bars.slice(1, 5).find(b => b.year === year)!
         const baseY = nov('2019').y + nov('2019').h
         const y37k = baseY - nov('2019').h * 37 / 45
-        const [line] = [...svg.matchAll(/<polyline points="([^"]+)" [^>]*stroke="rgba\(230/g)].map(m => m[1].split(' ').map(pt => pt.split(',').map(Number)))
+        const [line] = [...svg.matchAll(/<polyline points="([^"]+)" [^>]*stroke="#e6edf3"/g)].map(m => m[1].split(' ').map(pt => pt.split(',').map(Number)))
         const expected = [[nov('2025').x + nov('2025').w / 2, y37k], [nov('2026').x + nov('2026').w / 2, y37k]]
         line.forEach((pt, i) => pt.forEach((v, j) => expect(v).toBeCloseTo(expected[i][j], 0)))
         const texts = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1])

@@ -17,7 +17,7 @@ import { countMetric, metricParam } from '../../src/rides-view'
 import { si, signedPct } from '../../src/si'
 import { type StationInfo, stationsParam } from '../../src/stations'
 import { type CardMeta, type DrawnCard, scopeLabel, sourceLabel } from './common'
-import { BODY, type LegendItem, MUTED, card, circle, legendColumn, legendWidth, polyline, rect, text, yAxis } from './svg'
+import { BODY, INK, type LegendItem, MUTED, card, circle, legendColumn, legendWidth, polyline, rect, text, yAxis } from './svg'
 
 /** The monthly plot's URL state on a page: what the page's `useUrlState` hooks decode. */
 export interface MonthlyParams {
@@ -120,8 +120,8 @@ const TICKS = 10
 
 /** The means, as the page draws them: pltly's `groupmeans` default (the font's color, over the background's) over each
  *  month's bars, or a dotted line through the months. */
-const MEAN = 'rgba(230,237,243,0.9)'
-const MEAN_UNDER = 'rgba(13,17,23,0.6)'
+const MEAN = INK
+const MEAN_UNDER = 'rgba(13,17,23,0.8)'
 const MEAN_DOTS = '1 6'
 
 /** The runs of 2+ consecutive months with values, as `[month, value]`s: a line's segments (a lone month is only its
