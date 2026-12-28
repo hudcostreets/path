@@ -143,7 +143,6 @@ export function Plot(
     [narrow, extraMarginLeft],
   )
   const userLayout = props.layout
-  const dark = useDark()
   // Memoize the computed layout so its identity depends only on `userLayout`: a new layout object on every re-render of
   // this wrapper would re-lay out the plot on every hover.
   const mergedLayout = useMemo<Layout>(() => {
@@ -152,7 +151,6 @@ export function Plot(
     return {
       margin,
       hovermode: "x unified" as const,
-      hoverlabel: dark ? { bgcolor: "#2a2a3e", bordercolor: "#8a8ab8", font: { color: "#e4e4e4" } } : undefined,
       // No drag-zoom or pan, on any axis.
       // A legend in the bottom margin overlaps the x tick labels unless they claim their own margin
       xaxis: { fixedrange: true, ...xaxisIn, ...(filledRows ? { automargin: true } : {}) },
@@ -167,7 +165,7 @@ export function Plot(
           : { ...legendIn },
       ...rest,
     }
-  }, [narrow, userLayout, margin, dark])
+  }, [narrow, userLayout, margin])
   if (!props.data) {
     return <>
       {h2}
