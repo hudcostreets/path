@@ -84,7 +84,7 @@ describe('pageCard', () => {
         ])
     })
 
-    it('cards the monthly plot: `s`, `d`, `m` where it\'s total (percent of 2019 leaves the plot at avg), and `mm` where it\'s lines', () => {
+    it('cards the monthly plot: `s`, `d`, `m` where it\'s total (percent of 2019 leaves the plot at avg), `mm` where it\'s lines, and `ma` where it\'s not every year', () => {
         expect([
             urls('/?p=m'),
             urls('/?p=monthly&m=t&s=go&hx=w&ym=25-06,26-05'),
@@ -92,12 +92,16 @@ describe('pageCard', () => {
             urls('/?m=a&d=wsu&p=m'),
             urls('/?p=m&mm=l&m=t'),
             urls('/?mm=g&p=m'),
+            urls('/?p=m&ma=5&mm=l'),
+            urls('/?ma=a&p=m'),
         ]).toEqual([
             [`${O}/og/monthly.png`, `${O}/?p=m`],
             [`${O}/og/monthly.png?m=t&s=go`, `${O}/?m=t&p=m&s=go`],
             [`${O}/og/monthly.png?d=wh`, `${O}/?d=wh&p=m`],
             [`${O}/og/monthly.png`, `${O}/?p=m`],
             [`${O}/og/monthly.png?m=t&mm=l`, `${O}/?m=t&mm=l&p=m`],
+            [`${O}/og/monthly.png`, `${O}/?p=m`],
+            [`${O}/og/monthly.png?ma=5&mm=l`, `${O}/?ma=5&mm=l&p=m`],
             [`${O}/og/monthly.png`, `${O}/?p=m`],
         ])
     })
@@ -177,6 +181,7 @@ describe('pageCard', () => {
             urls('/bt?p=t&bm=l&t=r'),
             urls('/bt?p=t&m=v&bm=l'),
             urls('/bt?p=m&mm=l&bm=l'),
+            urls('/bt?p=m&ma=0'),
         ]).toEqual([
             [`${O}/og/bt-traffic.png`, `${O}/bt?p=t`],
             [`${O}/og/bt-traffic.png?c=hl&g=v&t=r&v=ta`, `${O}/bt?c=hl&g=v&p=t&t=r&v=ta`],
@@ -188,6 +193,7 @@ describe('pageCard', () => {
             [`${O}/og/bt-traffic.png?bm=l&t=r`, `${O}/bt?bm=l&p=t&t=r`],
             [`${O}/og/bt-traffic.png?m=v`, `${O}/bt?m=v&p=t`],
             [`${O}/og/bt-monthly.png?mm=l`, `${O}/bt?mm=l&p=m`],
+            [`${O}/og/bt-monthly.png?ma=0`, `${O}/bt?ma=0&p=m`],
         ])
     })
 
@@ -212,13 +218,13 @@ describe('parseCardUrl', () => {
     it('round-trips a card query', () => {
         const cards = {
             hourly: ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', ''],
-            monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc', 'mm=l', 'mm=l&st=wtc'],
+            monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc', 'mm=l', 'mm=l&st=wtc', 'ma=3&st=wtc'],
             'eve-bars': ['', 'd=e&s=-3w&ym=25-01,25-12'],
             rides: ['', 'g=d&m=t&rm=l&s=go&t=p', 'b=1&m=p&x=w', 'm=t&st=wtc', 'g=d&rw', `ro=${RO_S}`],
             recovery: ['st=wtc', 'd=weh&rw&st=grove-street'],
             rank: ['st=harrison', 'd=w&st=harrison'],
             'bt-traffic': ['', 'c=hl&g=v&t=r&v=ta', 'g=v&m=v', 'c=g&m=e', 'bm=l&t=r'],
-            'bt-monthly': ['', 'c=g&v=t', 'c=g&mm=l'],
+            'bt-monthly': ['', 'c=g&v=t', 'c=g&mm=l', 'ma=10&mm=l'],
         }
         for (const [kind, qs] of Object.entries(cards)) {
             const parsed = qs.map(q => {

@@ -8,11 +8,11 @@ import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
 import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode } from "pltly/core"
+import { type LegendMode, MEAN_MODES, type MeanMode, type PlotMode, legendModeParam, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthLayout, byMonthTraces, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -23,7 +23,7 @@ import {
   stackTotals, trafficRows, trafficSeries, trafficTitle, vehicleTypesParam, vs2019Series,
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
-import { ModeToggle } from "./ModeToggle"
+import { MeanToggle, ModeToggle } from "./ModeToggle"
 import { BY_MONTH_MODES } from "./monthly-view"
 
 const REGION_GROUPS: StationGroup[] = [
@@ -449,8 +449,11 @@ function BTMonthlyPlot({
   // Grouped bars or a line per year (`?mm`)
   const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
   const mode = resolveMode(modeReq, BY_MONTH_MODES)
+  // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
+  const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
+  const means = resolveMeanMode(meansReq, MEAN_MODES)
   // Aggregate allRows by year + calendar month, filtered by crossings/types
-  const plotData = useMemo(() => {
+  const figure = useMemo(() => {
     if (!allRows) return null
     const years = monthlyByYear(allRows, crossings, types)
     if (years.length === 0) return null
@@ -464,8 +467,8 @@ function BTMonthlyPlot({
       marker: { color: yearColor(year, minYear, maxYear, dark) },
       hovertemplate,
     }) as Trace)
-    return byMonthTraces(bars, mode, dark)
-  }, [allRows, crossings, types, dark, mode])
+    return byMonthFigure(bars, mode, means, dark)
+  }, [allRows, crossings, types, dark, mode, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -474,8 +477,8 @@ function BTMonthlyPlot({
   }, [activeYear, onActiveYearChange])
 
   const styledData = useMemo(
-    () => plotData ? highlightTraces(plotData, activeYear, mode) : null,
-    [plotData, activeYear, mode],
+    () => figure ? highlightTraces(figure.data, activeYear, mode) : null,
+    [figure, activeYear, mode],
   )
 
   return (
@@ -489,12 +492,13 @@ function BTMonthlyPlot({
         disableSoloTrace
         onActiveTraceChange={setActiveYear}
         layout={{
-          ...byMonthLayout(mode),
+          ...figure?.layout,
           legend: COMPACT_LEGEND,
         }}
       />
       <div className="plot-toggles">
         <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
+        <MeanToggle value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
       </div>
     </div>
   )

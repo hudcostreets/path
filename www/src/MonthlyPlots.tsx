@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
-import { type PlotMode, modeParam, resolveMode } from "pltly/core"
+import { MEAN_MODES, type MeanMode, type PlotMode, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
 import { useEffect, useMemo, useState } from "react"
 import { useUrlState } from "use-prms"
-import { ModeToggle } from "./ModeToggle"
+import { MeanToggle, ModeToggle } from "./ModeToggle"
 import {
   BY_MONTH_MODES, MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
   monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
-import { Plot, COMPACT_LEGEND, byMonthLayout, byMonthTraces, hovertemplate, isDark, url, useDark } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, byMonthFigure, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import type { Trace } from "pltly/svg"
 
 // The active year's styling (its bars narrowed, or its line widened, with
@@ -57,8 +57,11 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
   const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
   const mode = resolveMode(modeReq, BY_MONTH_MODES)
   const style = useMemo(() => activeStyle(mode), [mode])
+  // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
+  const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
+  const means = resolveMeanMode(meansReq, MEAN_MODES)
 
-  const plotData = useMemo(() => {
+  const figure = useMemo(() => {
     if (!allRows) return null
     const bars = monthlySeries(allRows, { stations, dayTypes, metric }, { dark }).map(({ name, color, y }) => ({
       name,
@@ -68,8 +71,8 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       marker: { color },
       hovertemplate,
     }) as Trace)
-    return byMonthTraces(bars, mode, dark)
-  }, [allRows, stations, dayTypes, metric, dark, mode])
+    return byMonthFigure(bars, mode, means, dark)
+  }, [allRows, stations, dayTypes, metric, dark, mode, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -87,11 +90,11 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
         id="monthly"
         title={titleText}
         subtitle={fullSubtitle}
-        data={plotData ?? undefined}
+        data={figure?.data}
         onActiveTraceChange={setActiveYear}
         activeStyle={style}
         layout={{
-          ...byMonthLayout(mode),
+          ...figure?.layout,
           xaxis: {
             tickmode: "array" as const,
             tickvals: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -102,6 +105,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       />
       <div className="plot-toggles">
         <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
+        <MeanToggle value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
       </div>
     </div>
   )

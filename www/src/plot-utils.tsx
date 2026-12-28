@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
-import { type AnnotationLayout, type Layout, type Trace, figureOf, groupMeans } from "pltly/svg"
+import { type AnnotationLayout, type Layout, type Trace, figureOf } from "pltly/svg"
 
-import { FADE_OPACITY, type PlotMode } from 'pltly/core'
+import { FADE_OPACITY, type MeanMode, type PlotMode } from 'pltly/core'
+import { DARK_THEME, LIGHT_THEME, withMeans } from 'pltly/plotly'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { MEAN_LABEL } from './monthly-view'
 import { isDark, useDark } from './ThemeContext'
 
 export { isDark, useDark }
@@ -96,28 +96,18 @@ export function barsAsLine(trace: Trace): Trace {
   return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
 }
 
-/** A by-month plot's traces in its mode (from a bar trace per year), with each month's mean over the years: grouped, a
- *  line across each month's bars (pltly's `groupmeans`, in `byMonthLayout`); as lines, a dotted line through the
- *  means. */
-export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Trace[] {
-  if (mode !== 'lines') return bars
-  const means = groupMeans(bars)
-  return [...bars.map(barsAsLine), {
-    name: MEAN_LABEL,
-    type: 'scatter',
-    mode: 'lines',
-    x: means.map(m => m.pos),
-    y: means.map(m => m.mean),
-    line: { color: dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)', width: 3, dash: 'dot' },
-    showlegend: false,
-    hovertemplate,
-  } as Trace]
-}
-
-/** A by-month plot's layout for `byMonthTraces`: grouped bars with their months' mean lines, the mean in the hover box's
- *  title. */
-export function byMonthLayout(mode: PlotMode): Partial<Layout> {
-  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: 'avg %{groupmean:,.0f}' } } : {}
+/** A by-month plot's figure (from a bar trace per year) in its mode, with its means (`?ma`; pltly's `withMeans`):
+ *  grouped, `groupmeans` over each month's bars, the month's mean in the hover box's title (all years) or each year's
+ *  trailing mean in its row (a window); as lines, a dotted line through the means. */
+export function byMonthFigure(bars: Trace[], mode: PlotMode, means: MeanMode, dark: boolean): { data: Trace[], layout: Partial<Layout> } {
+  const lines = mode === 'lines'
+  const { data, layout } = withMeans(lines ? bars.map(barsAsLine) : bars, {
+    mode: means,
+    plot: lines ? 'lines' : 'group',
+    format: ',.0f',
+    theme: dark ? DARK_THEME : LIGHT_THEME,
+  })
+  return { data: data as Trace[], layout: lines ? layout : { barmode: 'group', ...layout } }
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in

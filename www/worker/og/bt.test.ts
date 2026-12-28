@@ -119,10 +119,11 @@ describe('shareTicks', () => {
 })
 
 describe('btMonthlyParams', () => {
-    it('`?c`, `?v` and `?mm` (lines, else the default grouped bars as `null`)', () => {
-        expect(btMonthlyParams(sp('c=g&v=t&mm=l'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], mode: 'lines' })
+    it('`?c`, `?v`, `?mm` (lines, else the default grouped bars as `null`) and `?ma` (a window or off, else every year as `null`)', () => {
+        expect(btMonthlyParams(sp('c=g&v=t&mm=l&ma=5'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], mode: 'lines', means: '5' })
         expect(['mm=g', 'mm=s', ''].map(q => btMonthlyParams(sp(q)).mode)).toEqual([null, null, null])
-        expect(btMonthlyPageQuery(btMonthlyParams(sp('mm=l&c=g')))).toEqual([['c', 'g'], ['mm', 'l']])
+        expect(['ma=a', 'ma=0', 'ma=4', ''].map(q => btMonthlyParams(sp(q)).means)).toEqual([null, 'off', null, null])
+        expect(btMonthlyPageQuery(btMonthlyParams(sp('mm=l&c=g&ma=0')))).toEqual([['c', 'g'], ['ma', '0'], ['mm', 'l']])
     })
 })
 

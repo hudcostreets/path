@@ -9,18 +9,6 @@ import type { PlotMode } from "pltly/core"
  *  don't sum, so no stack. */
 export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
 
-/** The monthly mean's name: the lines mode's dotted line, and the cards' legend. */
-export const MEAN_LABEL = 'avg'
-
-/** Each month's mean over the series (one per year), missing values left out; `null` for a month none has. pltly's
- *  `groupMeans`, which the page draws, over the same traces. */
-export function monthMeans(series: readonly { y: readonly (number | null)[] }[]): (number | null)[] {
-  return Array.from({ length: 12 }, (_, i) => {
-    const ys = series.map(s => s.y[i]).filter((y): y is number => y !== null && y !== undefined)
-    return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null
-  })
-}
-
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /** The rides plot's `?m=` where it's avg or total; its percent of 2019 leaves this plot at avg (`countMetric`). */

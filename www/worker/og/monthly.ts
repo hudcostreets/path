@@ -1,14 +1,17 @@
 /**
  * The monthly plot's card (`?p=m`, on the home page or a station page): the view a page URL shows (`?s`, `?d`, `?m`,
- * `?mm`, or a station page), its canonical query, its meta, and its SVG. The series come from `src/monthly-view.ts`, which
+ * `?mm`, `?ma`, or a station page), its canonical query, its meta, and its SVG. The series come from `src/monthly-view.ts`, which
  * `MonthlyPlots` draws too.
  */
-import { type PlotMode, modeParam, resolveMode } from 'pltly/core'
+import {
+    MEAN_MODES, type MeanMode, type PlotMode, meanLabel, meanLine, meanParam, meanWindow, modeParam, resolveMeanMode,
+    resolveMode, seriesMeans,
+} from 'pltly/core'
 import { dayTypesParam } from '../../src/dayTypes'
 import { lastMonthsRange } from '../../src/hourly-view'
 import {
-    BY_MONTH_MODES, MEAN_LABEL, MONTH_LABELS, type MonthlyMetric, type MonthlyRow, type MonthlySeries,
-    monthMeans, monthlyDayTypesLabel, monthlySeries, monthlyTitle,
+    BY_MONTH_MODES, MONTH_LABELS, type MonthlyMetric, type MonthlyRow, type MonthlySeries,
+    monthlyDayTypesLabel, monthlySeries, monthlyTitle,
 } from '../../src/monthly-view'
 import { countMetric, metricParam } from '../../src/rides-view'
 import { si, signedPct } from '../../src/si'
@@ -28,6 +31,8 @@ export interface MonthlyParams {
     metric: MonthlyMetric
     /** `?mm`: a line per year, or `null` for the default, grouped bars. */
     mode: PlotMode | null
+    /** `?ma`: a trailing window or none, or `null` for the default, each month's mean over every year. */
+    means: MeanMode | null
 }
 
 const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
@@ -36,6 +41,12 @@ const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
 export function byMonthMode(sp: URLSearchParams): PlotMode | null {
     const mode = resolveMode(modeParam.decode(get(sp, 'mm')), BY_MONTH_MODES)
     return mode === BY_MONTH_MODES[0] ? null : mode
+}
+
+/** A by-month plot's `?ma`, as the page resolves it; `null` for the default (every year). */
+export function byMonthMeans(sp: URLSearchParams): MeanMode | null {
+    const means = resolveMeanMode(meanParam.decode(get(sp, 'ma')), MEAN_MODES)
+    return means === MEAN_MODES[0] ? null : means
 }
 
 /** A page's monthly params from its query (and its station, on a station page). The home page's plot follows the
@@ -48,6 +59,7 @@ export function monthlyParams(sp: URLSearchParams, station?: StationInfo): Month
         dayTypes: dayTypesParam.decode(get(sp, 'd')),
         metric: countMetric(metricParam.decode(get(sp, 'm'))),
         mode: byMonthMode(sp),
+        means: byMonthMeans(sp),
     }
 }
 
@@ -56,6 +68,7 @@ export function monthlyPageQuery(p: MonthlyParams): [string, string][] {
     const pairs: [string, string | undefined][] = [
         ['d', dayTypesParam.encode(p.dayTypes)],
         ['m', metricParam.encode(p.metric)],
+        ['ma', meanParam.encode(p.means)],
         ['mm', modeParam.encode(p.mode)],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
     ]
@@ -105,8 +118,8 @@ const LEGEND = 18
 /** About this many value ticks: the page's density (every 50k, at the default view's ~400k). */
 const TICKS = 10
 
-/** The monthly mean, as the page draws it: pltly's `groupmeans` default (the font's color, over the background's) across
- *  each month's bars, or a dotted line through the months. */
+/** The means, as the page draws them: pltly's `groupmeans` default (the font's color, over the background's) over each
+ *  month's bars, or a dotted line through the months. */
 const MEAN = 'rgba(230,237,243,0.9)'
 const MEAN_UNDER = 'rgba(13,17,23,0.6)'
 const MEAN_DOTS = '1 6'
@@ -122,14 +135,22 @@ function runs(ys: readonly (number | null)[]): [number, number][][] {
     return out.filter(r => r.length > 1)
 }
 
-/** The card's chart: the 12 months, each a group of bars, one per year (oldest first, as the page's), with a line
- *  across each at the month's mean (`monthMeans`); or (`mode` lines) a line per year and a dotted one through the
- *  means. The years' legend beside it, oldest on top, then the mean's. */
-export function monthlyChart(series: MonthlySeries[], mode: PlotMode | null = null): string {
+/** The card's chart: the 12 months, each a group of bars, one per year (oldest first, as the page's), with the means
+ *  (`means`, pltly's `withMeans`): every year's, a line across each month's bars at its mean; a window's, each year's
+ *  trailing mean over its bar, joined to the next year's; or (`mode` lines) a line per year and a dotted one through
+ *  the month's mean (every year), or the latest years' (a window: `meanLine`). The years' legend beside it, oldest on
+ *  top, then the means'. */
+export function monthlyChart(series: MonthlySeries[], mode: PlotMode | null = null, means: MeanMode | null = null): string {
     const lines = mode === 'lines'
-    const means = monthMeans(series)
+    const meanMode = means ?? MEAN_MODES[0]
+    const values = series.map(s => s.y)
+    const line = meanLine(values, meanMode)
+    // Per year, per month: a window's trailing means, over the bars.
+    const trailing = !lines && meanWindow(meanMode) !== undefined ? seriesMeans(values, meanMode) : null
     const legendItems: LegendItem[] = series.map(s => ({ label: s.name, color: s.color, line: lines }))
-    if (means.some(m => m !== null)) legendItems.push({ label: MEAN_LABEL, color: MEAN, line: lines ? { dash: MEAN_DOTS } : {} })
+    if ((trailing?.flat() ?? line).some(m => m !== null)) {
+        legendItems.push({ label: meanLabel(meanMode), color: MEAN, line: lines ? { dash: MEAN_DOTS } : {} })
+    }
     const legendW = legendWidth(legendItems.map(it => it.label), LEGEND)
     const chartW = BODY.w - legendW - 28
     const max = Math.max(0, ...series.flatMap(s => s.y.filter((y): y is number => y !== null)))
@@ -147,7 +168,7 @@ export function monthlyChart(series: MonthlySeries[], mode: PlotMode | null = nu
             for (const run of runs(s.y)) out.push(polyline(at(run), s.color, 3))
             s.y.forEach((y, i) => { if (y !== null) out.push(circle(cx(i), ax.yOf(y), 3.5, s.color)) })
         }
-        for (const run of runs(means)) out.push(polyline(at(run), MEAN, 3, MEAN_DOTS))
+        for (const run of runs(line)) out.push(polyline(at(run), MEAN, 3, MEAN_DOTS))
     } else {
         for (let i = 0; i < 12; i++) {
             series.forEach((s, j) => {
@@ -155,9 +176,22 @@ export function monthlyChart(series: MonthlySeries[], mode: PlotMode | null = nu
                 if (y) out.push(rect(x0(i) + j * w, ax.yOf(y), w, ax.baseY - ax.yOf(y), s.color))
             })
         }
+        // A month's segments: across its bars at its mean, or from each year's trailing mean to the next's.
+        const segments: [number, number][][] = []
+        for (let i = 0; i < 12; i++) {
+            if (trailing) {
+                const bar = (j: number): [number, number] => [x0(i) + (j + 0.5) * w, ax.yOf(trailing[j][i]!)]
+                for (let j = 1; j < series.length; j++) {
+                    if (trailing[j - 1][i] !== null && trailing[j][i] !== null) segments.push([bar(j - 1), bar(j)])
+                }
+            } else {
+                const m = line[i]
+                if (m !== null) segments.push([[x0(i), ax.yOf(m)], [x0(i) + inner, ax.yOf(m)]])
+            }
+        }
         // Every underlay, then every line, as pltly's.
         for (const [color, width] of [[MEAN_UNDER, 6], [MEAN, 3]] as const) {
-            means.forEach((m, i) => { if (m !== null) out.push(polyline([[x0(i), ax.yOf(m)], [x0(i) + inner, ax.yOf(m)]], color, width)) })
+            for (const seg of segments) out.push(polyline(seg, color, width))
         }
     }
     for (let i = 0; i < 12; i++) {
@@ -173,5 +207,5 @@ export function monthlyCard(p: MonthlyParams, rows: MonthlyRow[]): DrawnCard {
     const series = monthlySeries(rows, { stations: p.stations, dayTypes: p.dayTypes, metric: p.metric })
     const meta = monthlyMeta(p, series)
     const source = sourceLabel(lastMonthsRange(rows.map(r => ({ year: r.year, month: r.cal_month })), 1)?.to)
-    return { svg: card({ title: meta.title, subtitle: meta.subtitle, source }, monthlyChart(series, p.mode)), meta }
+    return { svg: card({ title: meta.title, subtitle: meta.subtitle, source }, monthlyChart(series, p.mode, p.means)), meta }
 }
