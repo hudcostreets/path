@@ -249,11 +249,11 @@ _NO_DATA_OP_RE = re.compile(
     r"Latest: .+\. Polled (\d+)x(?:, last .+)? (?:\U0001f9f5|:thread:)"
 )
 
-# A "no new data" log line: "<run URL|Dec 16, 2:50 PM> · No new data", the run link
-# optional. Lines from before Dec '26 end with " (PATH Nov '26, B&T Sep '26)".
-_NO_DATA_LINE_RE = re.compile(
-    r"(?:<[^|>]+\|)?[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M>? \u00b7 No new data"
-)
+# A "no new data" log line as `thrds` reads it back (Markdown; it sends the link as Slack's
+# `<url|text>`): "[Dec 16, 2:50 PM](run URL) · No new data", the run link optional. Lines
+# from before Dec '26 end with " (PATH Nov '26, B&T Sep '26)".
+_TIME_ET = r"[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M"
+_NO_DATA_LINE_RE = re.compile(rf"(?:\[{_TIME_ET}\]\([^)\s]+\)|{_TIME_ET}) \u00b7 No new data")
 
 # Past this, the next line starts a new log reply (Slack suggests ≤4,000 characters).
 NO_DATA_LOG_MAX = 3000
@@ -285,7 +285,7 @@ def _no_data_op(summary: str, polls: int, last: str) -> str:
 
 
 def _no_data_line(timestamp_et: str, run_url: str | None) -> str:
-    when = f"<{run_url}|{timestamp_et}>" if run_url else timestamp_et
+    when = f"[{timestamp_et}]({run_url})" if run_url else timestamp_et
     return f"{when} \u00b7 No new data"
 
 

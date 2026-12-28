@@ -1,4 +1,6 @@
-from thrds import Message
+from collections.abc import Sequence
+
+from thrds import Image, Message
 
 from path_data.cli.report import (
     NO_DATA_LOG_MAX,
@@ -17,7 +19,7 @@ def msg(content: str, editable: bool = True) -> Message:
 
 
 def test_line():
-    assert LINE == f"<{RUN}|Dec 17, 5:41 AM> · No new data"
+    assert LINE == f"[Dec 17, 5:41 AM]({RUN}) · No new data"
     assert _no_data_line('Dec 17, 5:41 AM', None) == "Dec 17, 5:41 AM · No new data"
 
 
@@ -30,14 +32,15 @@ def test_new_thread():
 
 def test_appends_to_log_reply():
     """The newest reply is this app's log: the line is appended to it (an edit), and
-    the OP's count and "last" are bumped. Slack returns the OP's 🧵 as `:thread:`."""
+    the OP's count and "last" are bumped. `thrds` reads messages back as Markdown:
+    `[text](url)` links, `&`, 🧵."""
     existing = [
-        msg("Latest: PATH Nov '26, B&amp;T Sep '26. Polled 2x, last Dec 16, 5:40 AM :thread:"),
-        msg(f"<{RUN}|Dec 15, 5:39 AM> · No new data\n<{RUN}|Dec 16, 5:40 AM> · No new data"),
+        msg("Latest: PATH Nov '26, B&T Sep '26. Polled 2x, last Dec 16, 5:40 AM 🧵"),
+        msg(f"[Dec 15, 5:39 AM]({RUN}) · No new data\n[Dec 16, 5:40 AM]({RUN}) · No new data"),
     ]
     assert _no_data_thread(existing, SUMMARY, LINE, 'Dec 17, 5:41 AM') == [
         "Latest: PATH Nov '26, B&T Sep '26. Polled 3x, last Dec 17, 5:41 AM 🧵",
-        f"<{RUN}|Dec 15, 5:39 AM> · No new data\n<{RUN}|Dec 16, 5:40 AM> · No new data\n{LINE}",
+        f"[Dec 15, 5:39 AM]({RUN}) · No new data\n[Dec 16, 5:40 AM]({RUN}) · No new data\n{LINE}",
     ]
 
 
@@ -45,23 +48,23 @@ def test_legacy_thread():
     """Threads from before the log reply: an OP without "last", and one reply per
     run, each ending with the summary. The newest of those becomes the log."""
     existing = [
-        msg("Latest: PATH Nov '26, B&amp;T Sep '26. Polled 2x :thread:"),
-        msg(f"<{RUN}|Dec 15, 11:41 PM> · No new data (PATH Nov '26, B&amp;T Sep '26)"),
-        msg(f"<{RUN}|Dec 16, 2:50 PM> · No new data (PATH Nov '26, B&amp;T Sep '26)"),
+        msg("Latest: PATH Nov '26, B&T Sep '26. Polled 2x 🧵"),
+        msg(f"[Dec 15, 11:41 PM]({RUN}) · No new data (PATH Nov '26, B&T Sep '26)"),
+        msg(f"[Dec 16, 2:50 PM]({RUN}) · No new data (PATH Nov '26, B&T Sep '26)"),
     ]
     assert _no_data_thread(existing, SUMMARY, LINE, 'Dec 17, 5:41 AM') == [
         "Latest: PATH Nov '26, B&T Sep '26. Polled 3x, last Dec 17, 5:41 AM 🧵",
-        f"<{RUN}|Dec 15, 11:41 PM> · No new data (PATH Nov '26, B&amp;T Sep '26)",
-        f"<{RUN}|Dec 16, 2:50 PM> · No new data (PATH Nov '26, B&amp;T Sep '26)\n{LINE}",
+        f"[Dec 15, 11:41 PM]({RUN}) · No new data (PATH Nov '26, B&T Sep '26)",
+        f"[Dec 16, 2:50 PM]({RUN}) · No new data (PATH Nov '26, B&T Sep '26)\n{LINE}",
     ]
 
 
 def test_human_reply_starts_new_log():
     """Someone else replied last: the log continues below their reply, in a new
     reply. `thrds` leaves non-editable messages out of the desired state."""
-    log = f"<{RUN}|Dec 16, 5:40 AM> · No new data"
+    log = f"[Dec 16, 5:40 AM]({RUN}) · No new data"
     existing = [
-        msg("Latest: PATH Nov '26, B&amp;T Sep '26. Polled 1x, last Dec 16, 5:40 AM :thread:"),
+        msg("Latest: PATH Nov '26, B&T Sep '26. Polled 1x, last Dec 16, 5:40 AM 🧵"),
         msg(log),
         msg("any idea when Dec data lands?", editable=False),
     ]
@@ -76,7 +79,7 @@ def test_full_log_starts_new_reply():
     full = '\n'.join([LINE] * (NO_DATA_LOG_MAX // (len(LINE) + 1)))
     assert len(full) + 1 + len(LINE) > NO_DATA_LOG_MAX
     existing = [
-        msg("Latest: PATH Nov '26, B&amp;T Sep '26. Polled 30x, last Dec 16, 5:40 AM :thread:"),
+        msg("Latest: PATH Nov '26, B&T Sep '26. Polled 30x, last Dec 16, 5:40 AM 🧵"),
         msg(full),
     ]
     assert _no_data_thread(existing, SUMMARY, LINE, 'Dec 17, 5:41 AM') == [
@@ -109,11 +112,21 @@ class FakeThread:
     def list_messages(self, thread_id: str) -> list[Message]:
         return self.messages
 
-    def edit(self, message_id: str, content: str) -> Message:
+    def edit(self, message_id: str, content: str, *, images: Sequence[Image] = ()) -> Message:
         self.calls.append(('edit', message_id, content))
         return Message(id=message_id, content=content)
 
-    def post(self, content: str, thread_id: str | None = None) -> Message:
+    def post(
+        self,
+        content: str,
+        thread_id: str | None = None,
+        *,
+        username: str | None = None,
+        icon_url: str | None = None,
+        icon_emoji: str | None = None,
+        images: Sequence[Image] = (),
+        broadcast: bool = False,
+    ) -> Message:
         self.calls.append(('post', thread_id, content))
         return Message(id='new', content=content)
 
@@ -125,8 +138,8 @@ def test_sync_edits_only():
     """Through `thrds.sync`: a quiet run is two edits (OP + log reply), no posts, and
     a human's reply is never touched."""
     from thrds import SyncOptions, Thread, sync
-    op = "Latest: PATH Nov '26, B&amp;T Sep '26. Polled 2x, last Dec 16, 5:40 AM :thread:"
-    log = f"<{RUN}|Dec 16, 5:40 AM> · No new data"
+    op = "Latest: PATH Nov '26, B&T Sep '26. Polled 2x, last Dec 16, 5:40 AM 🧵"
+    log = f"[Dec 16, 5:40 AM]({RUN}) · No new data"
     existing = [
         Message(id='1', content=op),
         Message(id='2', content="looks like PATH is late this month", editable=False),

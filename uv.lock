@@ -1145,6 +1145,15 @@ s3 = [
 ]
 
 [[package]]
+name = "emoji"
+version = "2.16.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/01/a25a9c13e2f8945d06b219e08e88a5dd8a504ad1a79f872f25d6814f498c/emoji-2.16.0.tar.gz", hash = "sha256:ff9e9b1c48389ef78ed1787e7693c555e84e6bb9bac16be1fd65e1616dbf80c8", size = 617905, upload-time = "2026-09-16T19:47:57.051Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/8a/75e3177f374877b19dd3112820b071836ad1100f9f58424630b4783519bc/emoji-2.16.0-py3-none-any.whl", hash = "sha256:c4230d80640def9071599ff56b1b5950fe13a2a94c0da98c5deab12431b24330", size = 610912, upload-time = "2026-09-16T19:47:55.507Z" },
+]
+
+[[package]]
 name = "entrypoints"
 version = "0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -2747,7 +2756,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "requests", specifier = ">=2.33.0" },
     { name = "tabula-py" },
-    { name = "thrds", git = "https://github.com/runsascoded/thrds?rev=3cb9a0f" },
+    { name = "thrds", git = "https://github.com/Open-Athena/thrds?rev=7486429" },
     { name = "tornado", marker = "extra == 'eda'", specifier = ">=6.5.7" },
     { name = "urllib3", specifier = ">=2.7.0" },
     { name = "utz" },
@@ -2770,7 +2779,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "ptyprocess" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -3875,8 +3884,14 @@ wheels = [
 
 [[package]]
 name = "thrds"
-version = "0.3.0"
-source = { git = "https://github.com/runsascoded/thrds?rev=3cb9a0f#3cb9a0f90eab32b80770d9c91ee09ef1a4fcc8a7" }
+version = "0.6.0"
+source = { git = "https://github.com/Open-Athena/thrds?rev=7486429#748642922652dd37154ca836428ed66069b2e454" }
+dependencies = [
+    { name = "click" },
+    { name = "emoji" },
+    { name = "pyyaml" },
+    { name = "utz" },
+]
 
 [[package]]
 name = "tinycss2"
