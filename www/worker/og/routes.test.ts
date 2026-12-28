@@ -94,6 +94,7 @@ describe('pageCard', () => {
             urls('/?mm=g&p=m'),
             urls('/?p=m&ma=5&mm=l'),
             urls('/?ma=a&p=m'),
+            urls('/?p=m&mv'),
         ]).toEqual([
             [`${O}/og/monthly.png`, `${O}/?p=m`],
             [`${O}/og/monthly.png?m=t&s=go`, `${O}/?m=t&p=m&s=go`],
@@ -103,6 +104,7 @@ describe('pageCard', () => {
             [`${O}/og/monthly.png`, `${O}/?p=m`],
             [`${O}/og/monthly.png?ma=5&mm=l`, `${O}/?ma=5&mm=l&p=m`],
             [`${O}/og/monthly.png`, `${O}/?p=m`],
+            [`${O}/og/monthly.png?mv`, `${O}/?mv&p=m`],
         ])
     })
 
@@ -218,7 +220,7 @@ describe('parseCardUrl', () => {
     it('round-trips a card query', () => {
         const cards = {
             hourly: ['hg=d&hx=w&ym=25-06,26-05', 'hg=r&hx=w&st=wtc', 'd=h&hd=x&s=go', 'hg=d&hw', 'hw&st=wtc', 'hm=l&ho=s3', 'hg=r&hm=s&ho=r1', ''],
-            monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc', 'mm=l', 'mm=l&st=wtc', 'ma=3&st=wtc'],
+            monthly: ['', 'd=wh&m=t&s=go', 'm=t&st=wtc', 'mm=l', 'mm=l&st=wtc', 'ma=3&st=wtc', 'mv'],
             'eve-bars': ['', 'd=e&s=-3w&ym=25-01,25-12'],
             rides: ['', 'g=d&m=t&rm=l&s=go&t=p', 'b=1&m=p&x=w', 'm=t&st=wtc', 'g=d&rw', `ro=${RO_S}`],
             recovery: ['st=wtc', 'd=weh&rw&st=grove-street'],

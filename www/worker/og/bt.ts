@@ -1,9 +1,10 @@
 /**
  * `/bt`'s cards: its traffic plot (`?p=t`: counts, share of 2019 or E-ZPass share per `?m`; by crossing or vehicle type
  * per `?g`; all time or 2020 on per `?t`; counts stacked or as lines per `?bm`; `?c`, `?v`) and its by-month plot
- * (`?p=m`: `?c`, `?v`, `?mm`, `?ma`), their canonical queries, meta and SVGs. The series come from `src/bt-view.ts`, which `BridgeTunnel` draws too.
+ * (`?p=m`: `?c`, `?v`, `?mm`, `?ma`, `?mv`), their canonical queries, meta and SVGs. The series come from `src/bt-view.ts`, which `BridgeTunnel` draws too.
  */
 import { type MeanMode, type PlotMode, meanParam, modeParam, resolveMode } from 'pltly/core'
+import { boolParam } from 'use-prms/core'
 import {
     type BtMode, type BtSeries, type BtTimeRange, type EZPassRow, MONTHLY_TITLE, MONTHS, type StackBy, type TrafficRow,
     CROSSINGS, VEHICLE_TYPES, btCrossingSubtitle, btModeParam, btTimeRangeParam, btTypeSuffix, crossingsParam, dataEnd,
@@ -43,6 +44,8 @@ export interface BtMonthlyParams {
     mode: PlotMode | null
     /** `?ma`: a trailing window or none, or `null` for the default, each month's mean over every year. */
     means: MeanMode | null
+    /** `?mv`: a hue per year, not shades of one. */
+    hues: boolean
 }
 
 /** The traffic view's modes (`?bm`), the default first, as the page's. */
@@ -90,7 +93,7 @@ export function btTrafficPageQuery(p: BtTrafficParams): [string, string][] {
 }
 
 export function btMonthlyParams(sp: URLSearchParams): BtMonthlyParams {
-    return { crossings: crossingsOf(sp), types: typesOf(sp), mode: byMonthMode(sp), means: byMonthMeans(sp) }
+    return { crossings: crossingsOf(sp), types: typesOf(sp), mode: byMonthMode(sp), means: byMonthMeans(sp), hues: boolParam.decode(get(sp, 'mv')) }
 }
 
 export function btMonthlyPageQuery(p: BtMonthlyParams): [string, string][] {
@@ -98,6 +101,7 @@ export function btMonthlyPageQuery(p: BtMonthlyParams): [string, string][] {
         ['c', crossingsParam.encode(p.crossings)],
         ['ma', meanParam.encode(p.means)],
         ['mm', modeParam.encode(p.mode)],
+        ['mv', boolParam.encode(p.hues)],
         ['v', vehicleTypesParam.encode(p.types)],
     ])
 }
@@ -282,7 +286,7 @@ export function btMonthlySeries(p: BtMonthlyParams, rows: TrafficRow[]): Monthly
     const years = monthlyByYear(rows, p.crossings, p.types)
     const lo = years[0]?.year
     const hi = years[years.length - 1]?.year
-    return years.map(({ year, y }) => ({ year, name: String(year), color: yearColor(year, lo, hi, true), y }))
+    return years.map(({ year, y }) => ({ year, name: String(year), color: yearColor(year, lo, hi, true, p.hues), y }))
 }
 
 export function btMonthlyMeta(p: BtMonthlyParams, series: MonthlySeries[]): CardMeta {

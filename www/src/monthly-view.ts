@@ -50,11 +50,12 @@ export interface MonthlySeries {
 }
 
 /** One series per year with data: each month's metric, summed over the stations and the selected day types' columns
- *  (`dayCols`: Saturday and Sunday together as `weekend`). Colored oldest → newest (`yearColor`). */
+ *  (`dayCols`: Saturday and Sunday together as `weekend`). Colored oldest → newest (`yearColor`: shades of one hue, or
+ *  with `hues`, a hue each). */
 export function monthlySeries(
   allRows: MonthlyRow[],
   { stations, dayTypes, metric }: MonthlyView,
-  { dark }: { dark: boolean } = { dark: true },
+  { dark = true, hues = false }: { dark?: boolean, hues?: boolean } = {},
 ): MonthlySeries[] {
   const allStations = [...new Set(allRows.map(r => r.station))]
   const activeStations = stations.length > 0 ? stations : allStations
@@ -74,7 +75,7 @@ export function monthlySeries(
     // `null` for a month not reported (yet): no bar, and a gap in a line
     const y = Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? null)
     if (y.every(v => !v)) return []
-    return [{ year, name: String(year), color: yearColor(year, minYear, maxYear, dark), y }]
+    return [{ year, name: String(year), color: yearColor(year, minYear, maxYear, dark, hues), y }]
   })
 }
 

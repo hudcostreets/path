@@ -1,12 +1,13 @@
 /**
  * The monthly plot's card (`?p=m`, on the home page or a station page): the view a page URL shows (`?s`, `?d`, `?m`,
- * `?mm`, `?ma`, or a station page), its canonical query, its meta, and its SVG. The series come from `src/monthly-view.ts`, which
- * `MonthlyPlots` draws too.
+ * `?mm`, `?ma`, `?mv`, or a station page), its canonical query, its meta, and its SVG. The series come from
+ * `src/monthly-view.ts`, which `MonthlyPlots` draws too.
  */
 import {
     MEAN_MODES, type MeanMode, type PlotMode, meanLabel, meanLine, meanParam, meanWindow, modeParam, resolveMeanMode,
     resolveMode, seriesMeans,
 } from 'pltly/core'
+import { boolParam } from 'use-prms/core'
 import { dayTypesParam } from '../../src/dayTypes'
 import { lastMonthsRange } from '../../src/hourly-view'
 import {
@@ -33,6 +34,8 @@ export interface MonthlyParams {
     mode: PlotMode | null
     /** `?ma`: a trailing window or none, or `null` for the default, each month's mean over every year. */
     means: MeanMode | null
+    /** `?mv`: a hue per year, not shades of one. */
+    hues: boolean
 }
 
 const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
@@ -60,6 +63,7 @@ export function monthlyParams(sp: URLSearchParams, station?: StationInfo): Month
         metric: countMetric(metricParam.decode(get(sp, 'm'))),
         mode: byMonthMode(sp),
         means: byMonthMeans(sp),
+        hues: boolParam.decode(get(sp, 'mv')),
     }
 }
 
@@ -70,6 +74,7 @@ export function monthlyPageQuery(p: MonthlyParams): [string, string][] {
         ['m', metricParam.encode(p.metric)],
         ['ma', meanParam.encode(p.means)],
         ['mm', modeParam.encode(p.mode)],
+        ['mv', boolParam.encode(p.hues)],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
     ]
     return pairs.filter((kv): kv is [string, string] => kv[1] !== undefined)
@@ -204,7 +209,7 @@ export function monthlyChart(series: MonthlySeries[], mode: PlotMode | null = nu
 
 /** The whole card, and its meta; the footer names the monthly data's last month. */
 export function monthlyCard(p: MonthlyParams, rows: MonthlyRow[]): DrawnCard {
-    const series = monthlySeries(rows, { stations: p.stations, dayTypes: p.dayTypes, metric: p.metric })
+    const series = monthlySeries(rows, { stations: p.stations, dayTypes: p.dayTypes, metric: p.metric }, { hues: p.hues })
     const meta = monthlyMeta(p, series)
     const source = sourceLabel(lastMonthsRange(rows.map(r => ({ year: r.year, month: r.cal_month })), 1)?.to)
     return { svg: card({ title: meta.title, subtitle: meta.subtitle, source }, monthlyChart(series, p.mode, p.means)), meta }

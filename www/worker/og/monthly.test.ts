@@ -50,6 +50,7 @@ describe('monthlyParams', () => {
             metric: 'total',
             mode: null,
             means: null,
+            hues: false,
         })
         expect(params('s=go&m=p', GROVE)).toEqual({
             station: GROVE,
@@ -58,6 +59,7 @@ describe('monthlyParams', () => {
             metric: 'avg',
             mode: null,
             means: null,
+            hues: false,
         })
     })
 
@@ -68,6 +70,10 @@ describe('monthlyParams', () => {
     it("`?ma`: a window the picker offers (10, 5, 3 years) or off, else the default (every year) as `null`", () => {
         expect(['ma=10', 'ma=5', 'ma=3', 'ma=0', 'ma=a', 'ma=7', 'ma=1', 'ma=x', ''].map(q => params(q).means))
             .toEqual(['10', '5', '3', 'off', null, null, null, null, null])
+    })
+
+    it('`?mv`: a hue per year (present), else shades of one', () => {
+        expect(['mv', 'mv=1', ''].map(q => params(q).hues)).toEqual([true, true, false])
     })
 })
 

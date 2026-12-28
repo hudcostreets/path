@@ -6,10 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Trace } from "pltly/svg"
 import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
-import { useUrlState } from "use-prms"
+import { boolParam, useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, MEAN_MODES, type MeanMode, type PlotMode, legendModeParam, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
-import { TIME_RANGES, Toggle } from "./Toggle"
+import { HuesButton, TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
 import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
@@ -452,6 +452,8 @@ function BTMonthlyPlot({
   // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
   const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
   const means = resolveMeanMode(meansReq, MEAN_MODES)
+  // The years in shades of one hue (the default), or a hue each (`?mv`)
+  const [hues, setHues] = useUrlState<boolean>("mv", boolParam)
   // Aggregate allRows by year + calendar month, filtered by crossings/types
   const figure = useMemo(() => {
     if (!allRows) return null
@@ -464,11 +466,11 @@ function BTMonthlyPlot({
       type: "bar",
       x: MONTHS,
       y,
-      marker: { color: yearColor(year, minYear, maxYear, dark) },
+      marker: { color: yearColor(year, minYear, maxYear, dark, hues) },
       hovertemplate,
     }) as Trace)
     return byMonthFigure(bars, mode, means, dark)
-  }, [allRows, crossings, types, dark, mode, means])
+  }, [allRows, crossings, types, dark, hues, mode, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -499,6 +501,7 @@ function BTMonthlyPlot({
       <div className="plot-toggles">
         <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
         <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
+        <HuesButton pressed={hues} onChange={setHues} />
       </div>
     </div>
   )

@@ -119,11 +119,12 @@ describe('shareTicks', () => {
 })
 
 describe('btMonthlyParams', () => {
-    it('`?c`, `?v`, `?mm` (lines, else the default grouped bars as `null`) and `?ma` (a window or off, else every year as `null`)', () => {
-        expect(btMonthlyParams(sp('c=g&v=t&mm=l&ma=5'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], mode: 'lines', means: '5' })
+    it('`?c`, `?v`, `?mm` (lines, else the default grouped bars as `null`), `?ma` (a window or off, else every year as `null`) and `?mv` (hues)', () => {
+        expect(btMonthlyParams(sp('c=g&v=t&mm=l&ma=5&mv'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], mode: 'lines', means: '5', hues: true })
         expect(['mm=g', 'mm=s', ''].map(q => btMonthlyParams(sp(q)).mode)).toEqual([null, null, null])
         expect(['ma=a', 'ma=0', 'ma=4', ''].map(q => btMonthlyParams(sp(q)).means)).toEqual([null, 'off', null, null])
         expect(btMonthlyPageQuery(btMonthlyParams(sp('mm=l&c=g&ma=0')))).toEqual([['c', 'g'], ['ma', '0'], ['mm', 'l']])
+        expect(btMonthlyPageQuery(btMonthlyParams(sp('mv&c=g')))).toEqual([['c', 'g'], ['mv', '']])
     })
 })
 
