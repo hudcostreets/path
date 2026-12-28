@@ -1,8 +1,9 @@
 /**
  * `/bt`'s cards: its traffic plot (`?p=t`: counts, share of 2019 or E-ZPass share per `?m`; by crossing or vehicle type
- * per `?g`; all time or 2020 on per `?t`; `?c`, `?v`) and its by-month plot (`?p=m`: `?c`, `?v`), their canonical
- * queries, meta and SVGs. The series come from `src/bt-view.ts`, which `BridgeTunnel` draws too.
+ * per `?g`; all time or 2020 on per `?t`; counts stacked or as lines per `?bm`; `?c`, `?v`) and its by-month plot
+ * (`?p=m`: `?c`, `?v`, `?mm`), their canonical queries, meta and SVGs. The series come from `src/bt-view.ts`, which `BridgeTunnel` draws too.
  */
+import { type PlotMode, modeParam, resolveMode } from 'pltly/core'
 import {
     type BtMode, type BtSeries, type BtTimeRange, type EZPassRow, MONTHLY_TITLE, MONTHS, type StackBy, type TrafficRow,
     CROSSINGS, VEHICLE_TYPES, btCrossingSubtitle, btModeParam, btTimeRangeParam, btTypeSuffix, crossingsParam, dataEnd,
@@ -12,7 +13,7 @@ import type { MonthlySeries } from '../../src/monthly-view'
 import { si, signedPct } from '../../src/si'
 import { yearColor } from '../../src/year-color'
 import { type CardMeta, type DrawnCard, sourceLabel } from './common'
-import { monthlyChart, monthlySummary } from './monthly'
+import { byMonthMode, monthlyChart, monthlySummary } from './monthly'
 import { type Tick, card } from './svg'
 import { type TimeTrace, monthIndex, monthLabel, monthTicks, timeChart, valueTicks, yearTicks } from './timeseries'
 
@@ -30,13 +31,20 @@ export interface BtTrafficParams {
     crossings: string[]
     /** `?v`: the vehicle types selected; E-ZPass's shares count every vehicle. */
     types: string[]
+    /** `?bm`, in the traffic view: lines, or `null` for the default, a stack. The shares are always lines. */
+    plotMode: PlotMode | null
 }
 
 /** The by-month plot's URL state. */
 export interface BtMonthlyParams {
     crossings: string[]
     types: string[]
+    /** `?mm`: a line per year, or `null` for the default, grouped bars. */
+    mode: PlotMode | null
 }
+
+/** The traffic view's modes (`?bm`), the default first, as the page's. */
+const TRAFFIC_MODES: PlotMode[] = ['stack', 'lines']
 
 const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
 
@@ -60,6 +68,7 @@ export function btTrafficParams(sp: URLSearchParams): BtTrafficParams {
         timeRange: mode === 'traffic' ? btTimeRangeParam.decode(get(sp, 't')) : 'all',
         crossings: crossingsOf(sp),
         types: mode === 'ezpass' ? [...VEHICLE_TYPES] : typesOf(sp),
+        plotMode: mode === 'traffic' && resolveMode(modeParam.decode(get(sp, 'bm')), TRAFFIC_MODES) === 'lines' ? 'lines' : null,
     }
 }
 
@@ -69,6 +78,7 @@ const pairs = (kvs: [string, string | undefined][]): [string, string][] =>
 /** The page query that shows `p` (defaults dropped), without `?p=`. */
 export function btTrafficPageQuery(p: BtTrafficParams): [string, string][] {
     return pairs([
+        ['bm', modeParam.encode(p.plotMode)],
         ['c', crossingsParam.encode(p.crossings)],
         ['g', stackByParam.encode(p.stackBy)],
         ['m', btModeParam.encode(p.mode)],
@@ -78,11 +88,15 @@ export function btTrafficPageQuery(p: BtTrafficParams): [string, string][] {
 }
 
 export function btMonthlyParams(sp: URLSearchParams): BtMonthlyParams {
-    return { crossings: crossingsOf(sp), types: typesOf(sp) }
+    return { crossings: crossingsOf(sp), types: typesOf(sp), mode: byMonthMode(sp) }
 }
 
 export function btMonthlyPageQuery(p: BtMonthlyParams): [string, string][] {
-    return pairs([['c', crossingsParam.encode(p.crossings)], ['v', vehicleTypesParam.encode(p.types)]])
+    return pairs([
+        ['c', crossingsParam.encode(p.crossings)],
+        ['mm', modeParam.encode(p.mode)],
+        ['v', vehicleTypesParam.encode(p.types)],
+    ])
 }
 
 /** The subtitle's crossings: a subset's names, else all of them. */
@@ -91,7 +105,7 @@ const scopeOf = (crossings: string[]) => btCrossingSubtitle(crossings) || 'All c
 const ogScopeOf = (crossings: string[]) => btCrossingSubtitle(crossings) || 'PANYNJ bridges & tunnels'
 
 /** What the traffic card draws: the series over months (`monthIndex`) or, for E-ZPass, years; the traffic stack's
- *  12-month average; and the x span, as the page's range (traffic), or its data's (Plotly's autorange). */
+ *  12-month average (not its lines'); and the x span, as the page's range (traffic), or its data's (Plotly's autorange). */
 export interface BtTrafficModel {
     series: BtSeries<number>[]
     avg: { x: number[], y: (number | null)[] } | null
@@ -115,7 +129,7 @@ export function btTrafficModel(p: BtTrafficParams, rows: TrafficRow[], ezpass: E
     const series = trafficSeries(rows, sel)
     return {
         series: series.map(byMonth),
-        avg: { x: (series[0]?.x ?? []).map(monthIndex), y: stackAvg(series) },
+        avg: p.plotMode === 'lines' ? null : { x: (series[0]?.x ?? []).map(monthIndex), y: stackAvg(series) },
         lo: p.timeRange === 'recent' ? 2019 * 12 + 11 : 2011 * 12,
         hi: end,
     }
@@ -205,19 +219,26 @@ export function shareTicks(min: number, max: number): Tick[] {
 const AVG = 'rgba(255,255,255,0.7)'
 const BASELINE = '#888888'
 
-/** The chart: traffic's visible stack (and its 12-month average), or the shares' lines; the legend at right. */
+/** The chart: traffic's visible stack (and its 12-month average) or lines (`?bm`), or the shares' lines; the legend at
+ *  right. */
 export function btTrafficChart(p: BtTrafficParams, m: BtTrafficModel): string {
     const shown = m.series.filter(s => s.visible)
     const traces: TimeTrace[] = shown.map(s => ({ name: s.name, color: s.color, x: s.x, y: s.y, markers: p.mode === 'ezpass' }))
-    const legend = legendOrder(p, shown).map(s => ({ label: s.name, color: s.color, line: p.mode !== 'traffic' }))
+    const stack = p.mode === 'traffic' && p.plotMode !== 'lines'
+    const legend = legendOrder(p, shown).map(s => ({ label: s.name, color: s.color, line: !stack }))
     const { lo, hi } = m
     const inRange = (x: number) => x >= lo && x <= hi
     if (p.mode === 'traffic') {
-        const sums = new Map<number, number>()
-        for (const t of traces) t.y.forEach((y, i) => { if (y && inRange(t.x[i])) sums.set(t.x[i], (sums.get(t.x[i]) ?? 0) + y) })
-        const ys = valueTicks(Math.max(0, ...sums.values()), false)
+        // The y axis fits the stack's tops, or the lines' highest, from 0, as the page's.
+        const tops = new Map<number, number>()
+        for (const t of traces) {
+            t.y.forEach((y, i) => {
+                if (y && inRange(t.x[i])) tops.set(t.x[i], stack ? (tops.get(t.x[i]) ?? 0) + y : Math.max(tops.get(t.x[i]) ?? 0, y))
+            })
+        }
+        const ys = valueTicks(Math.max(0, ...tops.values()), false)
         return timeChart({
-            kind: 'stack',
+            kind: stack ? 'stack' : 'lines',
             traces,
             overlays: m.avg ? [{ name: '12mo avg', color: AVG, x: m.avg.x, y: m.avg.y, width: 4 }] : [],
             legend,
@@ -278,5 +299,5 @@ export function btMonthlyCard(p: BtMonthlyParams, rows: TrafficRow[]): DrawnCard
     const series = btMonthlySeries(p, rows)
     const meta = btMonthlyMeta(p, series)
     const frame = { site: BT_SITE, title: meta.title, subtitle: meta.subtitle, source: sourceLabel(lastYm(rows)) }
-    return { svg: card(frame, monthlyChart(series)), meta }
+    return { svg: card(frame, monthlyChart(series, p.mode)), meta }
 }

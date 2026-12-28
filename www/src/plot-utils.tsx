@@ -5,6 +5,7 @@ import { type AnnotationLayout, type Layout, type Trace, figureOf, groupMeans } 
 import { FADE_OPACITY, type PlotMode } from 'pltly/core'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
+import { MEAN_EXCL, MEAN_LABEL, MEAN_SKIPPED_YEARS } from './monthly-view'
 import { isDark, useDark } from './ThemeContext'
 
 export { isDark, useDark }
@@ -89,19 +90,11 @@ type PlotOwnProps = {
   extraMarginLeft?: number
 }
 
-/** A plot with a series per year over the 12 months: grouped bars, or a line per year (`?mm`). Years don't sum, so no
- *  stack. */
-export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
-
 /** A year's bars as a line in their color (`BY_MONTH_MODES`' lines) */
 export function barsAsLine(trace: Trace): Trace {
   const { marker, ...rest } = trace as Trace & { marker: { color: string } }
   return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
 }
-
-/** Years left out of the by-month plots' monthly means: PATH ridership collapsed in 2020–21, and bridge and tunnel
- *  traffic dipped with it. */
-export const MEAN_SKIPPED_YEARS = ['2020', '2021']
 
 /** A by-month plot's traces in its mode (from a bar trace per year, named for it), with each month's mean over the years
  *  but `MEAN_SKIPPED_YEARS`: grouped, a line across each month's bars (pltly's `groupmeans`, in `byMonthLayout`); as
@@ -111,7 +104,7 @@ export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Tra
   if (mode !== 'lines') return counted
   const means = groupMeans(counted)
   return [...bars.map(barsAsLine), {
-    name: 'avg (excl. 2020–21)',
+    name: MEAN_LABEL,
     type: 'scatter',
     mode: 'lines',
     x: means.map(m => m.pos),
@@ -125,7 +118,7 @@ export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Tra
 /** A by-month plot's layout for `byMonthTraces`: grouped bars with their months' mean lines, the mean in the hover box's
  *  title. */
 export function byMonthLayout(mode: PlotMode): Partial<Layout> {
-  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: 'avg %{groupmean:,.0f} (excl. 2020–21)' } } : {}
+  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: `avg %{groupmean:,.0f} (${MEAN_EXCL})` } } : {}
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in

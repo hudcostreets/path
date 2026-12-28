@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CROSSINGS, MONTHS, VEHICLE_TYPES, ezpassRows, trafficRows } from '../../src/bt-view'
 import {
-    btMonthlyMeta, btMonthlyParams, btMonthlySeries, btTrafficMeta, btTrafficModel, btTrafficPageQuery, btTrafficParams,
-    shareTicks,
+    btMonthlyMeta, btMonthlyPageQuery, btMonthlyParams, btMonthlySeries, btTrafficChart, btTrafficMeta, btTrafficModel,
+    btTrafficPageQuery, btTrafficParams, shareTicks,
 } from './bt'
 
 const row = (crossing: string, type: string, year: number, month: string, count: number) =>
@@ -36,15 +36,21 @@ const traffic = (q: string) => {
 describe('btTrafficParams', () => {
     it("decodes the page's view; E-ZPass is by crossing over every vehicle, and only traffic takes `t`", () => {
         expect([btTrafficParams(sp('')), btTrafficParams(sp('c=&v='))]).toEqual([
-            { mode: 'traffic', stackBy: 'crossing', timeRange: 'all', crossings: [...CROSSINGS], types: [...VEHICLE_TYPES] },
-            { mode: 'traffic', stackBy: 'crossing', timeRange: 'all', crossings: [...CROSSINGS], types: [...VEHICLE_TYPES] },
+            { mode: 'traffic', stackBy: 'crossing', timeRange: 'all', crossings: [...CROSSINGS], types: [...VEHICLE_TYPES], plotMode: null },
+            { mode: 'traffic', stackBy: 'crossing', timeRange: 'all', crossings: [...CROSSINGS], types: [...VEHICLE_TYPES], plotMode: null },
         ])
-        expect(btTrafficParams(sp('m=e&g=v&t=r&v=t&c=lh'))).toEqual({
-            mode: 'ezpass', stackBy: 'crossing', timeRange: 'all', crossings: ['Holland Tunnel', 'Lincoln Tunnel'], types: [...VEHICLE_TYPES],
+        expect(btTrafficParams(sp('m=e&g=v&t=r&v=t&c=lh&bm=l'))).toEqual({
+            mode: 'ezpass', stackBy: 'crossing', timeRange: 'all', crossings: ['Holland Tunnel', 'Lincoln Tunnel'], types: [...VEHICLE_TYPES], plotMode: null,
         })
         expect(btTrafficPageQuery(btTrafficParams(sp('m=v&g=v&t=r&v=at&c=g')))).toEqual([
             ['c', 'g'], ['g', 'v'], ['m', 'v'], ['v', 'ta'],
         ])
+    })
+
+    it('`?bm`: traffic as lines, else its default stack (`null`); the shares are always lines', () => {
+        expect(['bm=l', 'bm=s', 'bm=g', '', 'm=v&bm=l', 'm=e&bm=l'].map(q => btTrafficParams(sp(q)).plotMode))
+            .toEqual(['lines', null, null, null, null, null])
+        expect(btTrafficPageQuery(btTrafficParams(sp('bm=l&t=r')))).toEqual([['bm', 'l'], ['t', 'r']])
     })
 })
 
@@ -109,5 +115,36 @@ describe('shareTicks', () => {
     it('round steps around the shares, at most 7', () => {
         expect(shareTicks(0.741, 0.936).map(t => t.label)).toEqual(['70%', '75%', '80%', '85%', '90%', '95%'])
         expect(shareTicks(0.304, 1.545).map(t => t.label)).toEqual(['20%', '40%', '60%', '80%', '100%', '120%', '140%', '160%'])
+    })
+})
+
+describe('btMonthlyParams', () => {
+    it('`?c`, `?v` and `?mm` (lines, else the default grouped bars as `null`)', () => {
+        expect(btMonthlyParams(sp('c=g&v=t&mm=l'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], mode: 'lines' })
+        expect(['mm=g', 'mm=s', ''].map(q => btMonthlyParams(sp(q)).mode)).toEqual([null, null, null])
+        expect(btMonthlyPageQuery(btMonthlyParams(sp('mm=l&c=g')))).toEqual([['c', 'g'], ['mm', 'l']])
+    })
+})
+
+describe('btTrafficChart', () => {
+    /** The chart's marks in a series' color, or the 12-month average's: bars or lines (legend swatches left out). */
+    function marks(q: string) {
+        const p = btTrafficParams(sp(q))
+        const m = btTrafficModel(p, ROWS, EZPASS)
+        const names = Object.fromEntries(m.series.map(s => [s.color, s.name]))
+        const svg = btTrafficChart(p, m)
+        const bars = new Set([...svg.matchAll(/<rect [^>]*height="([^"]+)" fill="([^"]+)"/g)].filter(r => names[r[2]] && Number(r[1]) > 14.5).map(r => names[r[2]]))
+        const lines = [...svg.matchAll(/<polyline points="([^"]+)" [^>]*stroke="([^"]+)"/g)]
+            .filter(l => l[1].split(' ').length > 2)
+            .map(l => names[l[2]] ?? (l[2] === 'rgba(255,255,255,0.7)' ? '12mo avg' : l[2]))
+        return { bars: [...bars].sort(), lines }
+    }
+
+    it("stacked (default): each crossing's bars, and the stack's 12-month average", () => {
+        expect(marks('')).toEqual({ bars: ['Holland', 'Lincoln'], lines: ['12mo avg'] })
+    })
+
+    it('lines (`?bm=l`): a line per crossing, no bars or average', () => {
+        expect(marks('bm=l')).toEqual({ bars: [], lines: ['Holland', 'Lincoln'] })
     })
 })

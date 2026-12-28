@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from "react"
 import { useUrlState } from "use-prms"
 import { ModeToggle } from "./ModeToggle"
 import {
-  MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
+  BY_MONTH_MODES, MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
   monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
-import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, byMonthLayout, byMonthTraces, hovertemplate, isDark, url, useDark } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, byMonthLayout, byMonthTraces, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import type { Trace } from "pltly/svg"
 
 // The active year's styling (its bars narrowed, or its line widened, with

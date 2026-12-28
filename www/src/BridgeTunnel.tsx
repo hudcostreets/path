@@ -12,7 +12,7 @@ import { type LegendMode, type PlotMode, legendModeParam, modeParam, resolveMode
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { BY_MONTH_MODES, Plot, COMPACT_LEGEND, blendAvgColor, byMonthLayout, byMonthTraces, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthLayout, byMonthTraces, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -24,6 +24,7 @@ import {
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
 import { ModeToggle } from "./ModeToggle"
+import { BY_MONTH_MODES } from "./monthly-view"
 
 const REGION_GROUPS: StationGroup[] = [
   { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },

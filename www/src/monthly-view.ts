@@ -3,6 +3,28 @@
  *  so the card can't disagree with the plot. */
 import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, colName, dayCols, monthlyPqtCol, type MetricDayTypeCol } from "./dayTypes"
 import { yearColor } from "./year-color"
+import type { PlotMode } from "pltly/core"
+
+/** A plot with a series per year over the 12 months: grouped bars (the default), or a line per year (`?mm`). Years
+ *  don't sum, so no stack. */
+export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
+
+/** Years left out of the by-month plots' monthly means: PATH ridership collapsed in 2020–21, and bridge and tunnel
+ *  traffic dipped with it. */
+export const MEAN_SKIPPED_YEARS = ['2020', '2021']
+export const MEAN_EXCL = 'excl. 2020–21'
+/** The monthly mean's name: the lines mode's dotted line, and the cards' legend. */
+export const MEAN_LABEL = `avg (${MEAN_EXCL})`
+
+/** Each month's mean over the series (one per year, named for it) but `MEAN_SKIPPED_YEARS`, missing values left out;
+ *  `null` for a month none has. pltly's `groupMeans`, which the page draws, over the same traces. */
+export function monthMeans(series: readonly { name: string, y: readonly (number | null)[] }[]): (number | null)[] {
+  const counted = series.filter(s => !MEAN_SKIPPED_YEARS.includes(s.name))
+  return Array.from({ length: 12 }, (_, i) => {
+    const ys = counted.map(s => s.y[i]).filter((y): y is number => y !== null && y !== undefined)
+    return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null
+  })
+}
 
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type MonthlyRow, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle } from "./monthly-view"
+import { type MonthlyRow, monthMeans, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle } from "./monthly-view"
 import { yearColor } from "./year-color"
 
 /** `all.pqt`'s row: weekday average `w`; a weekend day's half that (Saturday 0.6 w, Sunday 0.4 w); a holiday's a fifth.
@@ -69,5 +69,18 @@ describe("monthlyTitle / monthlyDayTypesLabel", () => {
       "Weekday",
       "Weekday + Saturday + Holiday (excl. sunday)",
     ])
+  })
+})
+
+describe("monthMeans", () => {
+  it("each month's mean over the years but 2020–21, missing values left out; null where none has one", () => {
+    const year = (name: string, jan: number | null, feb: number | null) => ({ name, y: [jan, feb, ...Array(10).fill(null)] })
+    expect(monthMeans([
+      year("2019", 100, 80),
+      year("2020", 10, 10),
+      year("2021", 40, 40),
+      year("2025", 60, null),
+    ])).toEqual([80, 80, ...Array(10).fill(null)])
+    expect(monthMeans([year("2020", 10, 10)])).toEqual(Array(12).fill(null))
   })
 })

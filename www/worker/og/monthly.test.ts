@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type MonthlyRow, monthlyRows, monthlySeries } from '../../src/monthly-view'
+import { MEAN_LABEL, type MonthlyRow, monthlyRows, monthlySeries } from '../../src/monthly-view'
 import { resolveSlug } from '../../src/stations'
 import { monthlyCard, monthlyChart, monthlyMeta, monthlyParams, monthlySummary } from './monthly'
 
@@ -30,6 +30,17 @@ function meta(q: string, station?: typeof GROVE) {
     return monthlyMeta(p, monthlySeries(ROWS, p))
 }
 
+const MEAN = 'rgba(230,237,243,0.9)'
+const UNDER = 'rgba(13,17,23,0.6)'
+
+/** The SVG's polylines: stroke, width, dash, point count, and whether flat (every point's y the same). */
+function polylines(svg: string) {
+    return [...svg.matchAll(/<polyline points="([^"]+)" [^>]*stroke="([^"]+)" stroke-width="([^"]+)"[^>]*?(?: stroke-dasharray="([^"]+)")?\/>/g)].map(m => {
+        const ys = m[1].split(' ').map(p => p.split(',')[1])
+        return { stroke: m[2], width: m[3], dash: m[4] ?? null, points: ys.length, flat: ys.every(y => y === ys[0]) }
+    })
+}
+
 describe('monthlyParams', () => {
     it('decodes the page params as the page does; a station page plots its station', () => {
         expect(params('s=go&d=wh&m=t&hx=w')).toEqual({
@@ -37,13 +48,19 @@ describe('monthlyParams', () => {
             stations: ['Grove Street', 'Hoboken'],
             dayTypes: ['weekday', 'holiday'],
             metric: 'total',
+            mode: null,
         })
         expect(params('s=go&m=p', GROVE)).toEqual({
             station: GROVE,
             stations: ['Grove Street'],
             dayTypes: ['weekday', 'saturday', 'sunday'],
             metric: 'avg',
+            mode: null,
         })
+    })
+
+    it('`?mm`: lines, else the default (grouped bars) as `null`, as the page resolves it', () => {
+        expect(['mm=l', 'mm=g', 'mm=s', 'mm=x', ''].map(q => params(q).mode)).toEqual(['lines', null, null, null, null])
     })
 })
 
@@ -85,7 +102,36 @@ describe('monthlyChart', () => {
         // Sep: 2019; Nov: 2019, 2024, 2025, 2026; Dec: 2025; then the legend's swatches.
         expect(bars).toEqual(['2019', '2019', '2024', '2025', '2026', '2025', '2019', '2024', '2025', '2026'])
         const texts = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1])
-        expect(texts.slice(-16)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', '2019', '2024', '2025', '2026'])
+        expect(texts.slice(-17)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', '2019', '2024', '2025', '2026', MEAN_LABEL])
+    })
+
+    it("grouped: each month's mean as a flat line across its bars (underlays first, as pltly's); the legend's mean is a line", () => {
+        const series = monthlySeries(ROWS, { stations: [], dayTypes: ['weekday', 'saturday', 'sunday'], metric: 'avg' })
+        expect(polylines(monthlyChart(series))).toEqual([
+            // Sep, Nov, Dec: underlays, then lines
+            ...Array(3).fill({ stroke: UNDER, width: '6', dash: null, points: 2, flat: true }),
+            ...Array(3).fill({ stroke: MEAN, width: '3', dash: null, points: 2, flat: true }),
+            { stroke: MEAN, width: '3', dash: null, points: 2, flat: true },
+        ])
+    })
+
+    it('lines (`?mm=l`): a line per year through its consecutive months (a lone month only its marker), then a dotted line through the means', () => {
+        const series = monthlySeries(ROWS, { stations: [], dayTypes: ['weekday', 'saturday', 'sunday'], metric: 'avg' })
+        const color = (year: string) => series.find(s => s.name === year)!.color
+        const svg = monthlyChart(series, 'lines')
+        expect(polylines(svg)).toEqual([
+            // 2025: Nov–Dec; the means: Nov–Dec (Sep's is alone)
+            { stroke: color('2025'), width: '3', dash: null, points: 2, flat: false },
+            { stroke: MEAN, width: '3', dash: '1 6', points: 2, flat: false },
+            // The legend: a dot on a line per year, then the mean's dotted line
+            ...['2019', '2024', '2025', '2026'].map(y => ({ stroke: color(y), width: '2', dash: null, points: 2, flat: true })),
+            { stroke: MEAN, width: '3', dash: '1 6', points: 2, flat: true },
+        ])
+        // A marker per (year, month) with a value: 2019's Sep and Nov, 2024's Nov, 2025's Nov and Dec, 2026's Nov; then
+        // the legend's dots. No bars.
+        const dots = [...svg.matchAll(/<circle [^>]*fill="([^"]+)"/g)].map(m => series.find(s => s.color === m[1])?.name)
+        expect(dots).toEqual(['2019', '2019', '2024', '2025', '2025', '2026', '2019', '2024', '2025', '2026'])
+        expect([...svg.matchAll(/<rect [^>]*fill="([^"]+)"/g)].filter(m => series.some(s => s.color === m[1]))).toEqual([])
     })
 
     it('frames the chart: header, footer naming the data\'s last month', () => {

@@ -61,9 +61,10 @@ export function rect(x: number, y: number, w: number, h: number, fill: string): 
     return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${fill}"/>`
 }
 
-/** A line through `pts`, round-jointed. */
-export function polyline(pts: [number, number][], stroke: string, width: number): string {
-    return `<polyline points="${pts.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`
+/** A line through `pts`, round-jointed; dashed by `dash` (a `stroke-dasharray`), if given. */
+export function polyline(pts: [number, number][], stroke: string, width: number, dash?: string): string {
+    const dashes = dash ? ` stroke-dasharray="${dash}"` : ''
+    return `<polyline points="${pts.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${dashes}/>`
 }
 
 export function circle(cx: number, cy: number, r: number, fill: string, stroke?: string): string {
@@ -155,8 +156,9 @@ export function yAxis(max: number, x: number, y: number, w: number, h: number, l
 export interface LegendItem {
     label: string
     color: string
-    /** A line-and-marker series' swatch (a dot on a line), not a bar's square. */
-    line?: boolean
+    /** A line-and-marker series' swatch (a dot on a line), not a bar's square; or a bare line's (a mean's), dashed by
+     *  `dash` if given. */
+    line?: boolean | { dash?: string }
 }
 
 /** Legend swatches in a column, top-left at `(x, y)`, one row per `rowH` px. */
@@ -165,9 +167,11 @@ export function legendColumn(items: LegendItem[], x: number, y: number, size: nu
     return items.map((it, i) => {
         const baseline = y + i * rowH + size
         const mid = baseline - sw / 2
-        const swatch = it.line
+        const swatch = it.line === true
             ? polyline([[x, mid], [x + sw, mid]], it.color, 2) + circle(x + sw / 2, mid, sw / 3, it.color)
-            : rect(x, baseline - sw, sw, sw, it.color)
+            : it.line
+                ? polyline([[x, mid], [x + sw, mid]], it.color, 3, it.line.dash)
+                : rect(x, baseline - sw, sw, sw, it.color)
         return swatch + text(x + sw + 8, baseline, it.label, size, { fill: MUTED })
     }).join('')
 }
