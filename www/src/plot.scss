@@ -221,6 +221,33 @@ html.clean {
   height: 1.75em;
   align-items: center;
 }
+// The by-month plots' means picker (`MeanSelect`): a native select, labeled and sized as the toggles beside it
+.mean-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: var(--tk-tg-font-size);
+  > span {
+    color: var(--tk-tg-legend-fg);
+    font-size: var(--tk-tg-legend-font-size);
+  }
+  select {
+    font: inherit;
+    font-family: Roboto, Helvetica, Arial, sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.02857em;
+    text-transform: uppercase;
+    height: calc(1.75em + 2 * var(--tk-tg-padding) + 2px);
+    padding: 0 var(--tk-tg-padding);
+    color: var(--tk-tg-on-fg);
+    background: var(--tk-tg-bg);
+    border: 1px solid var(--tk-tg-border);
+    border-radius: var(--tk-tg-radius);
+    cursor: pointer;
+    &:hover { background-image: linear-gradient(var(--tk-tg-hover-bg), var(--tk-tg-hover-bg)); }
+    &:focus-visible { outline: 2px solid rgba(129, 140, 248, 0.6); outline-offset: 1px; }
+  }
+}
 
 // `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before
 :root {

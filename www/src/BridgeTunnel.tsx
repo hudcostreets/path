@@ -23,7 +23,7 @@ import {
   stackTotals, trafficRows, trafficSeries, trafficTitle, vehicleTypesParam, vs2019Series,
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
-import { MeanToggle, ModeToggle } from "./ModeToggle"
+import { MeanSelect, ModeToggle } from "./ModeToggle"
 import { BY_MONTH_MODES } from "./monthly-view"
 
 const REGION_GROUPS: StationGroup[] = [
@@ -498,7 +498,7 @@ function BTMonthlyPlot({
       />
       <div className="plot-toggles">
         <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
-        <MeanToggle value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
+        <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
       </div>
     </div>
   )

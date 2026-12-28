@@ -3,7 +3,7 @@ import { parquetRead } from "hyparquet"
 import { MEAN_MODES, type MeanMode, type PlotMode, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
 import { useEffect, useMemo, useState } from "react"
 import { useUrlState } from "use-prms"
-import { MeanToggle, ModeToggle } from "./ModeToggle"
+import { MeanSelect, ModeToggle } from "./ModeToggle"
 import {
   BY_MONTH_MODES, MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
   monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
@@ -105,7 +105,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       />
       <div className="plot-toggles">
         <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
-        <MeanToggle value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
+        <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
       </div>
     </div>
   )
