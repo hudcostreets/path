@@ -14,7 +14,7 @@
  *   npx tsx scripts/capture-og.ts --port 8858
  *   npx tsx scripts/capture-og.ts --route /bt   # single route
  */
-import { chromium } from '@playwright/test'
+import { chromium, type Page } from '@playwright/test'
 import { mkdirSync } from 'fs'
 import { join, resolve } from 'path'
 
@@ -42,6 +42,16 @@ type RouteSpec = {
   format?: 'png' | 'jpg'
   // The card's own layout, styled in before the page's scripts lay it out (so a map fits its stations to the card).
   css?: string
+  // Last touches once the page has settled, just before the screenshot.
+  annotate?: (page: Page) => Promise<void>
+}
+
+/** When a snapshot card was taken, e.g. "Mon, Dec 28, 2026, 10:51 AM ET". */
+function takenAt(): string {
+  const when = new Date().toLocaleString('en-US', {
+    timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  })
+  return `${when} ET`
 }
 
 const ROUTES: RouteSpec[] = [
@@ -67,8 +77,8 @@ const ROUTES: RouteSpec[] = [
     readySelector: '.live-train',
     settleMs: 2500,
     format: 'jpg',
-    // The map fills the card, the title over its top left, its trains a bit bigger; no train count (its "as of" time
-    // would date the card), note, table or zoom buttons.
+    // The map fills the card, its trains a bit bigger, the title over its top left, and under it when the card was
+    // taken (it's a snapshot, shown long after) and how many trains were running; no note, table or zoom buttons.
     // (`html`-prefixed: the page's own styles load later, with its chunk.)
     css: `
       html #root { width: 100%; max-width: none; }
@@ -76,12 +86,23 @@ const ROUTES: RouteSpec[] = [
       html .live-train span { width: 20px; height: 20px; margin: -3px; border-width: 3px; }
       html .live-map { aspect-ratio: auto; height: ${HEIGHT}px; max-height: none; border-radius: 0; }
       html .live-status, html .live-note, html .live-trains, html .leaflet-control-zoom { display: none !important; }
+      html .og-caption {
+        position: absolute; top: 98px; left: 24px; z-index: 1000; padding: 4px 14px; border-radius: 8px;
+        background: rgba(26, 26, 46, .85); font-size: 1.4rem; font-variant-numeric: tabular-nums;
+      }
       html.clean .live-page h1 { display: block !important; }
       html .live-page h1 {
         position: absolute; top: 22px; left: 24px; z-index: 1000; margin: 0; padding: 4px 14px; border-radius: 8px;
         background: rgba(26, 26, 46, .85); font-size: 2.6rem;
       }
     `,
+    annotate: page => page.evaluate(when => {
+      const trains = document.querySelectorAll('.live-train').length
+      const caption = document.createElement('div')
+      caption.className = 'og-caption'
+      caption.textContent = `${when} · ${trains} trains`
+      document.querySelector('.live-page')!.append(caption)
+    }, takenAt()),
   },
 ]
 
@@ -115,6 +136,7 @@ async function capture(spec: RouteSpec) {
     await page.goto(url, { waitUntil: 'load' })
     await page.waitForSelector(spec.readySelector, { timeout: 20_000 })
     await page.waitForTimeout(spec.settleMs)
+    await spec.annotate?.(page)
     const jpg = spec.format === 'jpg'
     const out = join(OUT, `og-${spec.slug}.${jpg ? 'jpg' : 'png'}`)
     await page.screenshot({ path: out, fullPage: false, ...jpg ? { type: 'jpeg' as const, quality: 85 } : {} })
