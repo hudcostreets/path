@@ -2,7 +2,7 @@ import { test, expect, Page, Locator } from '@playwright/test'
 import { plot } from './plot-dom'
 
 /**
- * The by-month plots' monthly means, over the years but 2020–21 (`byMonthTraces`): grouped, a line across each month's
+ * The by-month plots' monthly means, over every year (`byMonthTraces`): grouped, a line across each month's
  * bars (pltly's `groupmeans`; a line and its underlay per month), with the mean in the hover box's title; as lines, a
  * dotted line through the means, with a hover row.
  */
@@ -30,7 +30,7 @@ for (const [label, path] of [['PATH rides', '/?p=m'], ['B&T traffic', '/bt']] as
       // 12 months, a line and its underlay each
       await expect(container.locator('.pltly-groupmeans path')).toHaveCount(24)
       const { title } = await hoverAt(page, container, 0.22)
-      expect(title).toMatch(/^Mar · avg \d{1,3}(,\d{3})+ \(excl\. 2020–21\)$/)
+      expect(title).toMatch(/^Mar · avg \d{1,3}(,\d{3})+$/)
     })
 
     test('lines: a dotted line through the means, with a hover row', async ({ page }) => {
@@ -44,7 +44,7 @@ for (const [label, path] of [['PATH rides', '/?p=m'], ['B&T traffic', '/bt']] as
       const { title, rows } = await hoverAt(page, container, 0.22)
       expect(title).toBe('Mar')
       expect(rows.length).toBe(years + 1)
-      expect(rows[years]).toMatch(/^avg \(excl\. 2020–21\) : \d{1,3}(,\d{3})+$/)
+      expect(rows[years]).toMatch(/^avg : \d{1,3}(,\d{3})+$/)
     })
   })
 }

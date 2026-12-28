@@ -5,7 +5,7 @@ import { type AnnotationLayout, type Layout, type Trace, figureOf, groupMeans } 
 import { FADE_OPACITY, type PlotMode } from 'pltly/core'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
-import { MEAN_EXCL, MEAN_LABEL, MEAN_SKIPPED_YEARS } from './monthly-view'
+import { MEAN_LABEL } from './monthly-view'
 import { isDark, useDark } from './ThemeContext'
 
 export { isDark, useDark }
@@ -96,13 +96,12 @@ export function barsAsLine(trace: Trace): Trace {
   return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
 }
 
-/** A by-month plot's traces in its mode (from a bar trace per year, named for it), with each month's mean over the years
- *  but `MEAN_SKIPPED_YEARS`: grouped, a line across each month's bars (pltly's `groupmeans`, in `byMonthLayout`); as
- *  lines, a dotted line through the means. */
+/** A by-month plot's traces in its mode (from a bar trace per year), with each month's mean over the years: grouped, a
+ *  line across each month's bars (pltly's `groupmeans`, in `byMonthLayout`); as lines, a dotted line through the
+ *  means. */
 export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Trace[] {
-  const counted = bars.map(t => MEAN_SKIPPED_YEARS.includes(String(t.name)) ? { ...t, groupmean: false } : t)
-  if (mode !== 'lines') return counted
-  const means = groupMeans(counted)
+  if (mode !== 'lines') return bars
+  const means = groupMeans(bars)
   return [...bars.map(barsAsLine), {
     name: MEAN_LABEL,
     type: 'scatter',
@@ -118,7 +117,7 @@ export function byMonthTraces(bars: Trace[], mode: PlotMode, dark: boolean): Tra
 /** A by-month plot's layout for `byMonthTraces`: grouped bars with their months' mean lines, the mean in the hover box's
  *  title. */
 export function byMonthLayout(mode: PlotMode): Partial<Layout> {
-  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: `avg %{groupmean:,.0f} (${MEAN_EXCL})` } } : {}
+  return mode === 'group' ? { barmode: 'group', groupmeans: { hovertemplate: 'avg %{groupmean:,.0f}' } } : {}
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in

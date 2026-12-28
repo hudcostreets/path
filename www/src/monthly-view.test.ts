@@ -73,14 +73,14 @@ describe("monthlyTitle / monthlyDayTypesLabel", () => {
 })
 
 describe("monthMeans", () => {
-  it("each month's mean over the years but 2020–21, missing values left out; null where none has one", () => {
+  it("each month's mean over every year, missing values left out; null where none has one", () => {
     const year = (name: string, jan: number | null, feb: number | null) => ({ name, y: [jan, feb, ...Array(10).fill(null)] })
     expect(monthMeans([
       year("2019", 100, 80),
       year("2020", 10, 10),
       year("2021", 40, 40),
       year("2025", 60, null),
-    ])).toEqual([80, 80, ...Array(10).fill(null)])
-    expect(monthMeans([year("2020", 10, 10)])).toEqual(Array(12).fill(null))
+    ])).toEqual([52.5, 130 / 3, ...Array(10).fill(null)])
+    expect(monthMeans([year("2020", null, null)])).toEqual(Array(12).fill(null))
   })
 })

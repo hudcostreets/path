@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MEAN_LABEL, type MonthlyRow, monthlyRows, monthlySeries } from '../../src/monthly-view'
+import { type MonthlyRow, monthlyRows, monthlySeries } from '../../src/monthly-view'
 import { resolveSlug } from '../../src/stations'
 import { monthlyCard, monthlyChart, monthlyMeta, monthlyParams, monthlySummary } from './monthly'
 
@@ -102,7 +102,7 @@ describe('monthlyChart', () => {
         // Sep: 2019; Nov: 2019, 2024, 2025, 2026; Dec: 2025; then the legend's swatches.
         expect(bars).toEqual(['2019', '2019', '2024', '2025', '2026', '2025', '2019', '2024', '2025', '2026'])
         const texts = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1])
-        expect(texts.slice(-17)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', '2019', '2024', '2025', '2026', MEAN_LABEL])
+        expect(texts.slice(-17)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', '2019', '2024', '2025', '2026', 'avg'])
     })
 
     it("grouped: each month's mean as a flat line across its bars (underlays first, as pltly's); the legend's mean is a line", () => {
