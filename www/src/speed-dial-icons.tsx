@@ -71,3 +71,12 @@ export function ControlStyleIcon({ to }: { to: 'icons' | 'text' }) {
       </svg>
     )
 }
+
+/** A train, head-on: windows over two headlights. */
+export function TrainIcon() {
+  return (
+    <svg viewBox="0 0 24 24" style={{ width: '1em', height: '1em' }} fill="currentColor" aria-hidden>
+      <path fillRule="evenodd" d="M12 2c-4.2 0-7 .6-7 4v9.5A3.5 3.5 0 0 0 8.5 19L7 21h2.4l1.5-2h2.2l1.5 2H17l-1.5-2a3.5 3.5 0 0 0 3.5-3.5V6c0-3.4-2.8-4-7-4zM7 7h10v4.5H7zm1.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />
+    </svg>
+  )
+}

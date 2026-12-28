@@ -12,7 +12,7 @@ import { createRoot } from 'react-dom/client'
 import './index.scss'
 import './plot.scss'
 import Body from './Body.mdx'
-import { ControlStyleIcon, HccsIcon, GhIcon, ThemeCycleIcon } from './speed-dial-icons'
+import { ControlStyleIcon, HccsIcon, GhIcon, ThemeCycleIcon, TrainIcon } from './speed-dial-icons'
 import { AppActions } from './AppActions'
 import { AnchorTooltip, TitleTooltip, TooltipGroup } from './Tooltip'
 import { show } from './Toggle'
@@ -40,6 +40,13 @@ const components = {
 const queryClient = new QueryClient()
 
 const staticSpeedDialActions: SpeedDialAction[] = [
+  {
+    key: 'live',
+    label: 'PATH trains, live',
+    icon: <TrainIcon />,
+    href: '/live',
+    external: false,
+  },
   {
     key: 'hccs',
     label: 'Hudson County Complete Streets',
