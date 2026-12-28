@@ -1,15 +1,11 @@
-import { test, expect, Page, Locator } from '@playwright/test'
+import { test, expect, Locator } from '@playwright/test'
+import { plot } from './plot-dom'
 
 /**
  * What clicking a plot's legend does, SOLO / HIGHLIGHT (`LegendModeToggle`), sits by the legend (`useLegendControls`):
  * under its box on wide screens (`UnderLegend`), and centered under the figure on narrow ones (`.below-legend`), where
  * the legend runs along the figure's bottom. The plot's mode (`ModeToggle`) is in the controls row, at every width.
  */
-
-/** A plot's container (its H2 id sits on an inner `<span>`). */
-function plot(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
 
 /** Where the controls sit relative to the legend's box: [left offset, gap below], in px. */
 async function offsetFromLegend(container: Locator): Promise<[number, number]> {

@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
+import { plot } from './plot-dom'
 
 /**
  * Day-type filter state is shared between `RidesPlot` (top of page) and
@@ -35,7 +36,7 @@ async function eveActive(page: Page, name: PickerItem): Promise<boolean> {
 /** A plot's day-type filter pill (RidesPlot, HourlyPlot, etc.) — present when
  *  fewer than all 4 day-types are selected, hidden when all are on. */
 function dayTypeFilterPill(page: Page, plotId: 'rides' | 'hourly') {
-  return page.locator(`xpath=(//*[@id='${plotId}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+  return plot(page, plotId)
     .locator('.filter-badge')
     .filter({ hasText: /Weekday|Weekend|Saturday|Sunday|Holiday/ })
 }
@@ -111,7 +112,7 @@ test.describe('day-type filter sync across plots', () => {
     expect(await eveActive(page, 'Holiday')).toBe(true)
 
     // Open RidesPlot's "Day Types" picker (its list is a dialog, in a portal) and toggle Holiday off.
-    await page.locator('xpath=(//*[@id=\'rides\']/ancestor::div[contains(@class, \'plot-container\')])[1]')
+    await plot(page, 'rides')
       .getByRole('button', { name: /^Day Types: / })
       .click()
     await page.getByRole('dialog', { name: 'Day Types' }).getByLabel('Holiday', { exact: true }).uncheck()

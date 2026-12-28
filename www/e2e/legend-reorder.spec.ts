@@ -1,16 +1,11 @@
 import { test, expect, Page, Locator } from '@playwright/test'
-import { figure } from './plot-dom'
+import { figure, plot } from './plot-dom'
 
 /**
  * Legend drag-reorder (`specs/done/plot-modes.md`, "Order"): dragging a legend item sets the plot's order param (hourly
  * `?ho`, rides `?ro`), and a plain click still pins. Each test starts from the canonical order (`<kind>0`), so the
  * expected orders don't depend on the data's totals.
  */
-
-/** A plot's container (its H2 id sits on an inner `<span>`). */
-function plot(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
 
 async function legendNames(container: Locator): Promise<string[]> {
   await container.locator('.pltly-legend-item > text').first().waitFor({ timeout: 20_000 })

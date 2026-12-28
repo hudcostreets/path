@@ -1,5 +1,5 @@
 import { test, expect, Page, Locator } from '@playwright/test'
-import { drawnTraces, figure } from './plot-dom'
+import { drawnTraces, figure, plot } from './plot-dom'
 
 // ─── Helpers ───
 
@@ -117,19 +117,13 @@ test.describe('BT legend interaction', () => {
 // ~1px shift historically crept in from the filter-badge having a larger
 // box-height than the plain-text placeholder in `.plot-subtitle`.
 
-/** Locate a plot by its H2 id (set via `@rdub/base/heading` renders `id` on an
- *  inner `<span>`, not on the `<h2>` itself). */
-function plotById(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
-
 async function getLegendNamesById(page: Page, id: string): Promise<string[]> {
-  return plotById(page, id).locator('.pltly-legend-item > text').allTextContents()
+  return plot(page, id).locator('.pltly-legend-item > text').allTextContents()
     .then(names => names.map(n => n.trim()))
 }
 
 async function hoverLIById(page: Page, id: string, name: string) {
-  const traces = plotById(page, id).locator('.pltly-legend-item')
+  const traces = plot(page, id).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
     const text = await traces.nth(i).locator(':scope > text').textContent()
@@ -139,7 +133,7 @@ async function hoverLIById(page: Page, id: string, name: string) {
 }
 
 async function clickLIById(page: Page, id: string, name: string) {
-  const traces = plotById(page, id).locator('.pltly-legend-item')
+  const traces = plot(page, id).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
     const text = await traces.nth(i).locator(':scope > text').textContent()
@@ -149,10 +143,10 @@ async function clickLIById(page: Page, id: string, name: string) {
 }
 
 async function plotTopById(page: Page, id: string): Promise<number> {
-  return plotById(page, id).evaluate(el => {
-    const plot = el.querySelector('svg.pltly-svg')
-    if (!plot) return 0
-    return plot.getBoundingClientRect().top + window.scrollY
+  return plot(page, id).evaluate(el => {
+    const svg = el.querySelector('svg.pltly-svg')
+    if (!svg) return 0
+    return svg.getBoundingClientRect().top + window.scrollY
   })
 }
 
@@ -204,7 +198,7 @@ test.describe('Plot position stable on hover/pin', () => {
 // AND filter plot2 (MonthlyPlots) to that station.
 
 async function legendFontWeightById(page: Page, id: string, name: string): Promise<string> {
-  return plotById(page, id).evaluate((el, n) => {
+  return plot(page, id).evaluate((el, n) => {
     for (const t of el.querySelectorAll('.pltly-legend-item')) {
       const text = t.querySelector(':scope > text') as SVGTextElement | null
       if (text?.textContent?.trim() === n) return text.getAttribute('font-weight') ?? ''
@@ -215,7 +209,7 @@ async function legendFontWeightById(page: Page, id: string, name: string): Promi
 
 async function clickLIByIdWithWait(page: Page, id: string, name: string) {
   await expect.poll(async () => {
-    const names = await plotById(page, id).locator('.pltly-legend-item > text').allTextContents()
+    const names = await plot(page, id).locator('.pltly-legend-item > text').allTextContents()
     return names.map(s => s.trim()).includes(name)
   }, { timeout: 20_000 }).toBe(true)
   await clickLIById(page, id, name)
@@ -229,7 +223,7 @@ test.describe('Hover brushing on /', () => {
       { timeout: 20_000 }).toBe(true)
     await hoverLIById(page, 'rides', 'Newark')
     await page.waitForTimeout(400)
-    const sub = await plotById(page, 'monthly').locator('.plot-subtitle').textContent()
+    const sub = await plot(page, 'monthly').locator('.plot-subtitle').textContent()
     expect(sub).toContain('Newark')
   })
 
@@ -238,7 +232,7 @@ test.describe('Hover brushing on /', () => {
       { timeout: 20_000 }).toBe(true)
     await hoverLIById(page, 'hourly', 'Newark')
     await page.waitForTimeout(400)
-    const sub = await plotById(page, 'monthly').locator('.plot-subtitle').textContent()
+    const sub = await plot(page, 'monthly').locator('.plot-subtitle').textContent()
     expect(sub).toContain('Newark')
   })
 })
@@ -253,7 +247,7 @@ test.describe('Bidirectional hover brushing on /', () => {
       { timeout: 20_000 }).toBe(true)
     await hoverLIById(page, 'rides', 'Newark')
     await page.waitForTimeout(400)
-    const hourlySub = await plotById(page, 'hourly').locator('.plot-subtitle').textContent()
+    const hourlySub = await plot(page, 'hourly').locator('.plot-subtitle').textContent()
     expect(hourlySub).toContain('Newark')
   })
 
@@ -262,7 +256,7 @@ test.describe('Bidirectional hover brushing on /', () => {
       { timeout: 20_000 }).toBe(true)
     await hoverLIById(page, 'hourly', 'Hoboken')
     await page.waitForTimeout(400)
-    const ridesSub = await plotById(page, 'rides').locator('.plot-subtitle').textContent()
+    const ridesSub = await plot(page, 'rides').locator('.plot-subtitle').textContent()
     expect(ridesSub).toContain('Hoboken')
   })
 })
@@ -293,7 +287,7 @@ test.describe('Bidirectional pin brushing on /', () => {
   test('plot3 pin → plot2 filters to that station', async ({ page }) => {
     await clickLIByIdWithWait(page, 'hourly', 'WTC')
     await page.waitForTimeout(300)
-    const sub = await plotById(page, 'monthly').locator('.plot-subtitle').textContent()
+    const sub = await plot(page, 'monthly').locator('.plot-subtitle').textContent()
     expect(sub).toContain('WTC')
   })
 
@@ -303,10 +297,10 @@ test.describe('Bidirectional pin brushing on /', () => {
     expect(await legendFontWeightById(page, 'rides', 'Journal Square')).not.toBe('')
     expect(await legendFontWeightById(page, 'hourly', 'Journal Square')).not.toBe('')
     // Plot3 keeps all stations in its legend (data not narrowed by plot1 pin)
-    const hourlyNames = await plotById(page, 'hourly').locator('.pltly-legend-item > text').allTextContents()
+    const hourlyNames = await plot(page, 'hourly').locator('.pltly-legend-item > text').allTextContents()
     expect(hourlyNames.length).toBeGreaterThan(5)
     // Plot2 filters to the pinned station
-    const sub = await plotById(page, 'monthly').locator('.plot-subtitle').textContent()
+    const sub = await plot(page, 'monthly').locator('.plot-subtitle').textContent()
     expect(sub).toContain('Journal Square')
   })
 })
@@ -317,11 +311,11 @@ test.describe('Bidirectional pin brushing on /', () => {
 // that plot's own subtitle (matching plot2's existing behavior on `/bt`).
 
 async function subtitleText(page: Page, id: string): Promise<string> {
-  return (await plotById(page, id).locator('.plot-subtitle').textContent()) ?? ''
+  return (await plot(page, id).locator('.plot-subtitle').textContent()) ?? ''
 }
 
 async function hasBadge(page: Page, id: string, text: string): Promise<boolean> {
-  const badges = await plotById(page, id).locator('.filter-badge').allTextContents()
+  const badges = await plot(page, id).locator('.filter-badge').allTextContents()
   return badges.some(b => b.includes(text))
 }
 
@@ -347,7 +341,7 @@ test.describe('Filter badges on /', () => {
     await page.waitForTimeout(300)
     expect(await hasBadge(page, 'hourly', 'WTC')).toBe(true)
     // Click × on plot3's subtitle badge
-    await plotById(page, 'hourly').locator('.filter-badge', { hasText: 'WTC' }).locator('.clear-filter').click()
+    await plot(page, 'hourly').locator('.filter-badge', { hasText: 'WTC' }).locator('.clear-filter').click()
     await page.waitForTimeout(300)
     expect(await hasBadge(page, 'hourly', 'WTC')).toBe(false)
     // plot1 should also un-bold
@@ -371,7 +365,7 @@ test.describe('Pin survives consumer control toggles on /', () => {
     await expect.poll(() => legendFontWeightById(page, 'hourly', 'Journal Square'), { timeout: 5000 }).not.toBe('')
     await expect.poll(() => legendFontWeightById(page, 'rides', 'Journal Square'), { timeout: 5000 }).not.toBe('')
     // Snapshot: with soloMode='hide' the other stations are `legendonly`, so only the pinned one draws.
-    expect(await drawnTraces(plotById(page, 'hourly'))).toEqual(['Journal Square'])
+    expect(await drawnTraces(plot(page, 'hourly'))).toEqual(['Journal Square'])
 
     // Click Exit — outside the plot, re-renders it with new data.
     // This used to silently reset `visible` flags while bold stayed, so bold-only
@@ -381,7 +375,7 @@ test.describe('Pin survives consumer control toggles on /', () => {
 
     expect(await legendFontWeightById(page, 'hourly', 'Journal Square')).not.toBe('')
     expect(await legendFontWeightById(page, 'rides', 'Journal Square')).not.toBe('')
-    expect(await drawnTraces(plotById(page, 'hourly')), 'solo-hide must persist across the Exit toggle\'s re-render').toEqual(['Journal Square'])
+    expect(await drawnTraces(plot(page, 'hourly')), 'solo-hide must persist across the Exit toggle\'s re-render').toEqual(['Journal Square'])
   })
 })
 
@@ -393,7 +387,7 @@ test.describe('HourlyPlot groupBy=direction on /', () => {
     await expect.poll(async () => (await getLegendNamesById(page, 'hourly')).includes('Entries'), { timeout: 20_000 }).toBe(true)
     const names = await getLegendNamesById(page, 'hourly')
     expect(names.sort()).toEqual(['Entries', 'Exits'])
-    const title = await plotById(page, 'hourly').locator('h2').textContent()
+    const title = await plot(page, 'hourly').locator('h2').textContent()
     expect(title).toContain('entries vs. exits')
   })
 })
@@ -403,8 +397,8 @@ test.describe('HourlyPlot week axis on /', () => {
     await page.goto('/?hg=d&hx=w')
     await expect.poll(async () => (await getLegendNamesById(page, 'hourly')).includes('Weekday'), { timeout: 20_000 }).toBe(true)
     expect(await getLegendNamesById(page, 'hourly')).toEqual(['Sunday', 'Weekday', 'Saturday'])
-    expect(await plotById(page, 'hourly').locator('h2').textContent()).toBe('Avg hourly entries over the week')
-    expect(await plotById(page, 'hourly').locator('g.pltly-xaxis text').allTextContents()).toEqual([
+    expect(await plot(page, 'hourly').locator('h2').textContent()).toBe('Avg hourly entries over the week')
+    expect(await plot(page, 'hourly').locator('g.pltly-xaxis text').allTextContents()).toEqual([
       'Sun', '6a', '12p', '6p',
       'Mon–Fri', '6a', '12p', '6p',
       'Sat', '6a', '12p', '6p',
@@ -424,7 +418,7 @@ test.describe('RidesPlot yaxis tozero', () => {
       await page.goto(url)
       await expect.poll(async () => (await getLegendNamesById(page, 'rides')).length > 0, { timeout: 20_000 }).toBe(true)
       await page.waitForTimeout(500)
-      const rides = plotById(page, 'rides')
+      const rides = plot(page, 'rides')
       const rangemode = (await figure(rides))!.layout.yaxis?.rangemode
       const rangeLo = Number((await rides.locator('g.pltly-yaxis').first().getAttribute('data-range'))!.split(',')[0])
       expect(rangemode).toBe('tozero')
@@ -446,7 +440,7 @@ test.describe('Mobile viewport legend below', () => {
       await page.goto(url)
       await expect.poll(async () => (await getLegendNamesById(page, plotId)).length > 0, { timeout: 20_000 }).toBe(true)
       await page.waitForTimeout(500)
-      const orient = (await figure(plotById(page, plotId)))!.layout.legend?.orientation
+      const orient = (await figure(plot(page, plotId)))!.layout.legend?.orientation
       expect(orient).toBe('h')
     })
   }

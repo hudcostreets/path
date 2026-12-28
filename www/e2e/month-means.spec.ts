@@ -1,15 +1,11 @@
 import { test, expect, Page, Locator } from '@playwright/test'
+import { plot } from './plot-dom'
 
 /**
  * The by-month plots' monthly means, over the years but 2020–21 (`byMonthTraces`): grouped, a line across each month's
  * bars (pltly's `groupmeans`; a line and its underlay per month), with the mean in the hover box's title; as lines, a
  * dotted line through the means, with a hover row.
  */
-
-/** A plot's container (its H2 id sits on an inner `<span>`). */
-function plot(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
 
 /** The unified hover box's title and rows, hovering the plot area at a fraction of its width. */
 async function hoverAt(page: Page, container: Locator, fx: number): Promise<{ title: string, rows: string[] }> {

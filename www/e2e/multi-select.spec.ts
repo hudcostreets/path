@@ -1,4 +1,5 @@
 import { test, expect, Page, Locator } from '@playwright/test'
+import { plot } from './plot-dom'
 
 /**
  * `tk-multi-select`'s `MultiSelect`, through the rides plot's pickers: the Day Types picker's nested Weekend group
@@ -8,7 +9,7 @@ import { test, expect, Page, Locator } from '@playwright/test'
 
 /** A picker's button, in the rides plot. Its name starts with the picker's `label`. */
 function button(page: Page, label: string): Locator {
-  return page.locator(`xpath=(//*[@id='rides']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+  return plot(page, 'rides')
     .getByRole('button', { name: new RegExp(`^${label}: `) })
 }
 

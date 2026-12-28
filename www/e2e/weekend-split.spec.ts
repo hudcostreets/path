@@ -1,4 +1,5 @@
-import { test, expect, Page, Locator } from '@playwright/test'
+import { test, expect, Page } from '@playwright/test'
+import { plot } from './plot-dom'
 
 /**
  * The WEEKEND | SAT · SUN toggles, by day type: draw Saturday and Sunday as their own series instead of one "Weekend".
@@ -7,11 +8,6 @@ import { test, expect, Page, Locator } from '@playwright/test'
  * - Rides (`?rw`), by day type (`?g=d`).
  * Either shows only with both weekend days selected in the shared Day Types picker (`?d=`).
  */
-
-/** A plot's container (its H2 id sits on an inner `<span>`). */
-function plot(page: Page, id: 'hourly' | 'rides'): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
 
 async function legend(page: Page, id: 'hourly' | 'rides' = 'hourly'): Promise<string[]> {
   const names = plot(page, id).locator('.pltly-legend-item > text')

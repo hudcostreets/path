@@ -1,16 +1,11 @@
 import { test, expect, Page, Locator } from '@playwright/test'
-import { figure } from './plot-dom'
+import { figure, plot } from './plot-dom'
 
 /**
  * Service-disruption notes (pltly's plot notes): each note's months as a band (±½ month around its first and last
  * points, clipped to the x range) with a numbered marker, and its text below the plot, opened by hovering a marker (or
  * a month it covers), pinned by clicking one, or all at once from the summary line.
  */
-
-/** A plot's container (its H2 id sits on an inner `<span>`). */
-function plot(page: Page, id: 'rides' | 'recovery' | 'rank'): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
 
 const PREFIX = 'pltly-note:'
 const isNote = (name: unknown): name is string => typeof name === 'string' && name.startsWith(PREFIX)

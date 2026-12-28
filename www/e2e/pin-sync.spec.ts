@@ -1,17 +1,13 @@
-import { test, expect, Page, Locator } from '@playwright/test'
-import { figure } from './plot-dom'
+import { test, expect, Page } from '@playwright/test'
+import { figure, plot } from './plot-dom'
 
 /** Station-pin state is owned by `PathPlots` and threaded to each plot:
  *  RidesPlot/HourlyPlot via `soloStation`, MonthlyPlots via filtered station
  *  list, EntriesVsExitsBars via filtered station list. Click a legend entry on
  *  any participating plot → the rest of the page narrows to that station. */
 
-function plotById(page: Page, id: string): Locator {
-  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
-}
-
 async function clickLegendByText(page: Page, plotId: string, name: string) {
-  const traces = plotById(page, plotId).locator('.pltly-legend-item')
+  const traces = plot(page, plotId).locator('.pltly-legend-item')
   const count = await traces.count()
   for (let i = 0; i < count; i++) {
     const text = await traces.nth(i).locator(':scope > text').textContent()
@@ -22,14 +18,14 @@ async function clickLegendByText(page: Page, plotId: string, name: string) {
 
 /** EvE's currently-drawn x-axis station list. */
 async function eveStations(page: Page): Promise<string[]> {
-  return ((await figure(plotById(page, 'eve-bars')))?.data[0]?.x ?? []) as string[]
+  return ((await figure(plot(page, 'eve-bars')))?.data[0]?.x ?? []) as string[]
 }
 
 test.describe('station pin propagates page-wide', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     // RidesPlot legend + EvE data populated.
-    await plotById(page, 'rides').locator('.pltly-legend-item > text').first()
+    await plot(page, 'rides').locator('.pltly-legend-item > text').first()
       .waitFor({ timeout: 20_000 })
     await expect.poll(() => eveStations(page).then(s => s.length), { timeout: 20_000 })
       .toBeGreaterThan(1)

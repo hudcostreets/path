@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { plot } from './plot-dom'
 
 const outlineStyle = (el: Locator) => el.evaluate(e => getComputedStyle(e).outlineStyle)
 
@@ -21,7 +22,7 @@ test.describe('Focus ring', () => {
     const notes = await outlines(page, page.getByRole('button', { name: 'Notes', exact: true }))
     // The hourly plot's mode icons, in its controls row
     await page.goto('/?p=h')
-    const hourly = page.locator(`xpath=(//*[@id='hourly']/ancestor::div[contains(@class, 'plot-container')])[1]`)
+    const hourly = plot(page, 'hourly')
     const stack = hourly.locator('.plot-toggles .mode-toggle').getByRole('radio', { name: 'Stacked', exact: true })
     await stack.waitFor({ timeout: 20_000 })
     const mode = await outlines(page, stack, stack.locator('xpath=ancestor::label[1]'))
