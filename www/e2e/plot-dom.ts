@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { Layout, Trace } from 'pltly/svg'
 
 /** What the chart in (or around) `container` last drew: its `data` and `layout`, from pltly's `figureOf`, which
@@ -19,4 +19,9 @@ export function drawnTraces(container: Locator): Promise<string[]> {
     const idxs = [...new Set([...groups].map(g => g.getAttribute('data-trace')!))]
     return idxs.map(i => el.querySelector(`.pltly-legend-item[data-trace="${i}"] > text`)?.textContent?.trim() ?? `#${i}`)
   })
+}
+
+/** A plot's container, by its section's heading id (which sits on an inner `<span>`). */
+export function plot(page: Page, id: string): Locator {
+  return page.locator(`xpath=(//*[@id='${id}']/ancestor::div[contains(@class, 'plot-container')])[1]`)
 }

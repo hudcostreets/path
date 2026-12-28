@@ -1,4 +1,3 @@
-import ReactJsonView from '@microlink/react-json-view'
 import { round } from "@rdub/base/math"
 import { useQuery } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -18,7 +17,8 @@ import { DayTypeDropdown } from "./DayTypeDropdown"
 import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
 import { StationPageLink, stationRowLink } from "./StationLinks"
-import { InfoTip, NoNativeTitles, Tooltip } from "./Tooltip"
+import { InfoTip, Tooltip } from "./Tooltip"
+import { PlotData } from "./PlotData"
 import { DisruptionNotes, noteNum, relevantNotes, useShowNotes, withNotes } from "./annotations"
 import { computeBaselines, noteExclusions } from "./baselines"
 import { MONTHLY_PQT_COLUMNS } from "./monthly-view"
@@ -778,24 +778,7 @@ export default function RidesPlot({ activeStations, onActiveStationsChange, acti
         </div>
         <hr/>
         <div>
-          {processed ?
-            <details>
-              <summary>Plot data</summary>
-              <NoNativeTitles>
-                <ReactJsonView
-                  src={processed}
-                  theme={isDark() ? "monokai" : "rjv-default"}
-                  displayDataTypes={false}
-                  displayArrayKey={true}
-                  name={false}
-                  displayObjectSize
-                  enableClipboard
-                  quotesOnKeys={false}
-                />
-              </NoNativeTitles>
-            </details>
-            : null
-          }
+          {processed ? <PlotData src={processed} /> : null}
         </div>
       </>}
     </div>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react"
 import { useUrlState } from "use-prms"
+import { DeferUntilNear } from "./DeferUntilNear"
 import RidesPlot from "./RidesPlot"
 import type { Metric } from "./rides-view"
 import MonthlyPlots from "./MonthlyPlots"
@@ -10,8 +11,11 @@ import { stationSubtitle, stationsParam } from "./stations"
 import { dayTypesParam } from "./dayTypes"
 import { defaultYmRange, ymRangeParam, type YmRange } from "./ymRange"
 
-// Lazy: leaflet + tile basemap only loads when user scrolls to the map.
+// Lazy, and deferred until scrolled near (`DeferUntilNear`): Leaflet and the map's tiles stay off the page's first
+// load.
 const StationsMap = lazy(() => import("./StationsMap"))
+
+const mapPlaceholder = <div className="loading map-placeholder">Loading map…</div>
 
 /** Page-level state for cross-plot filters. Single source of truth:
  *   - `activeStations` (?s=): which stations are "in focus" — empty/full set
@@ -92,15 +96,17 @@ export default function PathPlots() {
      *  station, animated by hour) and the bar chart (same data summed across
      *  the date-range, per station). One heading instead of two duplicates. */}
     <H2 id="eve">Faregate entries vs exits, by station</H2>
-    <Suspense fallback={<div className="loading" style={{ height: 250 }}>Loading map…</div>}>
-      <StationsMap
-        embedded
-        activeStations={activeStations}
-        dateRange={effectiveRange}
-        onDateRangeChange={setUrlYmRange}
-        onDataDefault={setDataDefault}
-      />
-    </Suspense>
+    <DeferUntilNear placeholder={mapPlaceholder}>
+      <Suspense fallback={mapPlaceholder}>
+        <StationsMap
+          embedded
+          activeStations={activeStations}
+          dateRange={effectiveRange}
+          onDateRangeChange={setUrlYmRange}
+          onDataDefault={setDataDefault}
+        />
+      </Suspense>
+    </DeferUntilNear>
     <EntriesVsExitsBars
       activeStations={activeStations}
       dateRange={effectiveRange}

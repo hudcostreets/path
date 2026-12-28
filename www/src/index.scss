@@ -72,6 +72,14 @@ hr {
   text-align: center;
   place-content: center;
 }
+/* The home page's stations map, until it loads: as tall as the map (460px) and its caption, which wraps to more
+ *  lines as the page narrows, so sections below it don't move when it swaps in. */
+.map-placeholder {
+  margin: 1em 0;
+  height: 496px;
+  @media (max-width: 724px) { height: 533px; }
+  @media (max-width: 381px) { height: 570px; }
+}
 .error {
   background-color: #fcc;
 }
