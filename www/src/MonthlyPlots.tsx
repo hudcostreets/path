@@ -8,23 +8,13 @@ import {
   MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
-import { Plot, COMPACT_LEGEND, byMonthFigure, hovertemplate, isDark, url, useDark } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, activeLabels, byMonthFigure, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import { yearRampParam } from "./year-color"
 import { YearRamp } from "./YearRamp"
 import type { Trace } from "pltly/svg"
 
-// The active year's styling (its bars narrowed, with their values) — applied by pltly via grouped `Plotly.restyle` (no
-// `Plotly.react` round-trip), so width/text/zorder change in the same frame
-// as pltly's fade rather than one render later. Kept minimal: `cliponaxis`,
-// `textangle`, `constraintext` were dropped because they trigger plot-wide
-// re-clip/relayout passes (visible hover lag on this plot, not on crashes'
-// FBM which uses the same 5-attr shape).
-const activeStyle = (trace: Trace) => {
-  const y: number[] = Array.isArray((trace as any).y) ? (trace as any).y : []
-  const text = y.map(v => v > 0 ? `<b>${Math.round(v / 1000)}k</b>` : '')
-  const textfont = { color: isDark() ? '#e4e4e4' : '#333', size: 14 }
-  return { width: 0.25, zorder: 100, text, textposition: 'outside', textfont }
-}
+// The active year's bars widened, over the others, with their values
+const activeStyle = (trace: Trace) => ({ width: 0.25, zorder: 100, ...activeLabels(trace, isDark()) })
 
 export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subtitle, onActiveYearChange }: {
   stations: string[]

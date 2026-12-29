@@ -12,7 +12,7 @@ import { type LegendMode, MEAN_MODES, type MeanMode, type PlotMode, legendModePa
 import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, activeLabels, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -393,33 +393,13 @@ function TrafficPlot({
   )
 }
 
-// --- By-month plot (year traces, INFERNO) ---
+// --- By-month plot (a bar trace per year) ---
 
 function highlightTraces(data: Trace[], activeTrace: string | null): Trace[] {
   if (!activeTrace) return data
   return data.map(trace => {
     const isActive = trace.name === activeTrace
-    if (isActive) {
-      const yRaw = (trace as any).y
-      const y: number[] = Array.isArray(yRaw) ? yRaw : Object.values(yRaw).filter((v): v is number => typeof v === 'number')
-      const text = y.map(v => {
-        if (v <= 0) return ''
-        if (v >= 1_000_000) return `<b>${(v / 1_000_000).toFixed(1)}M</b>`
-        return `<b>${Math.round(v / 1000)}k</b>`
-      })
-      const textfont = { color: isDark() ? '#e4e4e4' : '#333', size: 11 }
-      return {
-        ...trace,
-        width: 0.25,
-        zorder: 100,
-        text,
-        textposition: 'outside',
-        textfont,
-        textangle: 0,
-        constraintext: 'none',
-        cliponaxis: false,
-      } as Trace
-    }
+    if (isActive) return { ...trace, width: 0.25, zorder: 100, ...activeLabels(trace, isDark()) } as Trace
     // The months' mean (no legend item) stays as it is
     if (trace.showlegend === false) return trace
     return { ...trace, opacity: 0.3, zorder: 1 } as Trace

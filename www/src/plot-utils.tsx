@@ -98,7 +98,30 @@ export function byMonthFigure(bars: Trace[], means: MeanMode, dark: boolean): { 
     format: ',.0f',
     theme: dark ? DARK_THEME : LIGHT_THEME,
   })
-  return { data: data as Trace[], layout: { barmode: 'group', ...layout } }
+  // The highlighted year's labels (`activeLabels`) at one size: the smallest any of them needs to fit its month
+  return { data: data as Trace[], layout: { barmode: 'group', uniformtext: { mode: 'show', scope: 'trace' }, ...layout } }
+}
+
+/** A by-month value's label: "328k", "10.3M". */
+const monthLabel = (v: number) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : `${Math.round(v / 1000)}k`
+
+/**
+ * The highlighted year's values, over its bars in a by-month plot: as wide as a month, not the (narrow) bar, so they read
+ * at full size where a month has room and shrink to fit where it doesn't (phones), all to one size (`byMonthFigure`'s
+ * `uniformtext`). Over the tallest bars they may run above the plot area; under a month's mean line, pltly lifts them
+ * clear of it.
+ */
+export function activeLabels(trace: Trace, dark: boolean): Partial<Trace> {
+  const y: unknown = (trace as { y?: unknown }).y
+  const values = Array.isArray(y) ? y as number[] : []
+  return {
+    text: values.map(v => v > 0 ? `<b>${monthLabel(v)}</b>` : ''),
+    textposition: 'outside',
+    textangle: 0,
+    textfont: { color: dark ? '#e4e4e4' : '#333', size: 14 },
+    constraintextto: 'position',
+    cliponaxis: false,
+  } as Partial<Trace>
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in
