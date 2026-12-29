@@ -33,7 +33,7 @@
     "hyparquet": "^1.25.1",
     "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
-    "pltly": "https://github.com/runsascoded/pltly#2edec4179051c466623fe29c7cd112182458c452",
+    "pltly": "https://github.com/runsascoded/pltly#7800e10bd6743b6e49889d86294a0b2b13da585d",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.1",
