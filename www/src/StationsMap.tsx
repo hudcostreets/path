@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Param, codeParam, useUrlState } from 'use-prms'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
+import { type Body, type Offset, type Rect, dodge } from './dodge'
 import { STATION_COORDS } from './stations-geo'
 import { PIE_MAP_GIF_URL, PIE_MAP_MP4_URL } from './static-urls'
 import { TILE_DARK, TILE_MAX_ZOOM, TILES_ATTR_HTML } from './tiles'
@@ -56,6 +57,24 @@ const hourParam: Param<number> = {
 const ENTRY_COLOR = '#22c55e'
 const EXIT_COLOR = '#f97316'
 const MAX_RADIUS = 80
+/** The pies' size for a fit, from how wide the core stations span (px): full size where that's 600 or more (desktops),
+ *  and with the map below that, to half size at 300 (phones). */
+const pieScale = (coreSpanPx: number) => Math.min(1, Math.max(0.5, coreSpanPx / 600))
+/** Below this radius (px), a pie's numbers don't fit in it, so it shows none (its popup has them) */
+const MIN_LABELED_RADIUS = 16
+/** The radius (px) of the dot on a station whose pie is moved off it, plus a px of room (`.station-dot` is 6px wide) */
+const STATION_DOT = 4
+
+/** A marker's leader: a line from its station to its pie's edge (radius `r`, `offset` away), and a dot on the station,
+ *  while the pie is off it. */
+function drawLeader(markerEl: HTMLElement, [dx, dy]: Offset, r: number) {
+  const d = Math.hypot(dx, dy)
+  const leader = markerEl.querySelector<HTMLElement>('.station-leader')
+  if (!leader) return
+  leader.style.width = `${Math.max(0, d - r)}px`
+  leader.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
+  markerEl.classList.toggle('station-moved', d > r)
+}
 
 // Geographic elide: NJ outer (Newark, Harrison) sit ~10km west of the Jersey
 // City / NYC core, with no PATH stations between. Rendering both at one
@@ -398,6 +417,41 @@ export default function StationsMap({
     return effectiveHour === ALL_HOURS ? dailyMax : hourlyMax
   }, [perStationHour, effectiveHour])
 
+  // Each station's largest pie, as a share of `MAX_RADIUS`: over all the hours while they cycle, so the markers that
+  // `dodge` moves apart stay put as the clock plays; the day's total under "All".
+  const allHours = effectiveHour === ALL_HOURS
+  const layoutFracs = useMemo(() => {
+    const fracs = new Map<string, number>()
+    for (const [station, byHr] of perStationHour) {
+      let hourly = 0, daily = 0
+      for (const v of byHr.values()) {
+        hourly = Math.max(hourly, v.e + v.x)
+        daily += v.e + v.x
+      }
+      fracs.set(station, Math.max(0.05, Math.sqrt((allHours ? daily : hourly) / maxTotal)))
+    }
+    return fracs
+  }, [perStationHour, allHours, maxTotal])
+
+  // The panes' fit: `k` sizes the pies to the map's scale (half size where the stations sit closest, on phones), and
+  // `narrow` is phones' layout, with the NJ pane an inset over the core pane's lower left and the clock at its lower
+  // right; `n` counts fits, each of which re-places markers
+  const [fit, setFit] = useState<{ k: number, narrow: boolean, n: number }>({ k: 1, narrow: false, n: 0 })
+  // Each marker's offset from its station, from `dodge`, and its pie's radius now (px): its leader runs between them
+  const offsetsRef = useRef<Map<string, Offset>>(new Map())
+  const radiiRef = useRef<Map<string, number>>(new Map())
+  // How far below its station each name would sit hugging its glyph now (px), set per data update
+  const hugsRef = useRef<Map<string, number>>(new Map())
+  /** How far below its pie's center a station's name sits: hugging the pie as it grows and shrinks, but under a pie
+   *  `dodge` moved (farther than its station's dot is wide), where the layout put it, below the pie at its largest
+   *  (hugging a small one, it would cover the leader and the station's dot). */
+  const nameExtent = (station: string) => {
+    const [dx, dy] = offsetsRef.current.get(station) ?? [0, 0]
+    return Math.hypot(dx, dy) > STATION_DOT
+      ? MAX_RADIUS * fit.k * (layoutFracs.get(station) ?? 0)
+      : hugsRef.current.get(station) ?? 0
+  }
+
   // System-wide totals across the visible station filter at the current hour
   // (or across all hours in the "All" state). Uses the bucket (integer-hour
   // floor) values so the readout snaps on hour ticks — matches on-pie labels
@@ -457,19 +511,38 @@ export default function StationsMap({
     })
     new InfoControl({ position: 'bottomleft' }).addTo(coreMap)
 
-    // Clock control on the LEFT (NJ) pane — the NJ outer cluster only has
-    // 2 stations, leaving plenty of empty pane area for the dial. Frees up
-    // top-left of the core pane for tighter station fit.
-    const ClockControl = L.Control.extend({
+    // The NJ pane's caption, shown when it's an inset in the core pane (phones):
+    // how far west of the core stations it is (Harrison to Journal Square)
+    const InsetCaption = L.Control.extend({
       onAdd() {
-        const c = L.DomUtil.create('div', 'leaflet-control map-clock-control')
-        L.DomEvent.disableClickPropagation(c)
-        L.DomEvent.disableScrollPropagation(c)
-        setClockHost(c)
+        const c = L.DomUtil.create('div', 'leaflet-control map-inset-caption')
+        c.textContent = '← 8 km west'
         return c
       },
     })
-    new ClockControl({ position: 'topleft' }).addTo(njMap)
+    new InsetCaption({ position: 'topleft' }).addTo(njMap)
+
+    // Clock control on the LEFT (NJ) pane — the NJ outer cluster only has
+    // 2 stations, leaving plenty of empty pane area for the dial. Frees up
+    // top-left of the core pane for tighter station fit. Where the NJ pane is
+    // narrower than the clock (phones), it moves to the core pane's lower
+    // right, over the bay. One element throughout, so the portal into it stays.
+    const clockEl = L.DomUtil.create('div', 'leaflet-control map-clock-control')
+    L.DomEvent.disableClickPropagation(clockEl)
+    L.DomEvent.disableScrollPropagation(clockEl)
+    setClockHost(clockEl)
+    const ClockControl = L.Control.extend({ onAdd: () => clockEl })
+    const clock = new ClockControl({ position: 'topleft' }).addTo(njMap)
+    let clockOnCore = false
+    const placeClock = (onCore: boolean) => {
+      if (onCore === clockOnCore) return
+      clock.remove()
+      clock.setPosition(onCore ? 'bottomright' : 'topleft')
+      clock.addTo(onCore ? coreMap : njMap)
+      clockOnCore = onCore
+    }
+    // The clock's height, for the core pane's bottom pad once it's there (before it renders, about what it will be)
+    const CLOCK_H = 170
 
     // Per-pane bounds (using just that pane's stations).
     const njBounds = L.latLngBounds(
@@ -528,7 +601,15 @@ export default function StationsMap({
     const corePadBase = { top: 30, bottom: 60 }
     const MIN_PAD = 30  // breathing room at the closest edge
 
+    const row = njContainerRef.current.parentElement!
     const fitAll = () => {
+      // Measure the side-by-side layout, at the panes' default widths, whatever
+      // the last fit left (an inset NJ pane, or widths set for 3 equal pads).
+      row.classList.remove('map-row--narrow')
+      njContainerRef.current!.style.flexBasis = '27%'
+      coreContainerRef.current!.style.flexBasis = 'auto'
+      njMap.invalidateSize()
+      coreMap.invalidateSize()
       // First pass: compute shared zoom from a generous-pad estimate so the
       // zoom isn't biased by whatever pane widths the DOM currently has.
       const njPadInit = { ...njPadBase, left: MIN_PAD, right: MIN_PAD }
@@ -539,8 +620,8 @@ export default function StationsMap({
       )
 
       // Compute bbox pixel widths at this zoom.
-      const bboxPxWidth = (b: L.LatLngBounds) =>
-        Math.abs(coreMap.project(b.getNorthEast(), zoom).x - coreMap.project(b.getSouthWest(), zoom).x)
+      const bboxPxWidth = (b: L.LatLngBounds, z = zoom) =>
+        Math.abs(coreMap.project(b.getNorthEast(), z).x - coreMap.project(b.getSouthWest(), z).x)
       const njBboxPx = bboxPxWidth(njBounds)
       const coreBboxPx = bboxPxWidth(coreBounds)
 
@@ -567,10 +648,28 @@ export default function StationsMap({
         const shift = 0.5 * X + 14
         placePaneAtZoom(njMap, njBounds, zoom, { ...njPadBase, left: MIN_PAD + shift, right: MIN_PAD })
         placePaneAtZoom(coreMap, coreBounds, zoom, { ...corePadBase, left: MIN_PAD, right: MIN_PAD + shift })
+        placeClock(false)
+        setFit(f => ({ k: pieScale(coreBboxPx), narrow: false, n: f.n + 1 }))
       } else {
-        // Narrow viewport: fall back to baseline 27/73 split with simple pads.
-        placePaneAtZoom(njMap, njBounds, zoom, { ...njPadBase, left: MIN_PAD, right: MIN_PAD })
-        placePaneAtZoom(coreMap, coreBounds, zoom, { ...corePadBase, left: MIN_PAD, right: MIN_PAD })
+        // Narrow viewport (phones): the core pane takes the whole width, with
+        // the NJ pane an inset over its lower left (the bay, empty of stations)
+        // and the clock at its lower right, which the core stations fit above.
+        row.classList.add('map-row--narrow')
+        njMap.invalidateSize()
+        coreMap.invalidateSize()
+        placeClock(true)
+        const rowBox = row.getBoundingClientRect()
+        const insetTop = njContainerRef.current!.getBoundingClientRect().top - rowBox.top
+        const clockTop = rowBox.height - 8 - Math.max(clockEl.offsetHeight, CLOCK_H)
+        const corePad = {
+          top: MIN_PAD, bottom: rowBox.height - Math.min(insetTop, clockTop) + 8, left: MIN_PAD, right: MIN_PAD,
+        }
+        // Room in the inset for its caption above, and the names below
+        const njPad = { top: 22, bottom: 24, left: 20, right: 20 }
+        const narrowZoom = Math.min(computeZoom(njMap, njBounds, njPad), computeZoom(coreMap, coreBounds, corePad))
+        placePaneAtZoom(njMap, njBounds, narrowZoom, njPad)
+        placePaneAtZoom(coreMap, coreBounds, narrowZoom, corePad)
+        setFit(f => ({ k: pieScale(bboxPxWidth(coreBounds, narrowZoom)), narrow: true, n: f.n + 1 }))
       }
     }
     fitAll()
@@ -583,18 +682,29 @@ export default function StationsMap({
     })
     ro.observe(njContainerRef.current!)
     ro.observe(coreContainerRef.current!)
+    // A popup near a pane's edge pans its map to fit; these maps don't drag, so
+    // nothing would pan it back: re-fit once the popup closes.
+    njMap.on('popupclose', fitAll)
+    coreMap.on('popupclose', fitAll)
+    // One popup at a time across the two panes (each map closes only its own)
+    njMap.on('popupopen', () => coreMap.closePopup())
+    coreMap.on('popupopen', () => njMap.closePopup())
 
     // Add markers to the appropriate pane based on station partitioning.
     // Per-slice/bar value labels live OUTSIDE `.station-glyph` so they don't
     // scale with the glyph; the data-update effect positions them via
     // `--lx`/`--ly` CSS variables based on the current scaled wedge/bar
-    // geometry.
+    // geometry. All of it is in `.station-body`, which `dodge`'s offset moves
+    // off the station; the leader and dot under it stay on the station.
     for (const [station, [lng, lat]] of Object.entries(STATION_COORDS)) {
       const icon = L.divIcon({
-        html: `<div class="station-glyph" style="width:${ICON_BOX}px;height:${ICON_BOX}px"></div>`
+        html: `<div class="station-leader"></div><div class="station-dot"></div>`
+          + `<div class="station-body">`
+          + `<div class="station-glyph" style="width:${ICON_BOX}px;height:${ICON_BOX}px"></div>`
           + `<span class="value-label value-label-entry"></span>`
           + `<span class="value-label value-label-exit"></span>`
-          + `<span class="station-name">${station}</span>`,
+          + `<span class="station-name">${station}</span>`
+          + `</div>`,
         className: 'station-pie',
         iconSize: [ICON_BOX, ICON_BOX],
         iconAnchor: [ICON_BOX / 2, ICON_BOX / 2],
@@ -605,6 +715,9 @@ export default function StationsMap({
     }
     return () => {
       ro.disconnect()
+      // Removing a map closes its popup: no re-fit of maps on their way out
+      njMap.off('popupclose', fitAll)
+      coreMap.off('popupclose', fitAll)
       njMap.remove()
       coreMap.remove()
       njMapRef.current = null
@@ -643,14 +756,17 @@ export default function StationsMap({
       }
       const total = t.entries + t.exits
       const frac = total / maxTotal
-      const scale = Math.max(0.05, Math.sqrt(Math.max(0, frac)))
+      const scale = fit.k * Math.max(0.05, Math.sqrt(Math.max(0, frac)))
       el.style.transform = `scale(${scale})`
       if (shape === 'pie') applyPieData(el, t.entries, t.exits, animMs, playing)
       else applyBarsData(el, t.entries, t.exits)
-      // Position the station-name label just below the visible glyph extent.
+      radiiRef.current.set(station, MAX_RADIUS * scale)
+      drawLeader(markerEl, offsetsRef.current.get(station) ?? [0, 0], MAX_RADIUS * scale)
+      markerEl.classList.toggle('station-small', shape === 'pie' && MAX_RADIUS * scale < MIN_LABELED_RADIUS)
+      // Position the station-name label below the glyph (`nameExtent`).
       const exitFrac = total > 0 ? t.exits / total : 0
-      const bottomExtent = (shape === 'pie' ? MAX_RADIUS : exitFrac * MAX_RADIUS) * scale
-      markerEl.style.setProperty('--marker-extent', `${bottomExtent}px`)
+      hugsRef.current.set(station, (shape === 'pie' ? MAX_RADIUS : exitFrac * MAX_RADIUS) * scale)
+      markerEl.style.setProperty('--marker-extent', `${nameExtent(station)}px`)
       // Per-slice/bar value labels: snap to the new hour's geometry (no
       // transition) while the wedge angles / bar heights still tween.
       const labelE = markerEl.querySelector<HTMLElement>('.value-label-entry')
@@ -689,7 +805,56 @@ export default function StationsMap({
         + `<br/>Avg exits: ${Math.round(t.bucketExits).toLocaleString()}`
       )
     }
-  }, [rangeAvg, maxTotal, shape, animMs, playing, activeSet, effectiveHour])
+  }, [rangeAvg, maxTotal, shape, animMs, playing, activeSet, effectiveHour, fit.k, layoutFracs])
+
+  // Move markers off each other, each pane on its own, each marker at its largest pie (`layoutFracs`) with its name
+  // under it, clear of the clock (and on phones, of the NJ inset) and of the other stations' dots; again on each fit
+  // (the stations' pixels move) and when the largest pies change.
+  useEffect(() => {
+    const njMap = njMapRef.current, coreMap = coreMapRef.current
+    if (!njMap || !coreMap || !layoutFracs.size) return
+    const offsets = new Map<string, Offset>()
+    const panes: [L.Map, HTMLDivElement | null, (s: string) => boolean][] = [
+      [njMap, njContainerRef.current, s => !isCore(s)],
+      [coreMap, coreContainerRef.current, isCore],
+    ]
+    for (const [map, container, inPane] of panes) {
+      if (!container) continue
+      const pane = container.getBoundingClientRect()
+      const obstacles: Rect[] = []
+      // The clock, in whichever pane it is, and the NJ inset, over the core pane on phones
+      const over = [
+        clockHost && container.contains(clockHost) ? clockHost : null,
+        fit.narrow && container === coreContainerRef.current ? njContainerRef.current : null,
+      ]
+      for (const el of over) {
+        if (!el) continue
+        const { left, top, right, bottom } = el.getBoundingClientRect()
+        obstacles.push({ x0: left - pane.left, y0: top - pane.top, x1: right - pane.left, y1: bottom - pane.top })
+      }
+      const stations = [...markersRef.current.keys()].filter(s => inPane(s) && layoutFracs.has(s))
+      const bodies: Body[] = stations.map(s => {
+        const marker = markersRef.current.get(s)!
+        const { x, y } = map.latLngToContainerPoint(marker.getLatLng())
+        const name = marker.getElement()?.querySelector<HTMLElement>('.station-name')
+        const label = name ? { w: name.offsetWidth, h: name.offsetHeight, gap: 4 } : undefined
+        return { x, y, r: MAX_RADIUS * fit.k * layoutFracs.get(s)!, label }
+      })
+      const size = map.getSize()
+      dodge(bodies, { bounds: { x0: 2, y0: 2, x1: size.x - 2, y1: size.y - 2 }, obstacles, pad: 3, dots: STATION_DOT })
+        .forEach((offset, i) => offsets.set(stations[i]!, offset))
+    }
+    offsetsRef.current = offsets
+    for (const [station, marker] of markersRef.current) {
+      const el = marker.getElement()
+      if (!el) continue
+      const offset = offsets.get(station) ?? [0, 0]
+      el.style.setProperty('--dx', `${offset[0]}px`)
+      el.style.setProperty('--dy', `${offset[1]}px`)
+      el.style.setProperty('--marker-extent', `${nameExtent(station)}px`)
+      drawLeader(el, offset, radiiRef.current.get(station) ?? 0)
+    }
+  }, [fit, layoutFracs, clockHost])
 
 
   const hourLabel = effectiveHour === ALL_HOURS ? 'All hours' : formatHourRange(effectiveHour)

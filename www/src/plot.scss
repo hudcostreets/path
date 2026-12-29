@@ -332,6 +332,34 @@ html.clean {
   background-position: center;
 }
 
+// Phones (`StationsMap`'s narrow fit): the core pane takes the row, and the NJ pane is an inset over its lower left,
+// above the attribution, framed so it reads as elsewhere; its caption says how far. `!important`s beat the panes'
+// inline flex and height. Above the core pane's markers and popups, below its controls.
+.map-row--narrow {
+  .map-elide-divider { display: none; }
+  .map-pane-core { flex: 1 1 100% !important; }
+  .map-pane-nj {
+    position: absolute !important;
+    left: 8px;
+    bottom: 30px;
+    width: min(46%, 190px) !important;
+    height: 120px !important;
+    z-index: 900;
+    border: 1px solid #666;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+}
+.map-inset-caption {
+  display: none;
+  margin: 4px 0 0 6px !important;
+  color: #ccc;
+  font-size: 10px;
+  font-weight: 600;
+  text-shadow: 0 0 3px #000;
+  .map-row--narrow & { display: block; }
+}
+
 // Hour clock embedded as a Leaflet topright control. Semi-transparent dark
 // panel with the hour label above the dial for compactness.
 .map-clock-control {
@@ -428,6 +456,52 @@ html.clean {
 .station-pie {
   // Children need a positioning context.
   position: relative;
+}
+// A marker's pie, numbers and name, moved off its station by `dodge`'s offset (`--dx`/`--dy`) where it would overlap
+// another; the leader and dot under it stay on the station.
+.station-body {
+  position: absolute;
+  inset: 0;
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+  transition: transform 400ms ease;
+}
+// From the station to the moved pie's edge: its width is that distance, set per update, rotated toward the pie.
+.station-leader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: rgba(255, 255, 255, 0.7);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  transition: width var(--anim-ms, 400ms) var(--anim-easing, ease), transform 400ms ease;
+}
+.station-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms;
+  .station-moved & { opacity: 1; }
+}
+// Pies too small for their numbers show none (the popup has them)
+.station-small .value-label { display: none; }
+// Only a marker's pie (or bars) and its name take taps and clicks, which bubble to the marker's: its box is the
+// largest pie's, bigger than most, and the boxes overlap, so a tap on one pie opened a neighbor's popup. Three classes
+// to beat Leaflet's `.leaflet-marker-icon.leaflet-interactive`, whose CSS loads after this (with the map's chunk).
+.leaflet-marker-icon.station-pie.leaflet-interactive { pointer-events: none; }
+.station-glyph path, .station-glyph .bar, .station-pie .station-name {
+  pointer-events: auto;
+  cursor: pointer;
 }
 .station-name {
   position: absolute;
