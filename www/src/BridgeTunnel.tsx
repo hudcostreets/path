@@ -24,7 +24,6 @@ import {
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
 import { MeanSelect, ModeToggle } from "./ModeToggle"
-import { BY_MONTH_MODES } from "./monthly-view"
 
 const REGION_GROUPS: StationGroup[] = [
   { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },
@@ -394,7 +393,7 @@ function TrafficPlot({
 
 // --- By-month plot (year traces, INFERNO) ---
 
-function highlightTraces(data: Trace[], activeTrace: string | null, mode: PlotMode): Trace[] {
+function highlightTraces(data: Trace[], activeTrace: string | null): Trace[] {
   if (!activeTrace) return data
   return data.map(trace => {
     const isActive = trace.name === activeTrace
@@ -407,13 +406,6 @@ function highlightTraces(data: Trace[], activeTrace: string | null, mode: PlotMo
         return `<b>${Math.round(v / 1000)}k</b>`
       })
       const textfont = { color: isDark() ? '#e4e4e4' : '#333', size: 11 }
-      if (mode === "lines") {
-        const { line, marker } = trace as any
-        return {
-          ...trace, zorder: 100, line: { ...line, width: 4 }, marker: { ...marker, size: 7 },
-          mode: 'lines+markers+text', text, textposition: 'top center', textfont, cliponaxis: false,
-        } as Trace
-      }
       return {
         ...trace,
         width: 0.25,
@@ -446,9 +438,6 @@ function BTMonthlyPlot({
   onActiveYearChange?: (year: string | null) => void
 }) {
   const dark = useDark()
-  // Grouped bars or a line per year (`?mm`)
-  const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
-  const mode = resolveMode(modeReq, BY_MONTH_MODES)
   // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
   const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
   const means = resolveMeanMode(meansReq, MEAN_MODES)
@@ -469,8 +458,8 @@ function BTMonthlyPlot({
       marker: { color: yearColor(year, minYear, maxYear, dark, hues) },
       hovertemplate,
     }) as Trace)
-    return byMonthFigure(bars, mode, means, dark)
-  }, [allRows, crossings, types, dark, hues, mode, means])
+    return byMonthFigure(bars, means, dark)
+  }, [allRows, crossings, types, dark, hues, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -479,8 +468,8 @@ function BTMonthlyPlot({
   }, [activeYear, onActiveYearChange])
 
   const styledData = useMemo(
-    () => figure ? highlightTraces(figure.data, activeYear, mode) : null,
-    [figure, activeYear, mode],
+    () => figure ? highlightTraces(figure.data, activeYear) : null,
+    [figure, activeYear],
   )
 
   return (
@@ -499,7 +488,6 @@ function BTMonthlyPlot({
         }}
       />
       <div className="plot-toggles">
-        <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
         <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
         <HuesButton pressed={hues} onChange={setHues} />
       </div>

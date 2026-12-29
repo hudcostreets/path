@@ -114,20 +114,16 @@ test.describe('legend controls', () => {
     await expect(page).toHaveURL(/[?&]c=h(&|$)/)
   })
 
-  test('by month, wide: grouped bars or a line per year (`?mm`), in the controls row', async ({ page }) => {
+  test('by month: grouped bars only, no mode toggle; an old `?mm=l` link shows them too', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/?p=m')
-    const monthly = plot(page, 'monthly')
-    await monthly.locator('.pltly-legend-bg').waitFor({ timeout: 20_000 })
-    expect(await homes(monthly)).toEqual({ legendMode: null, mode: 'plot-toggles' })
-    const row = monthly.locator('.plot-toggles')
-    expect(await radios(row, 'mode-toggle')).toEqual([['Grouped', true], ['Lines', false]])
-    const years = await monthly.locator('.pltly-legend-item').count()
-    expect(await marks(monthly)).toEqual({ bars: years, scatter: 0 })
-    await monthly.getByRole('radio', { name: 'Lines', exact: true }).click()
-    await expect(page).toHaveURL(/[?&]mm=l(&|$)/)
-    // A line per year, and the months' mean
-    await expect.poll(() => marks(monthly)).toEqual({ bars: 0, scatter: years + 1 })
+    for (const path of ['/?p=m', '/?p=m&mm=l']) {
+      await page.goto(path)
+      const monthly = plot(page, 'monthly')
+      await monthly.locator('.pltly-legend-bg').waitFor({ timeout: 20_000 })
+      expect(await homes(monthly)).toEqual({ legendMode: null, mode: null })
+      const years = await monthly.locator('.pltly-legend-item').count()
+      expect(await marks(monthly)).toEqual({ bars: years, scatter: 0 })
+    }
   })
 })
 

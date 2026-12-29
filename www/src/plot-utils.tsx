@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { SectionLink } from "use-prms/sections"
 import { type AnnotationLayout, type Layout, type Trace, figureOf } from "pltly/svg"
 
-import { FADE_OPACITY, type MeanMode, type PlotMode } from 'pltly/core'
+import { FADE_OPACITY, type MeanMode } from 'pltly/core'
 import { DARK_THEME, LIGHT_THEME, withMeans } from 'pltly/plotly'
 import { SvgBackend, type SvgBackendProps } from 'pltly/react/svg'
 import { resolve as dvcResolve } from 'virtual:dvc-data'
@@ -90,24 +90,17 @@ type PlotOwnProps = {
   extraMarginLeft?: number
 }
 
-/** A year's bars as a line in their color (`BY_MONTH_MODES`' lines) */
-export function barsAsLine(trace: Trace): Trace {
-  const { marker, ...rest } = trace as Trace & { marker: { color: string } }
-  return { ...rest, type: 'scatter', mode: 'lines+markers', line: { color: marker.color, width: 2 }, marker: { color: marker.color, size: 4 } } as Trace
-}
-
-/** A by-month plot's figure (from a bar trace per year) in its mode, with its means (`?ma`; pltly's `withMeans`):
- *  grouped, `groupmeans` over each month's bars, the month's mean in the hover box's title (all years) or each year's
- *  trailing mean in its row (a window); as lines, a dotted line through the means. */
-export function byMonthFigure(bars: Trace[], mode: PlotMode, means: MeanMode, dark: boolean): { data: Trace[], layout: Partial<Layout> } {
-  const lines = mode === 'lines'
-  const { data, layout } = withMeans(lines ? bars.map(barsAsLine) : bars, {
+/** A by-month plot's figure (from a bar trace per year), grouped, with its means (`?ma`; pltly's `withMeans`):
+ *  `groupmeans` over each month's bars, the month's mean in the hover box's title (all years) or each year's trailing
+ *  mean in its row (a window). */
+export function byMonthFigure(bars: Trace[], means: MeanMode, dark: boolean): { data: Trace[], layout: Partial<Layout> } {
+  const { data, layout } = withMeans(bars, {
     mode: means,
-    plot: lines ? 'lines' : 'group',
+    plot: 'group',
     format: ',.0f',
     theme: dark ? DARK_THEME : LIGHT_THEME,
   })
-  return { data: data as Trace[], layout: lines ? layout : { barmode: 'group', ...layout } }
+  return { data: data as Trace[], layout: { barmode: 'group', ...layout } }
 }
 
 /** Narrow swatches, set close to their labels. On phones, `Plot` puts the legend at the figure's bottom, centered, in

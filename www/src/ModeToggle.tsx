@@ -13,10 +13,10 @@ export function ModeToggle({ modes, value, onChange }: {
 }
 
 /** A by-month plot's means picker (`?ma`): each month's mean over every year, each year's over a trailing window, or
- *  none (pltly's options: "All yrs", "5 yr", …, "Off"). A labeled native select, so it takes one button's width (and
- *  a phone's own picker); its tip is the selected option's. */
+ *  none (pltly's options, but "All" for its "All yrs": the "Avg" label says what it's of). A labeled native select, so
+ *  it takes one button's width (and a phone's own picker); its tip is the selected option's. */
 export function MeanSelect({ value, onChange }: { value: MeanMode, onChange: (mode: MeanMode) => void }) {
-  const options = meanToggleOptions(MEAN_MODES)
+  const options = meanToggleOptions(MEAN_MODES).map(o => o.value === 'all' ? { ...o, label: 'All' } : o)
   return <Tooltip content={options.find(o => o.value === value)?.tip}>
     <label className="mean-select">
       <span>Avg</span>

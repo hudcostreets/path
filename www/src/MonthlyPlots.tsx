@@ -1,32 +1,28 @@
 import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
-import { MEAN_MODES, type MeanMode, type PlotMode, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
+import { MEAN_MODES, type MeanMode, meanParam, resolveMeanMode } from "pltly/core"
 import { useEffect, useMemo, useState } from "react"
 import { boolParam, useUrlState } from "use-prms"
-import { MeanSelect, ModeToggle } from "./ModeToggle"
+import { MeanSelect } from "./ModeToggle"
 import {
-  BY_MONTH_MODES, MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric,
-  monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
+  MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
 import { Plot, COMPACT_LEGEND, byMonthFigure, hovertemplate, isDark, url, useDark } from "./plot-utils"
 import { HuesButton } from "./Toggle"
 import type { Trace } from "pltly/svg"
 
-// The active year's styling (its bars narrowed, or its line widened, with
-// their values) — applied by pltly via grouped `Plotly.restyle` (no
+// The active year's styling (its bars narrowed, with their values) — applied by pltly via grouped `Plotly.restyle` (no
 // `Plotly.react` round-trip), so width/text/zorder change in the same frame
 // as pltly's fade rather than one render later. Kept minimal: `cliponaxis`,
 // `textangle`, `constraintext` were dropped because they trigger plot-wide
 // re-clip/relayout passes (visible hover lag on this plot, not on crashes'
 // FBM which uses the same 5-attr shape).
-const activeStyle = (mode: PlotMode) => (trace: Trace) => {
+const activeStyle = (trace: Trace) => {
   const y: number[] = Array.isArray((trace as any).y) ? (trace as any).y : []
   const text = y.map(v => v > 0 ? `<b>${Math.round(v / 1000)}k</b>` : '')
   const textfont = { color: isDark() ? '#e4e4e4' : '#333', size: 14 }
-  return mode === 'lines'
-    ? { zorder: 100, line: { width: 4 }, marker: { size: 7 }, mode: 'lines+markers+text', text, textposition: 'top center', textfont }
-    : { width: 0.25, zorder: 100, text, textposition: 'outside', textfont }
+  return { width: 0.25, zorder: 100, text, textposition: 'outside', textfont }
 }
 
 export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subtitle, onActiveYearChange }: {
@@ -54,10 +50,6 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
     },
   })
 
-  // Grouped bars or a line per year (`?mm`)
-  const [modeReq, setMode] = useUrlState<PlotMode | null>("mm", modeParam)
-  const mode = resolveMode(modeReq, BY_MONTH_MODES)
-  const style = useMemo(() => activeStyle(mode), [mode])
   // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
   const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
   const means = resolveMeanMode(meansReq, MEAN_MODES)
@@ -74,8 +66,8 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       marker: { color },
       hovertemplate,
     }) as Trace)
-    return byMonthFigure(bars, mode, means, dark)
-  }, [allRows, stations, dayTypes, metric, dark, hues, mode, means])
+    return byMonthFigure(bars, means, dark)
+  }, [allRows, stations, dayTypes, metric, dark, hues, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -95,7 +87,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
         subtitle={fullSubtitle}
         data={figure?.data}
         onActiveTraceChange={setActiveYear}
-        activeStyle={style}
+        activeStyle={activeStyle}
         layout={{
           ...figure?.layout,
           xaxis: {
@@ -107,7 +99,6 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
         }}
       />
       <div className="plot-toggles">
-        <ModeToggle modes={BY_MONTH_MODES} value={mode} onChange={setMode} />
         <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
         <HuesButton pressed={hues} onChange={setHues} />
       </div>

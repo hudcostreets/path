@@ -3,11 +3,6 @@
  *  so the card can't disagree with the plot. */
 import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, colName, dayCols, monthlyPqtCol, type MetricDayTypeCol } from "./dayTypes"
 import { yearColor } from "./year-color"
-import type { PlotMode } from "pltly/core"
-
-/** A plot with a series per year over the 12 months: grouped bars (the default), or a line per year (`?mm`). Years
- *  don't sum, so no stack. */
-export const BY_MONTH_MODES: PlotMode[] = ['group', 'lines']
 
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

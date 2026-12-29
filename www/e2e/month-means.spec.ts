@@ -3,8 +3,8 @@ import { figure, plot } from './plot-dom'
 
 /**
  * The by-month plots' means (`byMonthFigure`, pltly's `withMeans`), per `?ma`:
- * - every year (the default): grouped, a line across each month's bars (pltly's `groupmeans`; a line and its underlay
- *   per month), with the mean in the hover box's title; as lines, a dotted line through the means, with a hover row;
+ * - every year (the default): a line across each month's bars (pltly's `groupmeans`; a line and its underlay per
+ *   month), with the mean in the hover box's title;
  * - a window (`?ma=5`): each year's trailing mean, over its bars (joined to the next year's) and in its hover row;
  * - off (`?ma=0`): none.
  */
@@ -45,20 +45,6 @@ for (const [label, path] of [['PATH rides', '/?p=m'], ['B&T traffic', '/bt']] as
       expect(title).toMatch(/^Mar · avg \d{1,3}(,\d{3})+$/)
     })
 
-    test('lines: a dotted line through the means, with a hover row', async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${path}${path.includes('?') ? '&' : '?'}mm=l`)
-      const container = plot(page, 'monthly')
-      await container.locator('.pltly-legend-item').first().waitFor({ timeout: 20_000 })
-      const years = await container.locator('.pltly-legend-item').count()
-      await expect(container.locator('.pltly-groupmeans path')).toHaveCount(0)
-      await expect(container.locator('.pltly-scatter')).toHaveCount(years + 1)
-      const { title, rows } = await hoverAt(page, container, 0.22)
-      expect(title).toBe('Mar')
-      expect(rows.length).toBe(years + 1)
-      expect(rows[years]).toMatch(/^avg : \d{1,3}(,\d{3})+$/)
-    })
-
     test("a 5-year window (`?ma=5`): each year's mean with the 4 before it, joined across its month's bars, and in its row", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.goto(withQuery(path, 'ma=5'))
@@ -81,22 +67,7 @@ for (const [label, path] of [['PATH rides', '/?p=m'], ['B&T traffic', '/bt']] as
       })
     })
 
-    test('lines, a 5-year window: the dotted line is the latest 5 years\' mean, named in its row', async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(withQuery(path, 'mm=l&ma=5'))
-      const container = plot(page, 'monthly')
-      await container.locator('.pltly-legend-item').first().waitFor({ timeout: 20_000 })
-      const years = await container.locator('.pltly-legend-item').count()
-      await expect(container.locator('.pltly-scatter')).toHaveCount(years + 1)
-      const { rows } = await hoverAt(page, container, 0.22)
-      const parsed = rows.slice(0, years).map(yearRow).sort((a, b) => a.year - b.year)
-      const mean = parsed.slice(-5).reduce((sum, p) => sum + p.value, 0) / 5
-      const m = rows[years].match(/^5-yr avg : ([\d,]+)$/)
-      expect(m).not.toBeNull()
-      expect(Math.abs(Number(m![1].replace(/,/g, '')) - mean)).toBeLessThanOrEqual(1)
-    })
-
-    test('off (`?ma=0`): no means, in either mode', async ({ page }) => {
+    test('off (`?ma=0`): no means', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.goto(withQuery(path, 'ma=0'))
       const container = plot(page, 'monthly')
@@ -105,19 +76,15 @@ for (const [label, path] of [['PATH rides', '/?p=m'], ['B&T traffic', '/bt']] as
       const { title, rows } = await hoverAt(page, container, 0.22)
       expect(title).toBe('Mar')
       expect(rows.map(yearRow).every(r => r.avg === null)).toBe(true)
-      await page.goto(withQuery(path, 'ma=0&mm=l'))
-      await container.locator('.pltly-legend-item').first().waitFor({ timeout: 20_000 })
-      const years = await container.locator('.pltly-legend-item').count()
-      await expect(container.locator('.pltly-scatter')).toHaveCount(years)
     })
 
-    test('the picker, a select: "All yrs" (the default, no `?ma`), "5 yr", "Off"', async ({ page }) => {
+    test('the picker, a select: "All" (the default, no `?ma`), "5 yr", "Off"', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.goto(path)
       const container = plot(page, 'monthly')
       await container.locator('.pltly-legend-item').first().waitFor({ timeout: 20_000 })
       const picker = container.locator('.plot-toggles .mean-select select')
-      expect(await picker.locator('option').allTextContents()).toEqual(['All yrs', '10 yr', '5 yr', '3 yr', 'Off'])
+      expect(await picker.locator('option').allTextContents()).toEqual(['All', '10 yr', '5 yr', '3 yr', 'Off'])
       await expect(picker).toHaveValue('all')
       await picker.selectOption('5')
       await expect(page).toHaveURL(/[?&]ma=5(&|$)/)
