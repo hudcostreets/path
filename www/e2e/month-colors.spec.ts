@@ -1,11 +1,11 @@
-import { test, expect, Locator, Page } from '@playwright/test'
+import { test, expect, devices, Locator, Page } from '@playwright/test'
 import { figure, plot } from './plot-dom'
 
 /**
  * The by-month plots' year colors (`?mv`, `YearRamp`): shades of one hue by default, older → newer (lighter, in dark
- * mode). "Colors" opens tk-gradient's editor under the controls: path's presets and tk's, reversing, a stop's color,
- * reset; a ⚠ on each year too close to the background or the mean lines. A bare `?mv`, from the old "Hues" toggle, is
- * the hues preset.
+ * mode). The swatch button ("Year colors") opens tk-gradient's editor under the controls: path's presets and
+ * tk's, reversing, a stop's color, reset; a ⚠ on each year too close to the background or the mean lines. A bare
+ * `?mv`, from the old "Hues" toggle, is the hues preset.
  */
 
 /** The oldest and newest years' bar colors. */
@@ -31,13 +31,13 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await page.addInitScript(() => localStorage.setItem('path-theme', 'dark'))
     })
 
-    test('shades by default; "Colors" opens the editor: presets, reverse, a stop\'s color, reset', async ({ page }) => {
+    test('shades by default; the swatch opens the editor: presets, reverse, stop color, reset', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.goto(path)
       const container = plot(page, 'monthly')
       await container.scrollIntoViewIfNeeded()
       await expect.poll(() => endColors(page)).toEqual(['#5b63b0', '#8189d6'])
-      const button = container.getByRole('button', { name: 'Colors' })
+      const button = container.getByRole('button', { name: 'Year colors', exact: true })
       await expect(button).toHaveAttribute('aria-expanded', 'false')
       await expect(container.locator('.year-ramp-panel')).toHaveCount(0)
 
@@ -80,6 +80,29 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await page.goto(`${path}&mv`)
       await plot(page, 'monthly').scrollIntoViewIfNeeded()
       await expect.poll(() => endColors(page)).toEqual(['#bc3754', '#e8652e'])
+    })
+
+    test("the swatch's tip shows on a mouse's hover, not on a tap (which opens the editor)", async ({ page, browser }) => {
+      const tip = 'Year colors: a preset, or your own along a bar'
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.goto(path)
+      const swatch = plot(page, 'monthly').getByRole('button', { name: 'Year colors', exact: true })
+      // Hovers again if the plots above, still rendering, push the button out from under the pointer
+      await expect(async () => {
+        await swatch.hover()
+        await expect(page.locator('.tk-tip')).toHaveText([tip], { timeout: 1000 })
+      }).toPass()
+
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      const tapped = await phone.newPage()
+      await tapped.goto(path)
+      const button = plot(tapped, 'monthly').getByRole('button', { name: 'Year colors', exact: true })
+      await button.tap()
+      await expect(button).toHaveAttribute('aria-expanded', 'true')
+      // Past the tip's open delay
+      await tapped.waitForTimeout(1000)
+      await expect(tapped.locator('.tk-tip')).toHaveCount(0)
+      await phone.close()
     })
   })
 }

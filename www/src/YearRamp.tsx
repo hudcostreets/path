@@ -11,10 +11,10 @@ const yearMarks = (years: readonly number[]): Mark[] => {
 }
 
 /**
- * The by-month plots' year colors (`?mv`): a button showing the ramp, which opens tk-gradient's editor beside the plot's
- * controls, or under them on phones: path's presets (shades, hues) and tk's, reversing, and stops dragged along the bar,
- * each year ticked under it, with a ⚠ where a year's color is too close to the background or the mean lines.
- * `years`: the plot's, oldest first, spanning the ramp.
+ * The by-month plots' year colors (`?mv`): a button that is just the ramp's swatch, which opens tk-gradient's editor
+ * beside the plot's controls, or under them on phones: path's presets (shades, hues) and tk's, reversing, and stops
+ * dragged along the bar, each year ticked under it, with a ⚠ where a year's color is too close to the background or
+ * the mean lines. `years`: the plot's, oldest first, spanning the ramp.
  */
 export function YearRamp({ ramp, onChange, years, dark }: {
   ramp: Ramp
@@ -28,16 +28,16 @@ export function YearRamp({ ramp, onChange, years, dark }: {
   const domain = [years[0], years[years.length - 1]] as const
   const swatch = cssGradient(resolve(ramp, YEAR_PRESETS, { dark, domain }), { domain })
   return <>
-    <Tooltip content="Year colors: a preset, or your own along a bar">
+    <Tooltip content="Year colors: a preset, or your own along a bar" mouseOnly>
       <button
         type="button"
         className="tk-tg-button year-ramp-button"
+        aria-label="Year colors"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(o => !o)}
       >
         <span className="year-ramp-swatch" style={{ background: swatch }} />
-        Colors
       </button>
     </Tooltip>
     {open && <div id={id} className="year-ramp-panel">

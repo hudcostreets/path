@@ -253,14 +253,13 @@ html.clean {
 // there's room (desktops), else on a row of its own (phones)
 .year-ramp-button {
   height: calc(1.75em + 2 * var(--tk-tg-padding) + 2px);
-  gap: 0.5em;
   &[aria-expanded="true"] {
     color: var(--tk-tg-on-fg);
     background: var(--tk-tg-on-bg);
   }
 }
 .year-ramp-swatch {
-  width: 2.5em;
+  width: 3em;
   height: 1em;
   border-radius: 2px;
   box-shadow: inset 0 0 0 1px var(--tk-tg-border);
