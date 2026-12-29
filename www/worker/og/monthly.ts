@@ -4,7 +4,6 @@
  * `src/monthly-view.ts`, which `MonthlyPlots` draws too.
  */
 import { MEAN_MODES, type MeanMode, meanLabel, meanLine, meanParam, meanWindow, resolveMeanMode, seriesMeans } from 'pltly/core'
-import { boolParam } from 'use-prms/core'
 import { dayTypesParam } from '../../src/dayTypes'
 import { lastMonthsRange } from '../../src/hourly-view'
 import {
@@ -13,8 +12,10 @@ import {
 import { countMetric, metricParam } from '../../src/rides-view'
 import { si, signedPct } from '../../src/si'
 import { type StationInfo, stationsParam } from '../../src/stations'
+import { yearRampParam } from '../../src/year-color'
 import { type CardMeta, type DrawnCard, scopeLabel, sourceLabel } from './common'
 import { BODY, INK, type LegendItem, MUTED, card, legendColumn, legendWidth, polyline, rect, text, yAxis } from './svg'
+import type { Ramp } from 'tk-gradient/core'
 
 /** The monthly plot's URL state on a page: what the page's `useUrlState` hooks decode. */
 export interface MonthlyParams {
@@ -28,8 +29,8 @@ export interface MonthlyParams {
     metric: MonthlyMetric
     /** `?ma`: a trailing window or none, or `null` for the default, each month's mean over every year. */
     means: MeanMode | null
-    /** `?mv`: a hue per year, not shades of one. */
-    hues: boolean
+    /** `?mv`: the years' colors, a preset's name or edited stops (`yearRampParam`). */
+    ramp: Ramp
 }
 
 const get = (sp: URLSearchParams, key: string) => sp.get(key) ?? undefined
@@ -50,7 +51,7 @@ export function monthlyParams(sp: URLSearchParams, station?: StationInfo): Month
         dayTypes: dayTypesParam.decode(get(sp, 'd')),
         metric: countMetric(metricParam.decode(get(sp, 'm'))),
         means: byMonthMeans(sp),
-        hues: boolParam.decode(get(sp, 'mv')),
+        ramp: yearRampParam.decode(get(sp, 'mv')),
     }
 }
 
@@ -60,7 +61,7 @@ export function monthlyPageQuery(p: MonthlyParams): [string, string][] {
         ['d', dayTypesParam.encode(p.dayTypes)],
         ['m', metricParam.encode(p.metric)],
         ['ma', meanParam.encode(p.means)],
-        ['mv', boolParam.encode(p.hues)],
+        ['mv', yearRampParam.encode(p.ramp)],
         ['s', p.station ? undefined : stationsParam.encode(p.stations)],
     ]
     return pairs.filter((kv): kv is [string, string] => kv[1] !== undefined)
@@ -172,7 +173,7 @@ export function monthlyChart(series: MonthlySeries[], means: MeanMode | null = n
 
 /** The whole card, and its meta; the footer names the monthly data's last month. */
 export function monthlyCard(p: MonthlyParams, rows: MonthlyRow[]): DrawnCard {
-    const series = monthlySeries(rows, { stations: p.stations, dayTypes: p.dayTypes, metric: p.metric }, { hues: p.hues })
+    const series = monthlySeries(rows, { stations: p.stations, dayTypes: p.dayTypes, metric: p.metric }, { ramp: p.ramp })
     const meta = monthlyMeta(p, series)
     const source = sourceLabel(lastMonthsRange(rows.map(r => ({ year: r.year, month: r.cal_month })), 1)?.to)
     return { svg: card({ title: meta.title, subtitle: meta.subtitle, source }, monthlyChart(series, p.means)), meta }

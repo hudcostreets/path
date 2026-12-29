@@ -25,8 +25,6 @@ const height = 450
 const DefaultHeight = height
 export const clean = new URLSearchParams(window.location.search).has('clean')
 
-export { yearColor } from './year-color'
-
 export const hovertemplate = "%{y:,.0f}"
 export const hovertemplatePct = "%{y:.1%}"
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { type MonthlyRow, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle } from "./monthly-view"
-import { yearColor } from "./year-color"
+import { yearColors } from "./year-color"
 
 /** `all.pqt`'s row: weekday average `w`; a weekend day's half that (Saturday 0.6 w, Sunday 0.4 w); a holiday's a fifth.
  *  Totals: 20 weekdays, 9 weekend days (4 Saturdays, 5 Sundays), a holiday. */
@@ -39,12 +39,13 @@ describe("monthlyRows", () => {
 describe("monthlySeries", () => {
   it("a series per year with data, each month summed over stations and day-type columns (weekend as one)", () => {
     const series = monthlySeries(ROWS, { stations: [], dayTypes: WSU, metric: "avg" })
-    // Weekday + weekend averages: 1.5 w per station. 2023's zeros drop out, but still count toward the color ramp.
+    // Weekday + weekend averages: 1.5 w per station. 2023's zeros drop out; the color ramp spans the years shown.
+    const color = yearColors("shades", 2019, 2026, true)
     expect(series).toEqual([
-      { year: 2019, name: "2019", color: yearColor(2019, 2019, 2026, true), y: months({ 9: 90000, 11: 45000 }) },
-      { year: 2024, name: "2024", color: yearColor(2024, 2019, 2026, true), y: months({ 11: 30000 }) },
-      { year: 2025, name: "2025", color: yearColor(2025, 2019, 2026, true), y: months({ 11: 36000, 12: 30000 }) },
-      { year: 2026, name: "2026", color: yearColor(2026, 2019, 2026, true), y: months({ 11: 45000 }) },
+      { year: 2019, name: "2019", color: color(2019), y: months({ 9: 90000, 11: 45000 }) },
+      { year: 2024, name: "2024", color: color(2024), y: months({ 11: 30000 }) },
+      { year: 2025, name: "2025", color: color(2025), y: months({ 11: 36000, 12: 30000 }) },
+      { year: 2026, name: "2026", color: color(2026), y: months({ 11: 45000 }) },
     ])
   })
 

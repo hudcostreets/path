@@ -20,11 +20,6 @@ export function NotesButton({ pressed, onChange }: { pressed: boolean, onChange:
   return <ToggleButton label="Notes" tip="Show/hide notes on service disruptions (a)" pressed={pressed} onChange={onChange} />
 }
 
-/** The by-month plots' year colors: a hue each (`?mv`), or shades of one (the default). */
-export function HuesButton({ pressed, onChange }: { pressed: boolean, onChange: (pressed: boolean) => void }) {
-  return <ToggleButton label="Hues" tip="A hue per year (older red → newer yellow), not shades of one" pressed={pressed} onChange={onChange} />
-}
-
 /** All the data, or since COVID. */
 export const TIME_RANGES = [
   { value: "all", label: "All Time" },

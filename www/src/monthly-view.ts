@@ -2,7 +2,8 @@
  *  `MonthlyPlots` plots these, and the Worker draws the same bars as the section's OG card (`worker/og/monthly.ts`),
  *  so the card can't disagree with the plot. */
 import { DAY_TYPES, DAY_TYPE_LABELS, MONTHLY_COLS, colName, dayCols, monthlyPqtCol, type MetricDayTypeCol } from "./dayTypes"
-import { yearColor } from "./year-color"
+import { DEFAULT_YEAR_RAMP, yearColors } from "./year-color"
+import type { Ramp } from "tk-gradient/core"
 
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -45,12 +46,12 @@ export interface MonthlySeries {
 }
 
 /** One series per year with data: each month's metric, summed over the stations and the selected day types' columns
- *  (`dayCols`: Saturday and Sunday together as `weekend`). Colored oldest → newest (`yearColor`: shades of one hue, or
- *  with `hues`, a hue each). */
+ *  (`dayCols`: Saturday and Sunday together as `weekend`). Colored oldest → newest along `ramp` (`yearColors`: shades
+ *  of one hue by default). */
 export function monthlySeries(
   allRows: MonthlyRow[],
   { stations, dayTypes, metric }: MonthlyView,
-  { dark = true, hues = false }: { dark?: boolean, hues?: boolean } = {},
+  { dark = true, ramp = DEFAULT_YEAR_RAMP }: { dark?: boolean, ramp?: Ramp } = {},
 ): MonthlySeries[] {
   const allStations = [...new Set(allRows.map(r => r.station))]
   const activeStations = stations.length > 0 ? stations : allStations
@@ -64,14 +65,13 @@ export function monthlySeries(
     sums.set(key, (sums.get(key) ?? 0) + val)
   }
   const years = [...new Set(filtered.map(r => r.year))].sort()
-  const minYear = Math.min(...years)
-  const maxYear = Math.max(...years)
-  return years.flatMap(year => {
-    // `null` for a month not reported (yet): no bar, and a gap in a line
-    const y = Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? null)
-    if (y.every(v => !v)) return []
-    return [{ year, name: String(year), color: yearColor(year, minYear, maxYear, dark, hues), y }]
-  })
+  // `null` for a month not reported (yet): no bar
+  const shown = years
+    .map(year => ({ year, y: Array.from({ length: 12 }, (_, i) => sums.get(`${year}-${i + 1}`) ?? null) }))
+    .filter(({ y }) => y.some(v => v))
+  // The ramp spans the years shown, as the editor's bar does
+  const color = yearColors(ramp, shown[0]?.year ?? 0, shown[shown.length - 1]?.year ?? 0, dark)
+  return shown.map(({ year, y }) => ({ year, name: String(year), color: color(year), y }))
 }
 
 export function monthlyTitle(metric: MonthlyMetric): string {

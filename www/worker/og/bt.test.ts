@@ -119,11 +119,12 @@ describe('shareTicks', () => {
 })
 
 describe('btMonthlyParams', () => {
-    it('`?c`, `?v`, `?ma` (a window or off, else every year as `null`) and `?mv` (hues); an old `?mm` (lines, gone) dropped', () => {
-        expect(btMonthlyParams(sp('c=g&v=t&mm=l&ma=5&mv'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], means: '5', hues: true })
+    it('`?c`, `?v`, `?ma` (a window or off, else every year as `null`) and `?mv` (the years\' colors); an old `?mm` (lines, gone) dropped', () => {
+        expect(btMonthlyParams(sp('c=g&v=t&mm=l&ma=5&mv=hues'))).toEqual({ crossings: ['George Washington Bridge'], types: ['Trucks'], means: '5', ramp: 'hues' })
         expect(['ma=a', 'ma=0', 'ma=4', ''].map(q => btMonthlyParams(sp(q)).means)).toEqual([null, 'off', null, null])
         expect(btMonthlyPageQuery(btMonthlyParams(sp('mm=l&c=g&ma=0')))).toEqual([['c', 'g'], ['ma', '0']])
-        expect(btMonthlyPageQuery(btMonthlyParams(sp('mv&c=g')))).toEqual([['c', 'g'], ['mv', '']])
+        expect(btMonthlyPageQuery(btMonthlyParams(sp('mv&c=g')))).toEqual([['c', 'g'], ['mv', 'hues']])
+        expect(btMonthlyPageQuery(btMonthlyParams(sp('mv=2011+000000+2026+ffffff')))).toEqual([['mv', '2011 000000 2026 ffffff']])
     })
 })
 

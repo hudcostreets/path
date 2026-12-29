@@ -249,6 +249,47 @@ html.clean {
   }
 }
 
+// The by-month plots' year colors: a toggle-styled button showing the ramp, and its editor: in the rest of the row where
+// there's room (desktops), else on a row of its own (phones)
+.year-ramp-button {
+  height: calc(1.75em + 2 * var(--tk-tg-padding) + 2px);
+  gap: 0.5em;
+  &[aria-expanded="true"] {
+    color: var(--tk-tg-on-fg);
+    background: var(--tk-tg-on-bg);
+  }
+}
+.year-ramp-swatch {
+  width: 2.5em;
+  height: 1em;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--tk-tg-border);
+}
+.year-ramp-panel {
+  flex: 1 1 24em;
+  max-width: 36em;
+  // Room for the end years' labels, centered on the bar's ends
+  padding: 0.25em 1.5em 0.5em;
+  color: var(--tk-tg-on-fg);
+  font-size: 0.875rem;
+  // The editor's selects and buttons, drawn as the controls row's
+  select, button {
+    font: inherit;
+    height: 2.25em;
+    padding: 0 0.6em;
+    color: var(--tk-tg-on-fg);
+    background: var(--tk-tg-bg);
+    border: 1px solid var(--tk-tg-border);
+    border-radius: var(--tk-tg-radius);
+    cursor: pointer;
+    &:hover { background-image: linear-gradient(var(--tk-tg-hover-bg), var(--tk-tg-hover-bg)); }
+    &:focus-visible { outline: 2px solid rgba(129, 140, 248, 0.6); outline-offset: 1px; }
+  }
+  .tk-gr-controls label > span {
+    color: var(--tk-tg-legend-fg);
+  }
+}
+
 // `tk-tooltip`'s tips (in a portal, so on `:root`): dark in both themes, as before
 :root {
   --tk-tip-bg: #333;

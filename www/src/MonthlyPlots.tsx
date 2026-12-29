@@ -2,14 +2,15 @@ import { useQuery } from "@tanstack/react-query"
 import { parquetRead } from "hyparquet"
 import { MEAN_MODES, type MeanMode, meanParam, resolveMeanMode } from "pltly/core"
 import { useEffect, useMemo, useState } from "react"
-import { boolParam, useUrlState } from "use-prms"
+import { useUrlState } from "use-prms"
 import { MeanSelect } from "./ModeToggle"
 import {
   MONTHLY_PQT_COLUMNS, MONTH_LABELS, type MonthlyMetric, monthlyDayTypesLabel, monthlyRows, monthlySeries, monthlyTitle,
 } from "./monthly-view"
 import { bufferFromUrl } from "./parquet-buffer"
 import { Plot, COMPACT_LEGEND, byMonthFigure, hovertemplate, isDark, url, useDark } from "./plot-utils"
-import { HuesButton } from "./Toggle"
+import { yearRampParam } from "./year-color"
+import { YearRamp } from "./YearRamp"
 import type { Trace } from "pltly/svg"
 
 // The active year's styling (its bars narrowed, with their values) — applied by pltly via grouped `Plotly.restyle` (no
@@ -53,12 +54,18 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
   // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
   const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
   const means = resolveMeanMode(meansReq, MEAN_MODES)
-  // The years in shades of one hue (the default), or a hue each (`?mv`)
-  const [hues, setHues] = useUrlState<boolean>("mv", boolParam)
+  // The years' colors: shades of one hue (the default), a preset, or edited stops (`?mv`)
+  const [ramp, setRamp] = useUrlState("mv", yearRampParam)
+
+  const series = useMemo(
+    () => allRows ? monthlySeries(allRows, { stations, dayTypes, metric }, { dark, ramp }) : null,
+    [allRows, stations, dayTypes, metric, dark, ramp],
+  )
+  const years = useMemo(() => series?.map(s => s.year) ?? [], [series])
 
   const figure = useMemo(() => {
-    if (!allRows) return null
-    const bars = monthlySeries(allRows, { stations, dayTypes, metric }, { dark, hues }).map(({ name, color, y }) => ({
+    if (!series) return null
+    const bars = series.map(({ name, color, y }) => ({
       name,
       type: "bar",
       x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -67,7 +74,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       hovertemplate,
     }) as Trace)
     return byMonthFigure(bars, means, dark)
-  }, [allRows, stations, dayTypes, metric, dark, hues, means])
+  }, [series, means, dark])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -100,7 +107,7 @@ export default function MonthlyPlots({ stations, dayTypes, metric = "avg", subti
       />
       <div className="plot-toggles">
         <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
-        <HuesButton pressed={hues} onChange={setHues} />
+        <YearRamp ramp={ramp} onChange={setRamp} years={years} dark={dark} />
       </div>
     </div>
   )

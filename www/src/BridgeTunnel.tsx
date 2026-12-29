@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Trace } from "pltly/svg"
 import { MultiSelect } from "tk-multi-select"
 import { keepPinPanel } from "./keep-pin"
-import { boolParam, useUrlState } from "use-prms"
+import { useUrlState } from "use-prms"
 import { resolve as dvcResolve } from 'virtual:dvc-data'
 import { type LegendMode, MEAN_MODES, type MeanMode, type PlotMode, legendModeParam, meanParam, modeParam, resolveMeanMode, resolveMode } from "pltly/core"
-import { HuesButton, TIME_RANGES, Toggle } from "./Toggle"
+import { TIME_RANGES, Toggle } from "./Toggle"
 import { CarIcon, CrossingIcon } from "./control-icons"
 import { LegendModeToggle, useLegendControls } from "./LegendModeToggle"
-import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark, yearColor } from "./plot-utils"
+import { Plot, COMPACT_LEGEND, blendAvgColor, byMonthFigure, hovertemplate, hovertemplatePct, isDark, useDark } from "./plot-utils"
 import { rollingAvg } from "./rolling-avg"
 import type { StationGroup } from "./stations"
 import {
@@ -24,6 +24,8 @@ import {
 } from "./bt-view"
 import BTFlowMap from "./BTFlowMap"
 import { MeanSelect, ModeToggle } from "./ModeToggle"
+import { yearColors, yearRampParam } from "./year-color"
+import { YearRamp } from "./YearRamp"
 
 const REGION_GROUPS: StationGroup[] = [
   { label: "Hudson River", color: "#aaa", values: [...HUDSON_CROSSINGS] },
@@ -441,25 +443,24 @@ function BTMonthlyPlot({
   // Each month's mean over every year (the default), each year's over a trailing window, or none (`?ma`)
   const [meansReq, setMeans] = useUrlState<MeanMode | null>("ma", meanParam)
   const means = resolveMeanMode(meansReq, MEAN_MODES)
-  // The years in shades of one hue (the default), or a hue each (`?mv`)
-  const [hues, setHues] = useUrlState<boolean>("mv", boolParam)
+  // The years' colors: shades of one hue (the default), a preset, or edited stops (`?mv`)
+  const [ramp, setRamp] = useUrlState("mv", yearRampParam)
   // Aggregate allRows by year + calendar month, filtered by crossings/types
+  const byYear = useMemo(() => allRows ? monthlyByYear(allRows, crossings, types) : [], [allRows, crossings, types])
+  const years = useMemo(() => byYear.map(({ year }) => year), [byYear])
   const figure = useMemo(() => {
-    if (!allRows) return null
-    const years = monthlyByYear(allRows, crossings, types)
-    if (years.length === 0) return null
-    const minYear = years[0].year
-    const maxYear = years[years.length - 1].year
-    const bars = years.map(({ year, y }) => ({
+    if (byYear.length === 0) return null
+    const color = yearColors(ramp, byYear[0].year, byYear[byYear.length - 1].year, dark)
+    const bars = byYear.map(({ year, y }) => ({
       name: String(year),
       type: "bar",
       x: MONTHS,
       y,
-      marker: { color: yearColor(year, minYear, maxYear, dark, hues) },
+      marker: { color: color(year) },
       hovertemplate,
     }) as Trace)
     return byMonthFigure(bars, means, dark)
-  }, [allRows, crossings, types, dark, hues, means])
+  }, [byYear, dark, ramp, means])
 
   const [activeYear, setActiveYear] = useState<string | null>(null)
 
@@ -489,7 +490,7 @@ function BTMonthlyPlot({
       />
       <div className="plot-toggles">
         <MeanSelect value={means} onChange={m => setMeans(m === MEAN_MODES[0] ? null : m)} />
-        <HuesButton pressed={hues} onChange={setHues} />
+        <YearRamp ramp={ramp} onChange={setRamp} years={years} dark={dark} />
       </div>
     </div>
   )

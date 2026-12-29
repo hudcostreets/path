@@ -1,25 +1,54 @@
-import { INFERNO, getColorAt } from 'pltly/plotly'
+/**
+ * The by-month plots' year colors: a ramp (tk-gradient) over the years shown, oldest → newest. `?mv` names a preset or
+ * carries edited stops (at years); the page's editor sets it, and the Worker's cards read it here too (DOM-free).
+ */
+import { DARK_THEME, LIGHT_THEME } from 'pltly/plotly'
+import { PRESETS, type Presets, type Ramp, colorAt, crop, rampCodec, resolve } from 'tk-gradient/core'
 
-/** The by-month plots' default year colors: shades of the site's periwinkle, darker and lighter. Every shade is ≥ 3:1
- *  against both themes' plot backgrounds and ≥ 2.5:1 against the mean lines drawn over the bars. */
+/** Shades of the site's periwinkle, darker and lighter: the default ramp. */
 export const YEAR_SHADES = ['#5b63b0', '#8189d6'] as const
 
-const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-const hex2 = (v: number) => Math.round(v).toString(16).padStart(2, '0')
+/** What years' colors should stand out from, in each theme: the plot's background at 3:1, and the mean lines drawn
+ *  over the bars (the plot's text color) at 2.5:1. The editor marks a year under either. */
+export const yearFloor = (dark: boolean) => {
+  const theme = dark ? DARK_THEME : LIGHT_THEME
+  return [
+    { name: 'the background', color: theme.bg, ratio: 3 },
+    { name: 'the mean lines', color: theme.font, ratio: 2.5 },
+  ]
+}
 
 /**
- * A year's color in the by-month plots, older → newer. By default (`hues` off) a shade of one hue, stepping gently to
- * the newer years, which stand out: lighter in dark mode, darker in light mode. With `hues` (`?mv`), a hue each, along
- * the Inferno ramp, each theme dropping the end that fades into its background: dark mode starts past the deep
- * purples, and light mode keeps to the reds and oranges: past the purples, which its dark mean lines vanish into
- * (≥ 2.6:1 against them), and before the yellows (≥ 3:1 against its white). DOM-free: the Worker's cards use it too.
+ * The ramps the editor offers, path's own first:
+ * - `shades` (the default): newer years lighter in dark mode, darker in light mode, so they stand out;
+ * - `hues`: Inferno's crimsons to oranges, the part over both themes' floors (tk's Inferno clears them from 0.49 to
+ *   0.66): its purples sink into dark backgrounds and under light mode's dark mean lines, its yellows under dark
+ *   mode's light ones;
+ * - then tk's (`viridis`, `inferno`, …), whole, so their ends fall under the floors.
  */
-export function yearColor(year: number, minYear: number, maxYear: number, dark: boolean, hues = false): string {
-  const t = (year - minYear) / (maxYear - minYear || 1)
-  if (hues) {
-    const [lo, hi] = dark ? [0.37, 1] : [0.36, 0.6]
-    return getColorAt(INFERNO, lo + (hi - lo) * t)
-  }
-  const [older, newer] = (dark ? YEAR_SHADES : [...YEAR_SHADES].reverse()).map(rgb)
-  return `#${older.map((c, i) => hex2(c + (newer[i] - c) * t)).join('')}`
+export const YEAR_PRESETS: Presets = {
+  shades: {
+    dark: { stops: [[0, YEAR_SHADES[0]], [1, YEAR_SHADES[1]]] },
+    light: { stops: [[0, YEAR_SHADES[1]], [1, YEAR_SHADES[0]]] },
+  },
+  hues: crop(PRESETS.inferno, [0.5, 0.65]),
+  ...PRESETS,
+}
+
+export const DEFAULT_YEAR_RAMP: Ramp = 'shades'
+
+const codec = rampCodec({ init: DEFAULT_YEAR_RAMP, presets: YEAR_PRESETS })
+
+/** `?mv`: absent for the default; a preset's name (`hues`, `viridis_r`); or edited stops (`2012+5b63b0+2026+8189d6`).
+ *  A bare `?mv`, from when it was a "Hues" toggle, is `hues`. */
+export const yearRampParam = {
+  encode: (ramp: Ramp): string | undefined => codec.encode(ramp),
+  decode: (s: string | undefined): Ramp => s === '' ? 'hues' : codec.decode(s),
+}
+
+/** The years' color function for a ramp, over `[minYear, maxYear]`, in a theme. One year: the ramp's older end. */
+export function yearColors(ramp: Ramp, minYear: number, maxYear: number, dark: boolean): (year: number) => string {
+  const along = { domain: [minYear, maxYear] as const }
+  const g = resolve(ramp, YEAR_PRESETS, { dark, ...along })
+  return year => colorAt(g, year, along)
 }

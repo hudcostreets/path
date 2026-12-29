@@ -4,7 +4,6 @@
  * (`?p=m`: `?c`, `?v`, `?ma`, `?mv`), their canonical queries, meta and SVGs. The series come from `src/bt-view.ts`, which `BridgeTunnel` draws too.
  */
 import { type MeanMode, type PlotMode, meanParam, modeParam, resolveMode } from 'pltly/core'
-import { boolParam } from 'use-prms/core'
 import {
     type BtMode, type BtSeries, type BtTimeRange, type EZPassRow, MONTHLY_TITLE, MONTHS, type StackBy, type TrafficRow,
     CROSSINGS, VEHICLE_TYPES, btCrossingSubtitle, btModeParam, btTimeRangeParam, btTypeSuffix, crossingsParam, dataEnd,
@@ -12,11 +11,12 @@ import {
 } from '../../src/bt-view'
 import type { MonthlySeries } from '../../src/monthly-view'
 import { si, signedPct } from '../../src/si'
-import { yearColor } from '../../src/year-color'
+import { yearColors, yearRampParam } from '../../src/year-color'
 import { type CardMeta, type DrawnCard, sourceLabel } from './common'
 import { byMonthMeans, monthlyChart, monthlySummary } from './monthly'
 import { type Tick, card } from './svg'
 import { type TimeTrace, monthIndex, monthLabel, monthTicks, timeChart, valueTicks, yearTicks } from './timeseries'
+import type { Ramp } from 'tk-gradient/core'
 
 /** The cards' header, as the page's. */
 export const BT_SITE = 'PANYNJ Bridge & Tunnel Traffic'
@@ -42,8 +42,8 @@ export interface BtMonthlyParams {
     types: string[]
     /** `?ma`: a trailing window or none, or `null` for the default, each month's mean over every year. */
     means: MeanMode | null
-    /** `?mv`: a hue per year, not shades of one. */
-    hues: boolean
+    /** `?mv`: the years' colors, a preset's name or edited stops (`yearRampParam`). */
+    ramp: Ramp
 }
 
 /** The traffic view's modes (`?bm`), the default first, as the page's. */
@@ -91,14 +91,14 @@ export function btTrafficPageQuery(p: BtTrafficParams): [string, string][] {
 }
 
 export function btMonthlyParams(sp: URLSearchParams): BtMonthlyParams {
-    return { crossings: crossingsOf(sp), types: typesOf(sp), means: byMonthMeans(sp), hues: boolParam.decode(get(sp, 'mv')) }
+    return { crossings: crossingsOf(sp), types: typesOf(sp), means: byMonthMeans(sp), ramp: yearRampParam.decode(get(sp, 'mv')) }
 }
 
 export function btMonthlyPageQuery(p: BtMonthlyParams): [string, string][] {
     return pairs([
         ['c', crossingsParam.encode(p.crossings)],
         ['ma', meanParam.encode(p.means)],
-        ['mv', boolParam.encode(p.hues)],
+        ['mv', yearRampParam.encode(p.ramp)],
         ['v', vehicleTypesParam.encode(p.types)],
     ])
 }
@@ -281,9 +281,8 @@ export function btTrafficCard(p: BtTrafficParams, rows: TrafficRow[], ezpass: EZ
 /** The by-month plot's years, colored as the page's (dark mode). */
 export function btMonthlySeries(p: BtMonthlyParams, rows: TrafficRow[]): MonthlySeries[] {
     const years = monthlyByYear(rows, p.crossings, p.types)
-    const lo = years[0]?.year
-    const hi = years[years.length - 1]?.year
-    return years.map(({ year, y }) => ({ year, name: String(year), color: yearColor(year, lo, hi, true, p.hues), y }))
+    const color = yearColors(p.ramp, years[0]?.year ?? 0, years[years.length - 1]?.year ?? 0, true)
+    return years.map(({ year, y }) => ({ year, name: String(year), color: color(year), y }))
 }
 
 export function btMonthlyMeta(p: BtMonthlyParams, series: MonthlySeries[]): CardMeta {

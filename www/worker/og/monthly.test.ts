@@ -49,7 +49,7 @@ describe('monthlyParams', () => {
             dayTypes: ['weekday', 'holiday'],
             metric: 'total',
             means: null,
-            hues: false,
+            ramp: 'shades',
         })
         expect(params('s=go&m=p', GROVE)).toEqual({
             station: GROVE,
@@ -57,7 +57,7 @@ describe('monthlyParams', () => {
             dayTypes: ['weekday', 'saturday', 'sunday'],
             metric: 'avg',
             means: null,
-            hues: false,
+            ramp: 'shades',
         })
     })
 
@@ -66,8 +66,10 @@ describe('monthlyParams', () => {
             .toEqual(['10', '5', '3', 'off', null, null, null, null, null])
     })
 
-    it('`?mv`: a hue per year (present), else shades of one', () => {
-        expect(['mv', 'mv=1', ''].map(q => params(q).hues)).toEqual([true, true, false])
+    it('`?mv`: a preset, edited stops (at years), or shades (the default, and what it makes of the unknown); a bare `?mv` (the old Hues toggle) is hues', () => {
+        expect(['mv', 'mv=hues', 'mv=viridis_r', 'mv=2012+5b63b0+2026+8189d6', 'mv=1', ''].map(q => params(q).ramp)).toEqual([
+            'hues', 'hues', 'viridis_r', { stops: [[2012, '#5b63b0'], [2026, '#8189d6']] }, 'shades', 'shades',
+        ])
     })
 })
 
