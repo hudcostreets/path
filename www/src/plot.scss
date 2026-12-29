@@ -268,23 +268,9 @@ html.clean {
 .year-ramp-panel {
   flex: 1 1 24em;
   max-width: 36em;
-  // Room for the end years' labels, centered on the bar's ends
-  padding: 0.25em 1.5em 0.5em;
+  padding: 0.25em 0.5em 0.5em;
   color: var(--tk-tg-on-fg);
   font-size: 0.875rem;
-  // The editor's selects and buttons, drawn as the controls row's
-  select, button {
-    font: inherit;
-    height: 2.25em;
-    padding: 0 0.6em;
-    color: var(--tk-tg-on-fg);
-    background: var(--tk-tg-bg);
-    border: 1px solid var(--tk-tg-border);
-    border-radius: var(--tk-tg-radius);
-    cursor: pointer;
-    &:hover { background-image: linear-gradient(var(--tk-tg-hover-bg), var(--tk-tg-hover-bg)); }
-    &:focus-visible { outline: 2px solid rgba(129, 140, 248, 0.6); outline-offset: 1px; }
-  }
   .tk-gr-controls label > span {
     color: var(--tk-tg-legend-fg);
   }
