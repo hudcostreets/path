@@ -167,22 +167,39 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       const swatch = panel.getByRole('button', { name: /^Stop color,/ })
       await swatch.tap()
       const hue = panel.getByRole('slider', { name: 'Hue' })
-      await hue.scrollIntoViewIfNeeded()
+      const cdp = await phone.newCDPSession(page)
+      const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      })
+      // The thumb swipes up from the swatch until the Hue slider is mid-screen, and rests before it lifts (as below).
+      // A scroll by script (`scrollIntoViewIfNeeded`) isn't the user's to use-prms' section spy, which, while the page
+      // settles (slowly, in CI), puts `?p`'s heading back at the top: the slider would move between its measuring and
+      // the touch
+      const from = (await swatch.boundingBox())!
+      const [sx, sy] = [from.x + from.width / 2, from.y + from.height / 2]
+      const pre = (await hue.boundingBox())!
+      const rise = pre.y + pre.height / 2 - page.viewportSize()!.height / 2
+      await finger('touchStart', sx, sy)
+      for (let k = 1; k <= 10; k++) await finger('touchMove', sx, sy - rise * k / 10)
+      await page.waitForTimeout(250)
+      await finger('touchMove', sx, sy - rise)
+      await finger('touchEnd')
       const box = (await hue.boundingBox())!
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=slider]')?.ariaLabel, [x, y])).toBe('Hue')
 
-      const cdp = await phone.newCDPSession(page)
-      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: number) => cdp.send('Input.dispatchTouchEvent', {
-        type, touchPoints: type === 'touchEnd' ? [] : [{ x: at, y }],
-      })
-      await touch('touchStart', x)
-      for (let dx = 8; dx <= 80; dx += 8) await touch('touchMove', x + dx)
+      await finger('touchStart', x, y)
+      for (let dx = 8; dx <= 80; dx += 8) await finger('touchMove', x + dx, y)
       // Mid-drag: the oldest year's bars are the picker's color, which isn't the one it started from
       await expect.poll(async () => {
         const hex = (await swatch.getAttribute('aria-label'))!.split(', ')[1]
         return [hex === '#5b63b0', (await endColors(page))[0] === hex]
       }).toEqual([false, true])
-      await touch('touchEnd', x + 80)
+      // The finger settles on the color before it lifts. One lifted mid-motion flings (on Linux, as in CI), and
+      // Chromium takes a tap soon after as the fling's stop, with no click: Undo, tapped next, would do nothing
+      await page.waitForTimeout(250)
+      await finger('touchMove', x + 80, y)
+      await finger('touchEnd')
 
       await panel.getByRole('button', { name: 'Undo' }).tap()
       await expect.poll(() => mv(page)).toBeNull()
