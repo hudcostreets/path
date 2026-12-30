@@ -29,10 +29,8 @@ export default function YearRampEditor({ id, open, ramp, onChange, years, dark }
   years: readonly number[]
   dark: boolean
 }) {
-  // `?mv` decodes to a new ramp each render: compare them by value. The editor brackets its runs of changes (drags,
-  // held keys, the color picker, typing) as gestures, so each change outside one is its own step: a quick preset then
-  // reverse is two, not one
-  const history = useUndoable(ramp, onChange, { equals: sameRamp, debounce: 0 })
+  // `?mv` decodes to a new ramp each render: compare them by value
+  const history = useUndoable(ramp, onChange, { equals: sameRamp })
   if (!open) return null
   return (
     <div id={id} className="year-ramp-panel">
