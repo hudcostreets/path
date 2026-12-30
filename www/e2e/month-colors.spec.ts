@@ -76,6 +76,18 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await expect.poll(() => endColors(page)).toEqual(['#5b63b0', '#8189d6'])
     })
 
+    test("editing a preset puts its stops on years (hues' middle one is a fraction of the bar)", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.goto(`${path}&mv=hues`)
+      const container = plot(page, 'monthly')
+      await container.scrollIntoViewIfNeeded()
+      await container.getByRole('button', { name: 'Year colors', exact: true }).click()
+      const panel = container.locator('.year-ramp-panel')
+      await panel.getByRole('slider', { name: /^Stop 2 of 3,/ }).focus()
+      await panel.getByLabel('Stop color').fill('#ff0000')
+      await expect.poll(() => mv(page)).toBe(`${first} bc3754 2021 ff0000 2026 e8652e`)
+    })
+
     test('a bare `?mv` (the old "Hues" toggle) is the hues preset', async ({ page }) => {
       await page.goto(`${path}&mv`)
       await plot(page, 'monthly').scrollIntoViewIfNeeded()
