@@ -25,6 +25,14 @@ const endWarnings = (panel: Locator) => panel.locator('.tk-gr-mark').evaluateAll
 
 const mv = (page: Page) => new URL(page.url()).searchParams.get('mv')
 
+/** Set the selected stop's color through tk-gradient's picker: its swatch button opens it, the Hex field takes it. */
+async function setStopColor(panel: Locator, hex: string) {
+  await panel.getByRole('button', { name: /^Stop color,/ }).click()
+  const field = panel.getByRole('textbox', { name: 'Hex' })
+  await field.fill(hex)
+  await field.press('Enter')
+}
+
 for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic', '/bt?p=m', 2011]] as const) {
   test.describe(`${label} by month: year colors`, () => {
     test.beforeEach(async ({ page }) => {
@@ -66,7 +74,7 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       // Editing a stop makes the ramp the stops themselves, at years
       await preset.selectOption('shades')
       await panel.getByRole('slider', { name: /^Stop 1 of 2,/ }).focus()
-      await panel.getByLabel('Stop color').fill('#ff0000')
+      await setStopColor(panel, '#ff0000')
       await expect.poll(() => mv(page)).toBe(`${first} ff0000 2026 8189d6`)
       await expect.poll(() => endColors(page)).toEqual(['#ff0000', '#8189d6'])
       await expect(preset).toHaveValue('')
@@ -84,7 +92,7 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await container.getByRole('button', { name: 'Year colors', exact: true }).click()
       const panel = container.locator('.year-ramp-panel')
       await panel.getByRole('slider', { name: /^Stop 2 of 3,/ }).focus()
-      await panel.getByLabel('Stop color').fill('#ff0000')
+      await setStopColor(panel, '#ff0000')
       await expect.poll(() => mv(page)).toBe(`${first} bc3754 2021 ff0000 2026 e8652e`)
     })
 
@@ -143,6 +151,43 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await page.goto(`${path}&mv`)
       await plot(page, 'monthly').scrollIntoViewIfNeeded()
       await expect.poll(() => endColors(page)).toEqual(['#bc3754', '#e8652e'])
+    })
+
+    test("on a phone, the plot shows a stop's color as its hue is dragged, before the finger lifts; the drag undoes as one step", async ({ browser }) => {
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      const page = await phone.newPage()
+      await page.addInitScript(() => localStorage.setItem('path-theme', 'dark'))
+      await page.goto(path)
+      const container = plot(page, 'monthly')
+      await container.scrollIntoViewIfNeeded()
+      await expect.poll(() => endColors(page)).toEqual(['#5b63b0', '#8189d6'])
+      await container.getByRole('button', { name: 'Year colors', exact: true }).tap()
+      const panel = container.locator('.year-ramp-panel')
+      await panel.getByRole('slider', { name: /^Stop 1 of 2,/ }).focus()
+      const swatch = panel.getByRole('button', { name: /^Stop color,/ })
+      await swatch.tap()
+      const hue = panel.getByRole('slider', { name: 'Hue' })
+      await hue.scrollIntoViewIfNeeded()
+      const box = (await hue.boundingBox())!
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+
+      const cdp = await phone.newCDPSession(page)
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: number) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: type === 'touchEnd' ? [] : [{ x: at, y }],
+      })
+      await touch('touchStart', x)
+      for (let dx = 8; dx <= 80; dx += 8) await touch('touchMove', x + dx)
+      // Mid-drag: the oldest year's bars are the picker's color, which isn't the one it started from
+      await expect.poll(async () => {
+        const hex = (await swatch.getAttribute('aria-label'))!.split(', ')[1]
+        return [hex === '#5b63b0', (await endColors(page))[0] === hex]
+      }).toEqual([false, true])
+      await touch('touchEnd', x + 80)
+
+      await panel.getByRole('button', { name: 'Undo' }).tap()
+      await expect.poll(() => mv(page)).toBeNull()
+      await expect.poll(() => endColors(page)).toEqual(['#5b63b0', '#8189d6'])
+      await phone.close()
     })
 
     test("the swatch's tip shows on a mouse's hover, not on a tap (which opens the editor)", async ({ page, browser }) => {
