@@ -44,7 +44,7 @@
     "tk-tooltip": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-tooltip",
     "undo-redo-versions": "github:runsascoded/undo-redo-versions#89baf906d47255b81c5d013f24d9dde95e05fc41",
     "use-kbd": "https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e",
-    "use-prms": "https://github.com/runsascoded/use-prms#2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb"
+    "use-prms": "https://github.com/runsascoded/use-prms#fb149c6b3d8460c36308a90cd999c55cf5b715be"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

@@ -39,7 +39,7 @@ importers:
         version: 0.7.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@rdub/file-tree':
         specifier: https://github.com/runsascoded/file-tree#51fef1a3df7e236414d897866c67627338549967
-        version: https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))
+        version: https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))
       '@resvg/resvg-wasm':
         specifier: ^2.6.2
         version: 2.6.2
@@ -98,8 +98,8 @@ importers:
         specifier: https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e
         version: https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-prms:
-        specifier: https://github.com/runsascoded/use-prms#2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb
-        version: https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
+        specifier: https://github.com/runsascoded/use-prms#fb149c6b3d8460c36308a90cd999c55cf5b715be
+        version: https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20260702.1
@@ -4481,9 +4481,9 @@ packages:
       react: '>=18'
       react-dom: '>=18'
 
-  use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb:
-    resolution: {tarball: https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb}
-    version: 0.6.0-dist.fb3ff09
+  use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be:
+    resolution: {tarball: https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be}
+    version: 0.6.0-dist.48918cb
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       vue: ^3.3.0
@@ -5731,7 +5731,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))':
+  '@rdub/file-tree@https://codeload.github.com/runsascoded/file-tree/tar.gz/51fef1a3df7e236414d897866c67627338549967(hyparquet@1.25.1)(pdfjs-dist@6.5.438)(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(use-kbd@https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be(react@18.3.1)(vue@3.5.47(typescript@5.6.2)))':
     dependencies:
       aws4fetch: 1.0.20
       fzstd: 0.1.1
@@ -5742,7 +5742,7 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       react-router-dom: 7.18.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       use-kbd: https://codeload.github.com/runsascoded/use-kbd/tar.gz/33f79f442deb8de2a2e1e525fe7a687c6d7b757e(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      use-prms: https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
+      use-prms: https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be(react@18.3.1)(vue@3.5.47(typescript@5.6.2))
 
   '@resvg/resvg-wasm@2.6.2': {}
 
@@ -9409,7 +9409,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb(react@18.3.1)(vue@3.5.47(typescript@5.6.2)):
+  use-prms@https://codeload.github.com/runsascoded/use-prms/tar.gz/fb149c6b3d8460c36308a90cd999c55cf5b715be(react@18.3.1)(vue@3.5.47(typescript@5.6.2)):
     optionalDependencies:
       react: 18.3.1
       vue: 3.5.47(typescript@5.6.2)
