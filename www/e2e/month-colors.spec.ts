@@ -88,6 +88,57 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await expect.poll(() => mv(page)).toBe(`${first} bc3754 2021 ff0000 2026 e8652e`)
     })
 
+    test('edits undo and redo, by ↶ ↷ or ⌘Z / ⇧⌘Z; a drag is one step; the history outlives the panel', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.goto(path)
+      const container = plot(page, 'monthly')
+      await container.scrollIntoViewIfNeeded()
+      const swatch = container.getByRole('button', { name: 'Year colors', exact: true })
+      await swatch.click()
+      const panel = container.locator('.year-ramp-panel')
+      const [undo, redo] = [panel.getByRole('button', { name: 'Undo' }), panel.getByRole('button', { name: 'Redo' })]
+      await expect(undo).toBeDisabled()
+      await expect(redo).toBeDisabled()
+
+      await panel.locator('.tk-gr-controls select').selectOption('hues')
+      await panel.getByRole('button', { name: 'Reverse' }).click()
+      expect(mv(page)).toBe('hues_r')
+
+      // Keys, from a handle: two undos remove one of its stops, and focus stays in the editor for the redo
+      await panel.getByRole('slider', { name: /^Stop 3 of 3,/ }).focus()
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(() => mv(page)).toBe('hues')
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(() => mv(page)).toBeNull()
+      await expect(undo).toBeDisabled()
+      await page.keyboard.press('ControlOrMeta+Shift+z')
+      await expect.poll(() => mv(page)).toBe('hues')
+
+      // A drag, however many moves, is one step
+      const handle = await panel.getByRole('slider', { name: /^Stop 2 of 3,/ }).boundingBox()
+      const [x, y] = [handle!.x + handle!.width / 2, handle!.y + handle!.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x - 120, y, { steps: 6 })
+      await page.mouse.up()
+      await expect.poll(() => mv(page)).toMatch(new RegExp(`^${first} bc3754 20\\d\\d [0-9a-f]{6} 2026 e8652e$`))
+      const dragged = mv(page)
+      // Left of where it was, 2021
+      expect(+dragged!.split(' ')[2]!).toBeLessThan(2021)
+      await undo.click()
+      await expect.poll(() => mv(page)).toBe('hues')
+      await redo.click()
+      await expect.poll(() => mv(page)).toBe(dragged)
+
+      // Closing the panel keeps the history
+      await swatch.click()
+      await expect(panel).toHaveCount(0)
+      await swatch.click()
+      await expect(undo).toBeEnabled()
+      await undo.click()
+      await expect.poll(() => mv(page)).toBe('hues')
+    })
+
     test('a bare `?mv` (the old "Hues" toggle) is the hues preset', async ({ page }) => {
       await page.goto(`${path}&mv`)
       await plot(page, 'monthly').scrollIntoViewIfNeeded()

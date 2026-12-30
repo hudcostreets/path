@@ -42,6 +42,7 @@
     "tk-multi-select": "github:hudcostreets/tk#aacc506ecab0c55bbac022b0412af06d5bfacc2c&path:/js/packages/tk-multi-select",
     "tk-toggle": "github:hudcostreets/tk#aacc506ecab0c55bbac022b0412af06d5bfacc2c&path:/js/packages/tk-toggle",
     "tk-tooltip": "github:hudcostreets/tk#aacc506ecab0c55bbac022b0412af06d5bfacc2c&path:/js/packages/tk-tooltip",
+    "undo-redo-versions": "github:runsascoded/undo-redo-versions#89baf906d47255b81c5d013f24d9dde95e05fc41",
     "use-kbd": "https://github.com/runsascoded/use-kbd#33f79f442deb8de2a2e1e525fe7a687c6d7b757e",
     "use-prms": "https://github.com/runsascoded/use-prms#2d0f3e0bfaa18b9c24d34d437ece7e1f0730c6eb"
   },

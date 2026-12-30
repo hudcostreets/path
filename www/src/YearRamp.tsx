@@ -1,20 +1,16 @@
-import { useId, useState } from "react"
-import { GradientEditor, type Mark, type Ramp, cssGradient, resolve } from "tk-gradient"
-import "tk-gradient/style.css"
+import { Suspense, lazy, useId, useState } from "react"
+import { type Ramp, cssGradient, resolve } from "tk-gradient/core"
 import { Tooltip } from "./Tooltip"
-import { DEFAULT_YEAR_RAMP, YEAR_PRESETS, yearFloor } from "./year-color"
+import { YEAR_PRESETS } from "./year-color"
 
-/** A year's label under the bar: the ends, and every 5th year not next to one (so labels don't collide on phones). */
-const yearMarks = (years: readonly number[]): Mark[] => {
-  const [lo, hi] = [years[0], years[years.length - 1]]
-  return years.map(y => ({ value: y, label: y === lo || y === hi || (y % 5 === 0 && y - lo > 1 && hi - y > 1) ? String(y) : '' }))
-}
+const loadEditor = () => import("./YearRampEditor")
+const YearRampEditor = lazy(loadEditor)
 
 /**
  * The by-month plots' year colors (`?mv`): a button that is just the ramp's swatch, which opens tk-gradient's editor
- * beside the plot's controls, or under them on phones: path's presets (shades, hues) and tk's, reversing, and stops
- * dragged along the bar, each year ticked under it, with a ⚠ where a year's color is too close to the background or
- * the mean lines. `years`: the plot's, oldest first, spanning the ramp.
+ * (`YearRampEditor`) beside the plot's controls, or under them on phones. The editor loads the first time the panel
+ * opens (its fetch starts when a pointer or focus reaches the button), and stays mounted after, holding the edits'
+ * undo history. `years`: the plot's, oldest first, spanning the ramp.
  */
 export function YearRamp({ ramp, onChange, years, dark }: {
   ramp: Ramp
@@ -23,10 +19,12 @@ export function YearRamp({ ramp, onChange, years, dark }: {
   dark: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState(false)
   const id = useId()
   if (!years.length) return null
   const domain = [years[0], years[years.length - 1]] as const
   const swatch = cssGradient(resolve(ramp, YEAR_PRESETS, { dark, domain }), { domain })
+  const preload = () => { void loadEditor() }
   return <>
     <Tooltip content="Year colors: a preset, or your own along a bar" mouseOnly>
       <button
@@ -35,27 +33,15 @@ export function YearRamp({ ramp, onChange, years, dark }: {
         aria-label="Year colors"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(o => !o)}
+        onPointerEnter={preload}
+        onFocus={preload}
+        onClick={() => { setOpen(o => !o); setOpened(true) }}
       >
         <span className="year-ramp-swatch" style={{ background: swatch }} />
       </button>
     </Tooltip>
-    {open && <div id={id} className="year-ramp-panel">
-      <GradientEditor
-        value={ramp}
-        onChange={onChange}
-        presets={YEAR_PRESETS}
-        dark={dark}
-        domain={domain}
-        step={1}
-        reverse
-        initial={DEFAULT_YEAR_RAMP}
-        marks={yearMarks(years)}
-        format={String}
-        floor={yearFloor(dark)}
-        Tip={Tooltip}
-        label="Year colors"
-      />
-    </div>}
+    {opened && <Suspense fallback={null}>
+      <YearRampEditor id={id} open={open} ramp={ramp} onChange={onChange} years={years} dark={dark} />
+    </Suspense>}
   </>
 }
