@@ -30,6 +30,7 @@ test.describe('SpeedDial tooltips', () => {
       ['Show button text', `Show button text (${shift}I)`],
       ['Hudson County Complete Streets', 'Hudson County Complete Streets'],
       ['GitHub', 'GitHub'],
+      ['Hide button', 'Hide button'],
       ['Shortcuts', 'Shortcuts (?)'],
     ]
     const offsets: [string, number][] = []
@@ -56,3 +57,33 @@ test.describe('SpeedDial tooltips', () => {
     await expect(tip).toHaveText(`Theme: Light, click to cycle (${shift}T)`)
   })
 })
+
+// path's dark theme, whatever the OS's mode: the page's buttons are themed, but the dial's draw their own states, so its
+// buttons and links look alike
+for (const colorScheme of ['dark', 'light'] as const) {
+  test.describe(`SpeedDial colors, with the OS ${colorScheme}`, () => {
+    test.use({ colorScheme })
+    test("the dial's buttons and links share one fill and outline", async ({ page }) => {
+      await page.goto('/')
+      const dial = page.locator('.kbd-speed-dial')
+      await dial.locator('.kbd-speed-dial-primary').hover()
+      const items = dial.getByRole('menuitem')
+      await expect(items).toHaveCount(7)
+      const colors = await dial.evaluate(d => [d.querySelector('.kbd-speed-dial-primary')!, ...d.querySelectorAll('[role=menuitem]')].map(el => {
+        const { backgroundColor, borderColor } = getComputedStyle(el)
+        return [el.getAttribute('aria-label'), `${backgroundColor} / ${borderColor}`]
+      }))
+      const fill = 'rgb(58, 58, 90) / rgb(107, 114, 128)'
+      expect(colors).toEqual([
+        'Open command palette',
+        'Shortcuts',
+        'Theme: Dark, click to cycle',
+        'Show button text',
+        'PATH trains, live',
+        'Hudson County Complete Streets',
+        'GitHub',
+        'Hide button',
+      ].map(label => [label, fill]))
+    })
+  })
+}

@@ -227,9 +227,9 @@ button {
   cursor: pointer;
   transition: border-color 0.25s;
 }
-// These skip tk-toggle's `ToggleButton` (here and in each theme below): it draws its own states, and its one-class rules
-// would lose to these.
-button:not(.tk-tg-button):hover {
+// These skip tk-toggle's `ToggleButton` and use-kbd's dial (here and in each theme below): each draws its own states, and
+// their one-class rules would lose to these.
+button:not(.tk-tg-button, .kbd-speed-dial *):hover {
   border-color: #646cff;
 }
 // Keyboard focus only: a clicked button keeps focus, and shouldn't wear a ring for it.
@@ -243,7 +243,7 @@ button:focus-visible {
   a:hover {
     color: #747bff;
   }
-  button:not(.tk-tg-button) {
+  button:not(.tk-tg-button, .kbd-speed-dial *) {
     background-color: #f9f9f9;
   }
   .loading {
@@ -260,7 +260,7 @@ button:focus-visible {
   a:hover {
     color: #a5b4fc;
   }
-  button:not(.tk-tg-button) {
+  button:not(.tk-tg-button, .kbd-speed-dial *) {
     background-color: #2a2a3e;
     color: #e4e4e4;
   }
