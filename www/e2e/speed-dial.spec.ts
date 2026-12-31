@@ -13,12 +13,15 @@ test.describe('SpeedDial tooltips', () => {
     await page.goto('/')
     const dial = page.locator('.kbd-speed-dial')
     const tip = page.getByRole('tooltip')
-    // Each button's label, and its tip: the label, with the hotkey of the action it runs
+    // Each button's label, and its tip: the label, with the hotkey of the action it runs, as use-kbd shows it on this
+    // platform
+    const mac = await page.evaluate(() => /Mac/.test(navigator.userAgent))
+    const [meta, shift] = mac ? ['⌘', '⇧'] : ['Win+', 'Shift+']
     const buttons: [string, string][] = [
-      ['Open command palette', 'Open command palette (⌘K)'],
+      ['Open command palette', `Open command palette (${meta}K)`],
       ['Shortcuts', 'Shortcuts (?)'],
-      ['Theme: Dark, click to cycle', 'Theme: Dark, click to cycle (⇧T)'],
-      ['Show button text', 'Show button text (⇧I)'],
+      ['Theme: Dark, click to cycle', `Theme: Dark, click to cycle (${shift}T)`],
+      ['Show button text', `Show button text (${shift}I)`],
       ['Hudson County Complete Streets', 'Hudson County Complete Streets'],
       ['GitHub', 'GitHub'],
       ['Shortcuts', 'Shortcuts (?)'],
