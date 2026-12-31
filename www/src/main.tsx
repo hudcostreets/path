@@ -101,7 +101,7 @@ function AppSpeedDial() {
     icon: <ControlStyleIcon to={to} />,
     keepOpen: true,
   }
-  return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />
+  return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" tabHandle="caret" TooltipRenderer={AnchorTooltip} />
 }
 
 // Module constant: use-prms memoizes on the mode's identity.

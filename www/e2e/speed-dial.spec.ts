@@ -58,6 +58,46 @@ test.describe('SpeedDial tooltips', () => {
   })
 })
 
+test.describe('SpeedDial hidden', () => {
+  // A hidden dial leaves a tab at the screen's edge, its only way back: a caret, which reads as something to pull out
+  test('"Hide button" leaves a caret tab, whose menu brings the dial back', async ({ page }) => {
+    await page.goto('/')
+    const dial = page.locator('.kbd-speed-dial')
+    const stored = () => page.evaluate(() => localStorage.getItem('use-kbd-speed-dial'))
+    await dial.locator('.kbd-speed-dial-primary').hover()
+    await dial.getByRole('menuitem', { name: 'Hide button', exact: true }).click()
+    await expect(dial).toHaveClass(/\bkbd-speed-dial-tucked\b/)
+    expect(await stored()).toEqual('{"hidden":true}')
+
+    const tab = dial.locator('.kbd-speed-dial-tab')
+    await expect(tab).toHaveAccessibleName('Search and actions')
+    // Its slide-in, done, before measuring
+    await tab.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
+    const handle = tab.locator('.kbd-speed-dial-tab-handle')
+    const { innerWidth } = await page.evaluate(() => ({ innerWidth: window.innerWidth }))
+    expect(await handle.evaluate(el => {
+      const { right, width, height } = el.getBoundingClientRect()
+      return { cls: el.className, right, width, height }
+    })).toEqual({ cls: 'kbd-speed-dial-tab-handle kbd-speed-dial-tab-caret', right: innerWidth, width: 20, height: 36 })
+
+    await tab.click()
+    expect(await dial.getByRole('menuitem').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))).toEqual([
+      'Open command palette',
+      'Shortcuts',
+      'Theme: Dark, click to cycle',
+      'Show button text',
+      'PATH trains, live',
+      'Hudson County Complete Streets',
+      'GitHub',
+      'Show button',
+    ])
+    await dial.getByRole('menuitem', { name: 'Show button', exact: true }).click()
+    await expect(dial).not.toHaveClass(/\bkbd-speed-dial-tucked\b/)
+    await expect(dial.locator('.kbd-speed-dial-primary')).toBeVisible()
+    expect(await stored()).toEqual(null)
+  })
+})
+
 // path's dark theme, whatever the OS's mode: the page's buttons are themed, but the dial's draw their own states, so its
 // buttons and links look alike
 for (const colorScheme of ['dark', 'light'] as const) {
