@@ -1,7 +1,9 @@
 import { GradientEditor, type Mark, type Ramp } from "tk-gradient"
 import { sameRamp } from "tk-gradient/core"
 import "tk-gradient/style.css"
+import { useRef } from "react"
 import { useUndoable } from "undo-redo-versions/react"
+import { useSpeedDialAvoid } from "use-kbd"
 import { Tooltip } from "./Tooltip"
 import { DEFAULT_YEAR_RAMP, YEAR_PRESETS, yearFloor } from "./year-color"
 
@@ -31,9 +33,12 @@ export default function YearRampEditor({ id, open, ramp, onChange, years, dark }
 }) {
   // `?mv` decodes to a new ramp each render: compare them by value
   const history = useUndoable(ramp, onChange, { equals: sameRamp })
+  // On a phone the panel spans the screen, so the dial would sit on its sliders: it tucks into an edge tab meanwhile
+  const panel = useRef<HTMLDivElement>(null)
+  useSpeedDialAvoid(panel)
   if (!open) return null
   return (
-    <div id={id} className="year-ramp-panel">
+    <div id={id} ref={panel} className="year-ramp-panel">
       <GradientEditor
         value={ramp}
         onChange={onChange}

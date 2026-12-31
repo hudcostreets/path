@@ -91,6 +91,7 @@ function AppSpeedDial() {
     label: `Theme: ${theme[0].toUpperCase()}${theme.slice(1)} (click to cycle)`,
     icon: <ThemeCycleIcon theme={theme} />,
     onClick: cycleTheme,
+    keepOpen: true,
   }
   const to = show.useShow() === 'icons' ? 'text' : 'icons'
   const controlsAction: SpeedDialAction = {
@@ -98,6 +99,7 @@ function AppSpeedDial() {
     label: `Show button ${to} (Shift+I)`,
     icon: <ControlStyleIcon to={to} />,
     onClick: show.toggle,
+    keepOpen: true,
   }
   return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />
 }

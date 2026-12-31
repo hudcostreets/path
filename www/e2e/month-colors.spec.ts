@@ -207,6 +207,39 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       await phone.close()
     })
 
+    test("on a phone, the dial tucks into an edge tab while the editor is under it; the tab opens it; it's back once the editor closes", async ({ browser }) => {
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      const page = await phone.newPage()
+      await page.goto(path)
+      const form = () => page.evaluate(() => document.documentElement.dataset.speedDialForm)
+      const container = plot(page, 'monthly')
+      await container.scrollIntoViewIfNeeded()
+      await expect.poll(form).toBe('fab')
+      const swatch = container.getByRole('button', { name: 'Year colors', exact: true })
+      await swatch.tap()
+      const panel = container.locator('.year-ramp-panel')
+      // The editor's bottom at the screen's, under the dial
+      await panel.evaluate(el => scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 4))
+      await expect.poll(form).toBe('tab')
+      // The bar's last stop, beside the tab, still takes a tap there
+      const last = panel.getByRole('slider', { name: /^Stop 2 of 2,/ })
+      const box = (await last.boundingBox())!
+      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('aria-label'), [box.x + box.width / 2, box.y + box.height / 2])
+      expect(hit).toBe(await last.getAttribute('aria-label'))
+
+      const tab = page.locator('button.kbd-speed-dial-tab')
+      await tab.tap()
+      await expect(tab).toHaveAttribute('aria-expanded', 'true')
+      // Again, on its handle at the screen's edge: the open menu covers the rest of its square
+      await tab.tap({ position: { x: 40, y: 22 } })
+      await expect(tab).toHaveAttribute('aria-expanded', 'false')
+      await swatch.tap()
+      await expect(panel).toHaveCount(0)
+      await expect.poll(form).toBe('fab')
+      await expect(tab).toHaveCount(0)
+      await phone.close()
+    })
+
     test("the swatch's tip shows on a mouse's hover, not on a tap (which opens the editor)", async ({ page, browser }) => {
       const tip = 'Year colors: a preset, or your own along a bar'
       await page.setViewportSize({ width: 1280, height: 900 })
