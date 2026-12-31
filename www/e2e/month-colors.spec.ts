@@ -228,10 +228,17 @@ for (const [label, path, first] of [['PATH rides', '/?p=m', 2012], ['B&T traffic
       expect(hit).toBe(await last.getAttribute('aria-label'))
 
       const tab = page.locator('button.kbd-speed-dial-tab')
+      // The tucked dial takes taps only on its tab: just left of it is the page. (Once the tab has slid in.)
+      await tab.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+      const tabBox = (await tab.boundingBox())!
+      const left = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.kbd-speed-dial'), [tabBox.x - 10, tabBox.y + tabBox.height / 2])
+      expect(left).toBe(false)
       await tab.tap()
       await expect(tab).toHaveAttribute('aria-expanded', 'true')
-      // Again, on its handle at the screen's edge: the open menu covers the rest of its square
-      await tab.tap({ position: { x: 40, y: 22 } })
+      // A tap shows no tip
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+      // Again: the open menu starts above the tab, so its whole square still closes it
+      await tab.tap()
       await expect(tab).toHaveAttribute('aria-expanded', 'false')
       await swatch.tap()
       await expect(panel).toHaveCount(0)

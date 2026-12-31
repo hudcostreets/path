@@ -45,7 +45,6 @@ const staticSpeedDialActions: SpeedDialAction[] = [
     label: 'PATH trains, live',
     icon: <TrainIcon />,
     href: '/live',
-    external: false,
   },
   {
     key: 'hccs',
@@ -83,22 +82,23 @@ if (new URLSearchParams(window.location.search).has('clean')) {
 }
 
 /** Wraps the SpeedDial with live-state actions: the theme cycler (from ThemeContext, so the icon reflects the current
- *  theme), and toggles' icons/text (`Toggle.tsx`'s `show`). */
+ *  theme), and toggles' icons/text (`Toggle.tsx`'s `show`). Both run their registered actions (`AppActions.tsx`), so
+ *  their tips show those actions' hotkeys, as the user has bound them. */
 function AppSpeedDial() {
-  const { theme, cycleTheme } = useTheme()
+  const { theme } = useTheme()
   const themeAction: SpeedDialAction = {
     key: 'theme',
-    label: `Theme: ${theme[0].toUpperCase()}${theme.slice(1)} (click to cycle)`,
+    actionId: 'theme:cycle',
+    label: `Theme: ${theme[0].toUpperCase()}${theme.slice(1)}, click to cycle`,
     icon: <ThemeCycleIcon theme={theme} />,
-    onClick: cycleTheme,
     keepOpen: true,
   }
   const to = show.useShow() === 'icons' ? 'text' : 'icons'
   const controlsAction: SpeedDialAction = {
     key: 'controls',
-    label: `Show button ${to} (Shift+I)`,
+    actionId: 'controls:show',
+    label: `Show button ${to}`,
     icon: <ControlStyleIcon to={to} />,
-    onClick: show.toggle,
     keepOpen: true,
   }
   return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" TooltipRenderer={AnchorTooltip} />

@@ -13,22 +13,23 @@ test.describe('SpeedDial tooltips', () => {
     await page.goto('/')
     const dial = page.locator('.kbd-speed-dial')
     const tip = page.getByRole('tooltip')
-    const labels = [
-      'Open command palette',
-      'Shortcuts',
-      'Theme: Dark (click to cycle)',
-      'Show button text (Shift+I)',
-      'Hudson County Complete Streets',
-      'GitHub',
-      'Shortcuts',
+    // Each button's label, and its tip: the label, with the hotkey of the action it runs
+    const buttons: [string, string][] = [
+      ['Open command palette', 'Open command palette (⌘K)'],
+      ['Shortcuts', 'Shortcuts (?)'],
+      ['Theme: Dark, click to cycle', 'Theme: Dark, click to cycle (⇧T)'],
+      ['Show button text', 'Show button text (⇧I)'],
+      ['Hudson County Complete Streets', 'Hudson County Complete Streets'],
+      ['GitHub', 'GitHub'],
+      ['Shortcuts', 'Shortcuts (?)'],
     ]
     const offsets: [string, number][] = []
-    for (const label of labels) {
+    for (const [label, text] of buttons) {
       const btn = dial.getByLabel(label, { exact: true })
       await btn.hover()
-      await expect(tip).toHaveText(label)
+      await expect(tip).toHaveText(text)
       offsets.push([label, await centerY(tip) - await centerY(btn)])
     }
-    expect(offsets).toEqual(labels.map(label => [label, 0]))
+    expect(offsets).toEqual(buttons.map(([label]) => [label, 0]))
   })
 })
