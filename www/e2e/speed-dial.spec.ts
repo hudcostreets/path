@@ -1,10 +1,17 @@
-import { test, expect, type Locator } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 /** Vertical center of `el`'s box, to the pixel. */
 async function centerY(el: Locator): Promise<number> {
   const box = await el.boundingBox()
   if (!box) throw new Error('element has no box')
   return Math.round(box.y + box.height / 2)
+}
+
+/** How use-kbd writes ⌘/Ctrl (its `mod`) and Shift in a hotkey on this platform: CI's Linux, "Ctrl+K", "Shift+T"; a
+ *  Mac, "⌘K", "⇧T". */
+async function keys(page: Page): Promise<{ mod: string, shift: string }> {
+  const mac = await page.evaluate(() => /Mac/.test(navigator.userAgent))
+  return mac ? { mod: '⌘', shift: '⇧' } : { mod: 'Ctrl+', shift: 'Shift+' }
 }
 
 test.describe('SpeedDial tooltips', () => {
@@ -15,10 +22,9 @@ test.describe('SpeedDial tooltips', () => {
     const tip = page.getByRole('tooltip')
     // Each button's label, and its tip: the label, with the hotkey of the action it runs, as use-kbd shows it on this
     // platform
-    const mac = await page.evaluate(() => /Mac/.test(navigator.userAgent))
-    const [meta, shift] = mac ? ['⌘', '⇧'] : ['Win+', 'Shift+']
+    const { mod, shift } = await keys(page)
     const buttons: [string, string][] = [
-      ['Open command palette', `Open command palette (${meta}K)`],
+      ['Open command palette', `Open command palette (${mod}K)`],
       ['Shortcuts', 'Shortcuts (?)'],
       ['Theme: Dark, click to cycle', `Theme: Dark, click to cycle (${shift}T)`],
       ['Show button text', `Show button text (${shift}I)`],
@@ -34,5 +40,19 @@ test.describe('SpeedDial tooltips', () => {
       offsets.push([label, await centerY(tip) - await centerY(btn)])
     }
     expect(offsets).toEqual(buttons.map(([label]) => [label, 0]))
+  })
+
+  test("a click that changes a button's label changes its open tip too", async ({ page }) => {
+    await page.goto('/')
+    const { shift } = await keys(page)
+    const dial = page.locator('.kbd-speed-dial')
+    const tip = page.getByRole('tooltip')
+    const theme = dial.getByLabel(/^Theme: /)
+    await dial.getByLabel('Open command palette', { exact: true }).hover()
+    await theme.hover()
+    await expect(tip).toHaveText(`Theme: Dark, click to cycle (${shift}T)`)
+    await theme.click()
+    await expect(theme).toHaveAttribute('aria-label', 'Theme: Light, click to cycle')
+    await expect(tip).toHaveText(`Theme: Light, click to cycle (${shift}T)`)
   })
 })

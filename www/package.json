@@ -43,7 +43,7 @@
     "tk-toggle": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-toggle",
     "tk-tooltip": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-tooltip",
     "undo-redo-versions": "github:runsascoded/undo-redo-versions#89baf906d47255b81c5d013f24d9dde95e05fc41",
-    "use-kbd": "https://github.com/runsascoded/use-kbd#3e921d26779cb7c35a133d6cc5fb84ccc09e7f9c",
+    "use-kbd": "https://github.com/runsascoded/use-kbd#43bf9ac821031693ef8d6f13b52ac9b41f8962de",
     "use-prms": "https://github.com/runsascoded/use-prms#fb149c6b3d8460c36308a90cd999c55cf5b715be"
   },
   "devDependencies": {
