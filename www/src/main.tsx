@@ -101,7 +101,17 @@ function AppSpeedDial() {
     icon: <ControlStyleIcon to={to} />,
     keepOpen: true,
   }
-  return <SpeedDial actions={[themeAction, controlsAction, ...staticSpeedDialActions]} chevronMode="badge" tabHandle="caret" TooltipRenderer={AnchorTooltip} />
+  // The hide/show items name the dial: use-kbd's "Show button" would sit beside "Show button text/icons"
+  return (
+    <SpeedDial
+      actions={[themeAction, controlsAction, ...staticSpeedDialActions]}
+      chevronMode="badge"
+      tabHandle="caret"
+      hideLabel="Hide search button"
+      showLabel="Show search button"
+      TooltipRenderer={AnchorTooltip}
+    />
+  )
 }
 
 // Module constant: use-prms memoizes on the mode's identity.

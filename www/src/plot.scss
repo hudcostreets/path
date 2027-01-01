@@ -148,13 +148,10 @@ html.clean {
 // use-kbd's dark fill, `--kbd-bg` (#1f2937), is close to this page's (#1a1a2e). use-kbd sets its dark values under
 // `[data-theme="dark"]`, and, while the OS is dark, under this selector, (0,3,0). Without the media query, this one
 // matches whenever path is dark (`data-theme` is always "dark" or "light"), and, loaded later, wins over both.
-// `--kbd-speed-dial-border` restates use-kbd's dark outline: its later light default on `:root` wins over its
-// `[data-theme="dark"]` one.
 :root:not([data-theme="light"]):not(.light) {
   --kbd-bg: #3a3a5a;
   --kbd-bg-secondary: #4a4a6a;
   --kbd-border: #6a6a8a;
-  --kbd-speed-dial-border: #6b7280;
 }
 
 // SVG icons inside the SpeedDial buttons (which use `display: flex`) get

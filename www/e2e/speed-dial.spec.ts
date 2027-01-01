@@ -30,7 +30,7 @@ test.describe('SpeedDial tooltips', () => {
       ['Show button text', `Show button text (${shift}I)`],
       ['Hudson County Complete Streets', 'Hudson County Complete Streets'],
       ['GitHub', 'GitHub'],
-      ['Hide button', 'Hide button'],
+      ['Hide search button', 'Hide search button'],
       ['Shortcuts', 'Shortcuts (?)'],
     ]
     const offsets: [string, number][] = []
@@ -60,12 +60,12 @@ test.describe('SpeedDial tooltips', () => {
 
 test.describe('SpeedDial hidden', () => {
   // A hidden dial leaves a tab at the screen's edge, its only way back: a caret, which reads as something to pull out
-  test('"Hide button" leaves a caret tab, whose menu brings the dial back', async ({ page }) => {
+  test('"Hide search button" leaves a caret tab, whose menu brings the dial back', async ({ page }) => {
     await page.goto('/')
     const dial = page.locator('.kbd-speed-dial')
     const stored = () => page.evaluate(() => localStorage.getItem('use-kbd-speed-dial'))
     await dial.locator('.kbd-speed-dial-primary').hover()
-    await dial.getByRole('menuitem', { name: 'Hide button', exact: true }).click()
+    await dial.getByRole('menuitem', { name: 'Hide search button', exact: true }).click()
     await expect(dial).toHaveClass(/\bkbd-speed-dial-tucked\b/)
     expect(await stored()).toEqual('{"hidden":true}')
 
@@ -89,9 +89,9 @@ test.describe('SpeedDial hidden', () => {
       'PATH trains, live',
       'Hudson County Complete Streets',
       'GitHub',
-      'Show button',
+      'Show search button',
     ])
-    await dial.getByRole('menuitem', { name: 'Show button', exact: true }).click()
+    await dial.getByRole('menuitem', { name: 'Show search button', exact: true }).click()
     await expect(dial).not.toHaveClass(/\bkbd-speed-dial-tucked\b/)
     await expect(dial.locator('.kbd-speed-dial-primary')).toBeVisible()
     expect(await stored()).toEqual(null)
@@ -122,7 +122,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         'PATH trains, live',
         'Hudson County Complete Streets',
         'GitHub',
-        'Hide button',
+        'Hide search button',
       ].map(label => [label, fill]))
     })
   })
