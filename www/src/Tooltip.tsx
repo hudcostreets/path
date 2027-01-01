@@ -17,7 +17,7 @@ export function Tooltip(props: TooltipProps) {
   return <TkTooltip arrow tipProps={KEEP_PIN} {...props} />
 }
 
-/** use-kbd's `SpeedDial` slot (`TooltipRenderer`), which otherwise falls back to native `title`s. */
+/** use-kbd's `SpeedDial` slot (`TooltipRenderer`), which otherwise uses its built-in tooltip. */
 export function AnchorTooltip(props: AnchorTooltipProps) {
   return <TkAnchorTooltip arrow tipProps={KEEP_PIN} {...props} />
 }
