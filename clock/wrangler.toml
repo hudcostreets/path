@@ -18,3 +18,10 @@ port = 8861
 
 [observability]
 enabled = true
+
+# `path-live`'s archive, where `src/live-health.ts` looks for the newest minute and keeps its alert's state
+# (`clock/live-alerts.json`). The bucket is public (data.pa.hccs.dev), so that state is too: a Slack thread's ID and
+# the alert's text.
+[[r2_buckets]]
+binding = "LIVE"
+bucket_name = "path"

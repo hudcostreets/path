@@ -1,6 +1,6 @@
 # Live PATH trains, and an archive for replays
 
-**Status:** Phase 1 is live: the archive starts 2026-12-27 17:11 UTC. Phases 2 and 3 (trains from predictions; `/api/live` and the `/live` map) are built and tested locally, not yet deployed.
+**Status:** Phases 1–3 are live: the archive (from 2026-12-27 17:11 UTC), trains from predictions, `/api/live`, `/api/live/trains` and the `/live` map. Phase 1b (the archive's Slack alert) is built in `path-clock`, not yet deployed. Phase 4 (replays and tables) is next.
 
 ## Why
 
@@ -72,7 +72,15 @@ live/ridepath/v1/{YYYY-MM-DD}/{HH-MM}.json.gz      # UTC minute of the tick
 - **Requesting a minute before it exists caches the 404 at the edge for a few minutes.** Readers of recent minutes should read R2 directly (a binding, as `/api/live` will) or add a query string.
 - Finished minutes are served with `max-age=14400`, the zone's Browser Cache TTL. They never change, so that's fine.
 
-**Phase 1b: health.** A check that posts to the repo's Slack channel when no minute has landed for 10 min, and replies when minutes resume. It probably belongs in `path-clock`, which already runs every minute and talks to Slack.
+**Phase 1b: health.** A check that posts to the repo's Slack channel when no minute has landed for 10 min, and replies when minutes resume.
+
+As built (`clock/src/live-health.ts`, in `path-clock`, which already runs every minute and talks to Slack):
+- **Newest minute:** each tick `head`s this minute's object, then each earlier one, up to 15 minutes back. A minute lands ~1:42 after it starts, so a healthy archive costs three `head`s (Class B: ~4.3k a day). The age is now minus the newest object's `uploaded`.
+- **Rule** (tk-cfw's `runRules`, `threshold: 1`): it fires on the first tick that finds the newest minute 10 minutes old, naming it (":warning: `path-live` hasn't archived a minute for 10 min; the last is `2027-01-02/14-28`…"), or none in 15 minutes. The age is the debounce, so a skipped tick or two don't post. When a minute lands again, it replies "Resolved" in the thread.
+- **State:** `clock/live-alerts.json` in bucket `path` (binding `LIVE`), written only when it changes, not each minute. The bucket is public, so the state is too: a thread's ID and the alert's text.
+- The workflow clock and the check run side by side (`Promise.allSettled`); either failing fails the tick.
+- Tests: `clock/src/live-health.test.ts` (a healthy archive's three `head`s, quiet at 9 minutes, firing at 10, no repeats, the resolving reply, none in 15 minutes).
+- It doesn't catch minutes that land with every poll failed (the source down or blocking us): those still count as archived.
 
 ## Phase 2: trains from predictions
 
@@ -101,7 +109,7 @@ Pure functions in `www/src/live/trains.ts`, used by the map and later by the bui
 - **`/live`** (`www/src/LivePage.tsx`): Leaflet over the Stadia tiles, the track in gray, stations as hollow dots. Polls every 15 s (the first poll asks for 15 minutes of history) and keeps 20 minutes of snapshots. Every second it links and places the trains and moves the markers, which ease between positions. Markers sit to the right of their direction of travel, so passing trains don't overlap, and trains stopped together fan out. Hover shows line, destination, where it is and its next stops. Below the map, a table of every train; on phones it drops the line names for their colors.
 - `pnpm dev` proxies `/api` to `pnpm worker` (`wrangler dev` on 8859).
 - **Where:** its own page to start. Whether it also goes at the top of the home page is an open question (njt put its live buses there).
-- **Not yet:** a link to `/live` from the home page or the SpeedDial; an OG card.
+- **Links and card:** the SpeedDial's "PATH trains, live", the omnibar's and the 404 page's "Live trains", and `/data`'s "Live map" link to it; the home page doesn't yet. Its `og:image` is a static capture of a moment's trains (`og-live.jpg`, by `scripts/capture-og.ts`); a card drawn per request is still to do.
 
 ## Phase 4: replays and tables
 
