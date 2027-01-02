@@ -1,6 +1,6 @@
 /**
  * FE Worker (Workers + static Assets): serves the SPA from `env.ASSETS`, stamps OG meta into HTML responses per page
- * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/section-dogi.md`). Also serves
+ * and section, and draws the cards those point at (`/og/<kind>.png`; `specs/done/section-dogi.md`). Also serves
  * `/api/files/*`: `@rdub/file-tree`'s list / get over the DVX-tracked files, behind the `/files` browser (`files.ts`);
  * `/api/dvx?path=`, a file's `.dvc` and versions, for its `.dvc` page there; and `/api/live` and `/api/live/trains`,
  * PATH's arrival predictions and trains, now or then (`live.ts`).
@@ -73,7 +73,10 @@ export default {
             return res ? withCaching(res, url) : Response.json({ error: `${url.pathname}: not found` }, { status: 404 })
         }
 
-        const response = await env.ASSETS.fetch(request)
+        // `/files/*` pages get `/files`' shell, whatever their path: the asset server answers a path with `@`
+        // (`/files/@<commit>/…`) with a 307 to its percent-encoded form.
+        const shell = url.pathname.startsWith('/files/') ? new Request(new URL('/files', url), request) : request
+        const response = await env.ASSETS.fetch(shell)
         if (!(response.headers.get('content-type') ?? '').includes('text/html')) {
             return response
         }

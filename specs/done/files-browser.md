@@ -63,20 +63,19 @@ file-tree built what this page was waiting on (`$c/js/file-tree/specs/done/{pdf-
 - **Tests:** `e2e/files.spec.ts` serves `data/2024.pqt`'s bytes, with ranges, from `e2e/fixtures/2024.pqt` (three rows indexed by `(month, station)`, written by pandas with fastparquet, as the real files are), and checks the listing's `rows` column, a preview's cells (index first, months, grouped digits, the merged run) and row range, and that a `.dvc` page at 390 px is no wider than the screen.
 - **Checked** on `wrangler dev` (port 8875) in Chrome: `data/` with row counts, and a parquet and a PDF preview open (`?open=…`); `data/all.pqt` and `?page=2`; a 2014 monthly PDF at `?page=3`, following the scroll, and from `#page=7`; `data/all.pqt.dvc` (with an "unavailable" version) and `www/public/hourly.pqt.dvc`; `@e229fb2/data/` and `@e229fb2/data/2013.pqt?page=2` ("latest" link), and `@3b3b7be`'s 2026 monthly PDF (read from GitHub). Light and dark; at 390 px (in an `<iframe>`, as the window wouldn't narrow that far) the listing with a preview open, a PDF (pages drawn 350 px wide at 2×), and the `.dvc` page.
 
-## Remaining
+### In production (2027-01-02)
 
-- **Production is still on Pages**, which has no `/api/files`, so the footer and omnibar links shouldn't ship to `pa.hccs.dev` before the cutover (`specs/section-dogi.md`, phase 3).
-- **`@<commit>` links, loaded fresh, end up as `/files/%40<commit>/…`:** the asset server (`env.ASSETS.fetch`) answers `/files/@…` with a 307 to the percent-encoded path. They still work, and links followed in the app keep `@`. The Worker could fetch the SPA shell for `/files/*` itself rather than pass the request through.
-- **For a file-tree spec:** the ▸ previews' "Preview" / "Hide preview" and the PDF toolbar's buttons and "open ↗" link have native `title` tooltips; `breakable` isn't exported (`DvcViewer` has its own); and the open previews' list is written `?open=a%2Cb`, where path's own lists read `ym=25-06,26-05`.
+- **Live since the cutover** to the `pa-www` Worker (`specs/done/section-dogi.md`, phase 3): `pa.hccs.dev/files/data/` and `/api/files/list?prefix=data/` answer from the Worker.
+- **`@<commit>` links loaded fresh keep their `@`:** the asset server answered `/files/@<commit>/…` with a 307 to `/files/%40<commit>/…`. The Worker now fetches `/files`' shell (`dist/files.html`, the same as `index.html` apart from its meta) for every `/files/*` page rather than passing the request through. Those pages' `<title>` before the app loads is now "PATH Data Files", not the home page's, and `/files/` renders the root listing instead of redirecting to `/files`. Checked on `wrangler dev`: `/files/@e229fb2/data/` and `/files/@e229fb2/data/2013.pqt?page=2` load with a 200, keep the `@` and list or preview the files (Playwright).
+
+## Left for file-tree
+
+The ▸ previews' "Preview" / "Hide preview" and the PDF toolbar's buttons and "open ↗" link have native `title` tooltips; `breakable` isn't exported (`DvcViewer` has its own); and the open previews' list is written `?open=a%2Cb`, where path's own lists read `ym=25-06,26-05`.
 
 ## Models to copy
 
 - hbt: `www/worker/index.ts`, `www/src/FilesPage.tsx`, `specs/workers-assets-r2-files.md`
 - njt: `www/worker/index.ts`, `www/src/pages/FilesPage.tsx` (also has a custom file viewer)
-
-## Depends on
-
-The Worker that serves the site (`pa-www`) being live. `wrangler.toml` says production is still on Pages.
 
 ## Done when
 

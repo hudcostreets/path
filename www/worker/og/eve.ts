@@ -48,7 +48,7 @@ export function evePageQuery(p: EveParams): [string, string][] {
 }
 
 /** The range the bars total: `?ym=`, else the page's default over the data's months (`PathPlots`: the EvE data
- *  reports its months first, `specs/section-dogi.md`). */
+ *  reports its months first, `specs/done/section-dogi.md`). */
 export function eveRange(p: EveParams, data: EvePayload): YmRange {
     if (p.ym) return p.ym
     const yms = data.all_yms

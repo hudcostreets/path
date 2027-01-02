@@ -1,4 +1,4 @@
-# FE on Workers + static Assets (W+A), to replace the `pa` Pages project (`specs/section-dogi.md`). The Worker stamps
+# FE on Workers + static Assets (W+A), which replaced the `pa` Pages project (`specs/done/section-dogi.md`). The Worker stamps
 # per-page / per-section OG meta into the SPA's HTML and draws the section cards (`/og/<kind>.png`). Build `dist/`
 # first (`pnpm build`); `wrangler deploy` ships whatever `dist/` holds.
 #

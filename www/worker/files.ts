@@ -1,5 +1,5 @@
 /**
- * `/files` (`specs/files-browser.md`): path's DVX-tracked files as an `@rdub/file-tree` `Store`.
+ * `/files` (`specs/done/files-browser.md`): path's DVX-tracked files as an `@rdub/file-tree` `Store`.
  *
  * The bucket is a DVX cache, its objects named by md5, so it can't be listed by name. Names, sizes and versions come
  * from `files.json` instead (written from the git-tracked `.dvc`s and their history by `scripts/files-manifest.mjs`),

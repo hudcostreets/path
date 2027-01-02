@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 /**
- * Section scroll spy (`useSectionSpy`, param mode; `src/sections.ts`, `specs/section-dogi.md`): the section in view
+ * Section scroll spy (`useSectionSpy`, param mode; `src/sections.ts`, `specs/done/section-dogi.md`): the section in view
  * is named in `?p=`, which reaches the server (a `#fragment` doesn't), so a link to a plot can unfurl with its card.
  */
 

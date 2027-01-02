@@ -1,7 +1,7 @@
 /** Each page's sections (heading ids, in page order). DOM-free: the Worker imports it too.
  *
  *  The scroll spy (`useSectionSpy`, param mode) names the section in view as `?p=<code>` ("plot"; `SECTION_CODES`), which, unlike a
- *  `#fragment`, reaches the server, so a link to a plot can unfurl with that plot's card (`specs/section-dogi.md`).
+ *  `#fragment`, reaches the server, so a link to a plot can unfurl with that plot's card (`specs/done/section-dogi.md`).
  *  `?s=` is taken (the home page's stations, `/airports`' stack-by). */
 export const SECTION_KEY = 'p'
 
